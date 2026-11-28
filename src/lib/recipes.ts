@@ -4,8 +4,9 @@
 //  · A, B y C (pan de poolish, integral «de Marilo» y masa madre): 575 g de
 //    harina y 426 g de agua por pan, 12 g de sal; harinas Ylla, W200, T150 y
 //    T80. Redondeo a 0,5 g (la levadura, a 0,1 g en báscula).
-//  · Recetario v2 (20–25 nov 2026): panes con relleno sobre una masa base de
-//    500 g de harina (74 %) y el pan de leche. Gramos enteros.
+//  · Panes con relleno (desde el 28 nov 2026): la masa de poolish de «La de
+//    cada semana» más el relleno de cada uno. Su poolish va en el mismo bote.
+//  · Recetario v2 (20–25 nov 2026): el pan de leche. Gramos enteros.
 // Todo escala de forma lineal: se multiplica por N con los valores exactos y
 // se redondea solo al final. Nada de cifras inventadas: un producto sin
 // receta aquí sale como «sin fórmula definida», sin calcular.
@@ -61,7 +62,6 @@ export const ingredientNames = {
   semilla: 'Masa madre madura',
   poolish: 'Poolish (el de anoche)',
   starter: 'Starter (el de anoche)',
-  levain: 'Levain (el de anoche)',
   leche: 'Leche entera',
   huevo: 'Huevo',
   mantequilla: 'Mantequilla en pomada',
@@ -78,7 +78,7 @@ export const ingredientNames = {
 export type Ingredient = keyof typeof ingredientNames;
 // Lo que se prepara la noche anterior y se usa entero en la masa: no se pesa
 // otra vez como ingrediente en la lista total de mañana.
-const prefermentos: Ingredient[] = ['poolish', 'starter', 'levain'];
+const prefermentos: Ingredient[] = ['poolish', 'starter'];
 // Levadura con dos decimales; todo lo demás en gramos (0,5 g o enteros).
 type Rounding = 'half' | 'whole' | 'yeast';
 const round = (x: number, how: Rounding) =>
@@ -165,14 +165,6 @@ const doughC = (s: number): Line[] => [
   { ingredient: 'agua', perLoaf: 426 - s / 2 },
   { ingredient: 'sal', perLoaf: 12 },
 ];
-// Recetario v2 §2: masa base de los panes con relleno (880 g por pan).
-const doughBase: Line[] = [
-  { ingredient: 'ylla', perLoaf: 375 },
-  { ingredient: 't150', perLoaf: 75 },
-  { ingredient: 'levain', perLoaf: 100 },
-  { ingredient: 'agua', perLoaf: 320 },
-  { ingredient: 'sal', perLoaf: 10 },
-];
 // Relleno por pan (28 nov 2026): aceitunas de 100 a 50 g por pan (70 g ya
 // era demasiado) y el resto a la mitad en la misma proporción. El romero y
 // la piel de naranja, que solo dan aroma, siguen igual.
@@ -204,6 +196,9 @@ const doughLeche: Line[] = [
   { ingredient: 'sal', perLoaf: 9 },
   { ingredient: 'levadura', perLoaf: 2 },
 ];
+// Panes con relleno: la masa de La de cada semana (575 + 426 + 12 g).
+const FILLED_TITLE = 'Panes con relleno · la masa (la misma para todos)';
+const BASE_LOAF = 575 + 426 + 12;
 const LECHE_POOLISH = { flour: 100, water: 100, yeast: 0.375, yield: 194 };
 
 // ---- Resultado ---------------------------------------------------------------
@@ -241,7 +236,7 @@ export type Check = {
   ok: boolean;
 };
 export type Preferment = {
-  id: 'poolish' | 'poolish-leche' | 'starter' | 'levain';
+  id: 'poolish' | 'poolish-leche' | 'starter';
   title: string;
   n: number;
   lines: { label: string; ingredient: Ingredient; total: number }[];
@@ -320,8 +315,8 @@ export function computeSheet(
   const doughs: Dough[] = [];
   const checks: Check[] = [];
 
-  // Poolish de A y B, juntos en un solo recipiente.
-  const nPoolish = nA + nB;
+  // Poolish de La de cada semana, Integral y panes con relleno: un solo bote.
+  const nPoolish = nA + nB + nFilled;
   if (nPoolish) {
     const flour = round(POOLISH_PER_LOAF.flour * nPoolish, 'half');
     const water = round(POOLISH_PER_LOAF.water * nPoolish, 'half');
@@ -335,12 +330,15 @@ export function computeSheet(
       (POOLISH_PER_LOAF.flour * nPoolish * 0.4) / 100,
       'yeast',
     );
-    const breads = [
+    const parts = [
       nA ? `${recipeTitles.A} (${nA})` : '',
       nB ? `${recipeTitles.B} (${nB})` : '',
-    ]
-      .filter(Boolean)
-      .join(' e ');
+      nFilled ? `los panes con relleno (${nFilled})` : '',
+    ].filter(Boolean);
+    const breads =
+      parts.length > 1
+        ? `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}`
+        : parts[0]!;
     tonight.push({
       id: 'poolish',
       title: `Poolish · para ${breads}`,
@@ -406,43 +404,44 @@ export function computeSheet(
     });
   }
 
-  // Levain de los panes con relleno: 1:5:5 con un 10 % de margen.
-  if (nFilled) {
-    const seed = round(10 * nFilled, 'whole');
-    const flour = round(50 * nFilled, 'whole');
-    const water = round(50 * nFilled, 'whole');
-    tonight.push({
-      id: 'levain',
-      title: `Levain · para los panes con relleno (${nFilled})`,
-      n: nFilled,
-      lines: [
-        { label: ingredientNames.semilla, ingredient: 'semilla', total: seed },
-        { label: ingredientNames.t80, ingredient: 't80', total: flour },
-        { label: ingredientNames.agua, ingredient: 'agua', total: water },
-      ],
-      notes: [
-        `Refresco 1 : 5 : 5. Salen ${grams(110 * nFilled)}: mañana usas 100 g por pan (lleva un 10 % de margen).`,
-        'Hacia las 22:00, a ~19 °C (10–12 h). Está listo cuando ha doblado y tiene cúpula. Tu reserva de 600 g va aparte.',
-      ],
-    });
-  }
-
-  // Masas A, B y C, cada una por separado.
-  const abc: [RecipeKey, number, Line[]][] = [
+  // Masas de La de cada semana, Integral, Masa madre y la de los panes con
+  // relleno (la misma que La de cada semana), cada una por separado.
+  const abc: [RecipeKey | 'base', number, Line[]][] = [
     ['A', nA, doughA],
     ['B', nB, doughB],
     ['C', nC, doughC(s)],
+    ['base', nFilled, doughA],
   ];
   for (const [key, count, recipe] of abc) {
     if (!count) continue;
     const lines = scaleLines(recipe, count, 'half');
+    const title = key === 'base' ? FILLED_TITLE : recipeTitles[key];
     doughs.push({
       key,
-      title: recipeTitles[key],
+      title,
       n: count,
       lines,
-      notes: [],
+      notes:
+        key === 'base'
+          ? [
+              `Es la misma masa que ${recipeTitles.A}${nA ? ': si quieres, amásalas juntas y sepáralas después' : ''}.`,
+              `Salen ${grams(BASE_LOAF * count)}: divídela en ${count} ${count === 1 ? 'pieza' : 'piezas'} de ~${grams(BASE_LOAF)} y añade a cada una su relleno en la 3.ª serie de pliegues (o prueba en la 2.ª: reparte mejor).`,
+            ]
+          : [],
     });
+    if (key === 'base')
+      for (const k of fillingKeys) {
+        const c = n[k] || 0;
+        if (!c) continue;
+        const perLoaf = fillings[k].reduce((a, l) => a + l.perLoaf, 0);
+        doughs.push({
+          key: k,
+          title: recipeTitles[k],
+          n: c,
+          lines: scaleLines(fillings[k], c, 'half'),
+          notes: [`${grams(BASE_LOAF + perLoaf)} de masa por pan.`],
+        });
+      }
     // Comprobación con los gramos redondeados (los que pesas).
     const pre =
       key === 'C'
@@ -471,7 +470,8 @@ export function computeSheet(
     const hydration = (waterTotal / flourTotal) * 100;
     checks.push({
       key,
-      title: recipeTitles[key],
+      title:
+        key === 'base' ? 'Panes con relleno (la masa, sin relleno)' : title,
       n: count,
       flour: flourTotal,
       water: waterTotal,
@@ -488,58 +488,6 @@ export function computeSheet(
       massCalc: `${fmt(flourTotal)} + ${fmt(waterTotal)} + ${fmt(salt)} sal${yeast ? ` + ${fmt(yeast, 2)} levadura` : ''}`,
       perLoaf: mass / count,
       expectedFlour: 575 * count,
-      ok: false,
-    });
-  }
-
-  // Panes con relleno: masa base × N total y relleno de cada uno.
-  if (nFilled) {
-    const lines = scaleLines(doughBase, nFilled, 'whole');
-    doughs.push({
-      key: 'base',
-      title: 'Panes con relleno · la masa (la misma para todos)',
-      n: nFilled,
-      lines,
-      notes: [
-        `Salen ${grams(880 * nFilled)}: divídela en ${nFilled} ${nFilled === 1 ? 'pieza' : 'piezas'} de 880 g y añade a cada una su relleno en la 3.ª serie de pliegues (o prueba en la 2.ª: reparte mejor).`,
-      ],
-    });
-    for (const key of fillingKeys) {
-      const count = n[key] || 0;
-      if (!count) continue;
-      const fl = scaleLines(fillings[key], count, 'half');
-      const fillingPerLoaf = fillings[key].reduce((a, l) => a + l.perLoaf, 0);
-      doughs.push({
-        key,
-        title: recipeTitles[key],
-        n: count,
-        lines: fl,
-        notes: [`${grams(880 + fillingPerLoaf)} de masa por pan.`],
-      });
-    }
-    const flourTotal =
-      amountOf(lines, 'levain') / 2 +
-      amountOf(lines, 'ylla') +
-      amountOf(lines, 't150');
-    const waterTotal = amountOf(lines, 'levain') / 2 + amountOf(lines, 'agua');
-    const salt = amountOf(lines, 'sal');
-    const mass = flourTotal + waterTotal + salt;
-    checks.push({
-      key: 'base',
-      title: 'Panes con relleno (la masa, sin relleno)',
-      n: nFilled,
-      flour: flourTotal,
-      water: waterTotal,
-      flourCalc: `${fmt(amountOf(lines, 'levain') / 2)} del levain + ${fmt(amountOf(lines, 'ylla'))} Ylla + ${fmt(amountOf(lines, 't150'))} integral`,
-      waterCalc: `${fmt(amountOf(lines, 'levain') / 2)} del levain + ${fmt(amountOf(lines, 'agua'))} de la masa`,
-      hydration: (waterTotal / flourTotal) * 100,
-      hydrationRange: [73.95, 74.05],
-      integralPct: (amountOf(lines, 't150') / flourTotal) * 100,
-      integralLabel: '',
-      mass,
-      massCalc: `${fmt(flourTotal)} + ${fmt(waterTotal)} + ${fmt(salt)} sal`,
-      perLoaf: mass / nFilled,
-      expectedFlour: 500 * nFilled,
       ok: false,
     });
   }
@@ -596,19 +544,14 @@ export function computeSheet(
   }
 
   // Avisos del recetario que afectan a esta hornada.
-  if (nFilled || nLeche)
+  if (nLeche)
     warnings.push(
-      'En los panes con relleno y el de leche, la «harina de fuerza» del recetario es la Ylla y la «integral», la T150. Si no es así, dímelo.',
+      'En el pan de leche, la «harina de fuerza» del recetario es la Ylla. Si no es así, dímelo.',
     );
   if (nLeche > 2)
     warnings.push(
       `Pan de leche × ${nLeche}: la receta solo está probada con 1 pan; con más de 2 no está probada. La levadura vale con la habitación a 17–18 °C.`,
     );
-  if (nC && nFilled)
-    warnings.push(
-      'El starter de la Masa madre (1 : 3 : 3) y el levain de los panes con relleno (1 : 5 : 5) son recetas distintas y van por separado. Si los haces en un solo bote, dime cómo quieres juntarlos.',
-    );
-
   // Lo que se pesa: esta noche y mañana, sumado por ingrediente.
   const sum = (items: { ingredient: Ingredient; total: number }[]) => {
     const totals = new Map<Ingredient, number>();
