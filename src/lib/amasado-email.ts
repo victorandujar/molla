@@ -115,7 +115,12 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
         : ['Ningún pan con receta: esta vez no hay nada que amasar.']),
     ],
     tables: [
-      { rows: sheet.counts.map((c) => [recipeTitles[c.key], `${c.n}`]) },
+      {
+        rows: sheet.counts.map((c) => [
+          `${recipeTitles[c.key]}${c.integral ? ' · integral' : ''}`,
+          `${c.n}`,
+        ]),
+      },
       ...(sheet.uncalculated.length
         ? [
             {
@@ -143,18 +148,18 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
   // Mañana, pan por pan
   const tables: Table[] = [];
   for (const d of sheet.doughs) {
-    if (d.key === 'base') {
+    if (isFilling(d.key))
       tables.push({
-        caption: `Panes con relleno · ${loaves(d.n)}`,
+        caption: `Relleno · ${d.title} · ${loaves(d.n)}${d.detail ? ` (${d.detail})` : ''}`,
+        rows: amountRows(d.lines),
+      });
+    else if (d.key === 'base' || d.key === 'base-integral')
+      tables.push({
+        caption: `${d.title} · ${loaves(d.n)}`,
         rows: amountRows(d.lines),
         notes: d.notes,
       });
-      for (const f of sheet.doughs.filter((f) => isFilling(f.key)))
-        tables.push({
-          caption: `Relleno · ${f.title} (${loaves(f.n)})`,
-          rows: amountRows(f.lines),
-        });
-    } else if (!isFilling(d.key))
+    else
       tables.push({
         caption: `${d.title} · ${loaves(d.n)}${perLoaf(d.key)}`,
         rows: amountRows(d.lines),

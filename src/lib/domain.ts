@@ -90,6 +90,12 @@ export const reservationSchema = z
     chocolate: loafField(),
     'pasas-pistachos': loafField(),
     'pan-de-leche': loafField(),
+    // The same five filled breads on the wholegrain dough.
+    'kalamata-integral': loafField(),
+    'nueces-integral': loafField(),
+    'nueces-naranja-integral': loafField(),
+    'chocolate-integral': loafField(),
+    'pasas-pistachos-integral': loafField(),
     // Banana bread counted in halves: 1 = half, 2 = whole, 3 = whole + half…
     banana: z.coerce.number().int().min(0).max(4).default(0),
     // Pastries by the unit; both share the bake's pastry quota.

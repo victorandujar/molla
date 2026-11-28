@@ -12,7 +12,7 @@ import {
   breadIds,
   extraBreadIds,
 } from './config';
-import { ui } from './i18n';
+import { extraBreadName, ui } from './i18n';
 import { isWednesday, slotWindow, townById } from './delivery';
 import { AppError } from './messages';
 import {
@@ -250,7 +250,7 @@ function itemsFor(input: ReservationInput, lang: Lang): OrderItem[] {
     ['integral', input.wholegrain || 0, names.wholegrain],
     ...extraBreadIds.map(
       (id) =>
-        [id, input[id] || 0, ui[lang].breads.extra[id].name] as [
+        [id, input[id] || 0, extraBreadName(lang, id)] as [
           string,
           number,
           string,

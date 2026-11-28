@@ -852,6 +852,12 @@ test('breads with a filling and the milk loaf count as loaves in the same oven',
       ['chocolate', 800],
       ['pasas-pistachos', 900],
       ['pan-de-leche', 850],
+      // The wholegrain versions cost the same as the white ones.
+      ['kalamata-integral', 650],
+      ['nueces-integral', 700],
+      ['nueces-naranja-integral', 700],
+      ['chocolate-integral', 800],
+      ['pasas-pistachos-integral', 900],
     ],
   );
   // Every one of them takes a loaf's room in the oven.

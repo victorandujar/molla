@@ -15,9 +15,17 @@ import {
   LOAF_MAX_PER_ORDER,
   standingVoucher,
   googleReviews,
-  extraBreadIds,
+  baseExtraIds,
+  integralOf,
 } from '../lib/config';
-import { ui, routes, xmasRoutes, dayFormat, type Lang } from '../lib/i18n';
+import {
+  ui,
+  routes,
+  xmasRoutes,
+  dayFormat,
+  extraBreadName,
+  type Lang,
+} from '../lib/i18n';
 import { localeOf } from '../lib/messages';
 import { currentBake, type ActiveBake } from '../lib/store';
 import { bakeState, earlyBakesOpen, publicStock } from '../lib/domain';
@@ -103,8 +111,11 @@ const breads = [
 ];
 // Breads with a filling and the milk loaf: same cards, same oven. Their key
 // is the product id, which is also the order form's field.
-const extras = extraBreadIds.map((id) => {
+// A filled bread also comes on the wholegrain dough: same card, a second
+// button, its own line in the ticket.
+const extras = baseExtraIds.map((id) => {
   const e = t.breads.extra[id];
+  const integralId = integralOf(id);
   return {
     key: id,
     field: id,
@@ -112,8 +123,21 @@ const extras = extraBreadIds.map((id) => {
     name: e.name,
     text: e.text,
     shots: [{ name: id, alt: e.alt }],
+    integral: integralId
+      ? {
+          key: integralId,
+          product: productById(integralId)!,
+          name: extraBreadName(lang, integralId),
+        }
+      : null,
   };
 });
+// Every extra line of the ticket: each bread and, if it has one, its
+// wholegrain version right after it.
+const ticketExtras = extras.flatMap((b) => [
+  { key: b.key, product: b.product, name: b.name },
+  ...(b.integral ? [b.integral] : []),
+]);
 // The counter: the nine breads in one row, each on its round board. The
 // shots from above turn with the scroll; the side views stay still.
 const plates: Record<string, string> = {
@@ -126,6 +150,8 @@ const menuBreads = [...breads, ...extras].map((b) => ({
   plate: plates[b.key] ?? b.key,
   plateAlt: b.shots[b.shots.length - 1]!.alt,
   spin: !['sourdough', 'wholegrain'].includes(b.key),
+  integral: ('integral' in b ? b.integral : null) as
+    (typeof extras)[number]['integral'] | null,
 }));
 // The breads, the banana bread and the two pastries.
 const menuCount = menuBreads.length + 3;
@@ -440,37 +466,64 @@ const jsonLd = [
                     </span>
                   </p>
                   <p class="bread-text">{b.text}</p>
-                  {open && (
-                    <div class="dish-buy" data-buy={b.key}>
-                      <button
-                        type="button"
-                        class="add"
-                        data-add={b.key}
-                        disabled={breadMax === 0}
-                        aria-label={t.breads.more(b.name)}
-                      >
-                        {t.breads.add}
-                        <b aria-hidden="true">+</b>
-                      </button>
-                      <div class="mini-stepper" data-mini={b.key} hidden>
-                        <button
-                          type="button"
-                          data-sub={b.key}
-                          aria-label={t.breads.less(b.name)}
-                        >
-                          −
-                        </button>
-                        <output data-count={b.key} aria-live="polite"></output>
-                        <button
-                          type="button"
-                          data-add={b.key}
-                          aria-label={t.breads.more(b.name)}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
+                  {b.integral && (
+                    <p class="bread-dough">{t.breads.dough.note}</p>
                   )}
+                  {open &&
+                    [
+                      {
+                        key: b.key,
+                        name: b.name,
+                        label: b.integral ? t.breads.dough.white : null,
+                      },
+                      ...(b.integral
+                        ? [
+                            {
+                              key: b.integral.key,
+                              name: b.integral.name,
+                              label: t.breads.dough.integral,
+                            },
+                          ]
+                        : []),
+                    ].map((v) => (
+                      <div class="dish-buy" data-buy={v.key}>
+                        <button
+                          type="button"
+                          class="add"
+                          data-add={v.key}
+                          disabled={breadMax === 0}
+                          aria-label={t.breads.more(v.name)}
+                        >
+                          {v.label ?? t.breads.add}
+                          <b aria-hidden="true">+</b>
+                        </button>
+                        <div class="mini-stepper" data-mini={v.key} hidden>
+                          <button
+                            type="button"
+                            data-sub={v.key}
+                            aria-label={t.breads.less(v.name)}
+                          >
+                            −
+                          </button>
+                          {v.label && (
+                            <span class="mini-variant" aria-hidden="true">
+                              {v.label}
+                            </span>
+                          )}
+                          <output
+                            data-count={v.key}
+                            aria-live="polite"
+                          ></output>
+                          <button
+                            type="button"
+                            data-add={v.key}
+                            aria-label={t.breads.more(v.name)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                 </div>
               </li>
             ))}
@@ -1099,7 +1152,7 @@ const jsonLd = [
                     </button>
                   </div>
                 </div>
-                {extras.map((b) => (
+                {ticketExtras.map((b) => (
                   <div class="order-line" data-line={b.key}>
                     <label for={`${b.key}-view`}>
                       <span class="line-name">{b.name}</span>
