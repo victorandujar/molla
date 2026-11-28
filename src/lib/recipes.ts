@@ -137,6 +137,11 @@ export const fillingKeys = [
   'chocolate',
 ] as const;
 export type FillingKey = (typeof fillingKeys)[number];
+// La versión integral de un pan con relleno: mismo relleno, masa integral.
+for (const [product, key] of Object.entries(productRecipe))
+  if ((fillingKeys as readonly string[]).includes(key))
+    productRecipe[`${product}-integral`] = key;
+const isIntegralProduct = (product: string) => product.endsWith('-integral');
 
 // A y B: 200 g de poolish (100 Ylla + 100 agua) más la masa.
 const POOLISH_PER_LOAF = { flour: 100, water: 100 };
@@ -197,7 +202,10 @@ const doughLeche: Line[] = [
   { ingredient: 'levadura', perLoaf: 2 },
 ];
 // Panes con relleno: la masa de La de cada semana (575 + 426 + 12 g).
-const FILLED_TITLE = 'Panes con relleno · la masa (la misma para todos)';
+const FILLED_TITLES = {
+  base: 'Panes con relleno · masa blanca',
+  'base-integral': 'Panes con relleno · masa integral',
+};
 const BASE_LOAF = 575 + 426 + 12;
 const LECHE_POOLISH = { flour: 100, water: 100, yeast: 0.375, yield: 194 };
 
@@ -209,15 +217,18 @@ export type Amount = {
   perLoaf: number;
   total: number;
 };
+export type DoughKey = RecipeKey | 'base' | 'base-integral';
 export type Dough = {
-  key: RecipeKey | 'base';
+  key: DoughKey;
   title: string;
   n: number;
   lines: Amount[];
   notes: string[];
+  // Rellenos: cuántos van en blanca y cuántos en integral.
+  detail?: string;
 };
 export type Check = {
-  key: RecipeKey | 'base';
+  key: DoughKey;
   title: string;
   n: number;
   flour: number;
@@ -244,7 +255,8 @@ export type Preferment = {
 };
 export type Sheet = {
   settings: Settings;
-  counts: { key: RecipeKey; n: number }[];
+  // Panes por receta; los con relleno, por separado si van en integral.
+  counts: { key: RecipeKey; n: number; integral: boolean }[];
   uncalculated: { product: string; name: string; n: number }[];
   tonight: Preferment[];
   doughs: Dough[];
@@ -296,11 +308,14 @@ export function computeSheet(
   extraWarnings: string[] = [],
 ): Sheet {
   const n: Partial<Record<RecipeKey, number>> = {};
+  // Panes con relleno en masa integral, por relleno.
+  const nInt: Partial<Record<RecipeKey, number>> = {};
   const uncalculated: Sheet['uncalculated'] = [];
   for (const [product, qty] of Object.entries(counts)) {
     if (!(qty > 0)) continue;
     const key = productRecipe[product];
-    if (key) n[key] = (n[key] || 0) + qty;
+    if (key && isIntegralProduct(product)) nInt[key] = (nInt[key] || 0) + qty;
+    else if (key) n[key] = (n[key] || 0) + qty;
     else
       uncalculated.push({ product, name: names[product] || product, n: qty });
   }
@@ -308,7 +323,9 @@ export function computeSheet(
   const nB = n.B || 0;
   const nC = n.C || 0;
   const nLeche = n.leche || 0;
-  const nFilled = fillingKeys.reduce((s, k) => s + (n[k] || 0), 0);
+  const nFilledWhite = fillingKeys.reduce((s, k) => s + (n[k] || 0), 0);
+  const nFilledInt = fillingKeys.reduce((s, k) => s + (nInt[k] || 0), 0);
+  const nFilled = nFilledWhite + nFilledInt;
   const s = settings.starterPerLoaf;
   const warnings = [...extraWarnings];
   const tonight: Preferment[] = [];
@@ -404,44 +421,36 @@ export function computeSheet(
     });
   }
 
-  // Masas de La de cada semana, Integral, Masa madre y la de los panes con
-  // relleno (la misma que La de cada semana), cada una por separado.
-  const abc: [RecipeKey | 'base', number, Line[]][] = [
+  // Masas de La de cada semana, Integral, Masa madre y las de los panes con
+  // relleno: la blanca es la de La de cada semana y la integral, la del
+  // Integral 60 %. Cada una por separado.
+  const abc: [DoughKey, number, Line[]][] = [
     ['A', nA, doughA],
     ['B', nB, doughB],
     ['C', nC, doughC(s)],
-    ['base', nFilled, doughA],
+    ['base', nFilledWhite, doughA],
+    ['base-integral', nFilledInt, doughB],
   ];
   for (const [key, count, recipe] of abc) {
     if (!count) continue;
     const lines = scaleLines(recipe, count, 'half');
-    const title = key === 'base' ? FILLED_TITLE : recipeTitles[key];
+    const filled = key === 'base' || key === 'base-integral';
+    const title = filled
+      ? FILLED_TITLES[key as 'base' | 'base-integral']
+      : recipeTitles[key as RecipeKey];
+    const same = key === 'base' ? 'A' : 'B';
     doughs.push({
       key,
       title,
       n: count,
       lines,
-      notes:
-        key === 'base'
-          ? [
-              `Es la misma masa que ${recipeTitles.A}${nA ? ': si quieres, amásalas juntas y sepáralas después' : ''}.`,
-              `Salen ${grams(BASE_LOAF * count)}: divídela en ${count} ${count === 1 ? 'pieza' : 'piezas'} de ~${grams(BASE_LOAF)} y añade a cada una su relleno en la 3.ª serie de pliegues (o prueba en la 2.ª: reparte mejor).`,
-            ]
-          : [],
+      notes: filled
+        ? [
+            `Es la misma masa que ${recipeTitles[same]}${(same === 'A' ? nA : nB) ? ': si quieres, amásalas juntas y sepáralas después' : ''}.`,
+            `Salen ${grams(BASE_LOAF * count)}: divídela en ${count} ${count === 1 ? 'pieza' : 'piezas'} de ~${grams(BASE_LOAF)} y añade a cada una su relleno en la 3.ª serie de pliegues (o prueba en la 2.ª: reparte mejor).`,
+          ]
+        : [],
     });
-    if (key === 'base')
-      for (const k of fillingKeys) {
-        const c = n[k] || 0;
-        if (!c) continue;
-        const perLoaf = fillings[k].reduce((a, l) => a + l.perLoaf, 0);
-        doughs.push({
-          key: k,
-          title: recipeTitles[k],
-          n: c,
-          lines: scaleLines(fillings[k], c, 'half'),
-          notes: [`${grams(BASE_LOAF + perLoaf)} de masa por pan.`],
-        });
-      }
     // Comprobación con los gramos redondeados (los que pesas).
     const pre =
       key === 'C'
@@ -470,8 +479,7 @@ export function computeSheet(
     const hydration = (waterTotal / flourTotal) * 100;
     checks.push({
       key,
-      title:
-        key === 'base' ? 'Panes con relleno (la masa, sin relleno)' : title,
+      title: filled ? `${title} (sin relleno)` : title,
       n: count,
       flour: flourTotal,
       water: waterTotal,
@@ -489,6 +497,26 @@ export function computeSheet(
       perLoaf: mass / count,
       expectedFlour: 575 * count,
       ok: false,
+    });
+  }
+
+  // Rellenos de cada pan, blancos e integrales juntos (pesan lo mismo).
+  for (const k of fillingKeys) {
+    const w = n[k] || 0;
+    const i = nInt[k] || 0;
+    if (!w && !i) continue;
+    const perLoaf = fillings[k].reduce((a, l) => a + l.perLoaf, 0);
+    doughs.push({
+      key: k,
+      title: recipeTitles[k],
+      n: w + i,
+      lines: scaleLines(fillings[k], w + i, 'half'),
+      notes: [`${grams(BASE_LOAF + perLoaf)} de masa por pan.`],
+      detail: i
+        ? w
+          ? `${w} en blanca y ${i} en integral`
+          : 'en integral'
+        : undefined,
     });
   }
 
@@ -565,9 +593,10 @@ export function computeSheet(
         total: round(total, ingredient === 'levadura' ? 'yeast' : 'half'),
       }));
   };
-  const counted = (Object.keys(recipeTitles) as RecipeKey[])
-    .filter((k) => n[k])
-    .map((k) => ({ key: k, n: n[k]! }));
+  const counted = (Object.keys(recipeTitles) as RecipeKey[]).flatMap((k) => [
+    ...(n[k] ? [{ key: k, n: n[k]!, integral: false }] : []),
+    ...(nInt[k] ? [{ key: k, n: nInt[k]!, integral: true }] : []),
+  ]);
   return {
     settings,
     counts: counted,
@@ -590,7 +619,8 @@ export function computeSheet(
 export const loavesIn = (sheet: Sheet) =>
   sheet.counts.reduce((a, c) => a + c.n, 0);
 export const groupCounts = (sheet: Sheet) => {
-  const get = (k: RecipeKey) => sheet.counts.find((c) => c.key === k)?.n || 0;
+  const get = (k: RecipeKey) =>
+    sheet.counts.filter((c) => c.key === k).reduce((a, c) => a + c.n, 0);
   return {
     A: get('A'),
     B: get('B'),

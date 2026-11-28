@@ -15,9 +15,38 @@ export const extraBreads = [
   { id: 'chocolate', price: 800 }, // Chocolate (2,51 €, 31 %)
   { id: 'pasas-pistachos', price: 900 }, // Pasas + arándanos + pistachos (3,03 €, 34 %)
   { id: 'pan-de-leche', price: 850 }, // Pan de leche, 981 g de masa (30 %)
+  // Los cinco panes con relleno también sobre la masa integral (la del
+  // Integral 60 %), al mismo precio: el cliente elige blanca o integral.
+  { id: 'kalamata-integral', price: 650 },
+  { id: 'nueces-integral', price: 700 },
+  { id: 'nueces-naranja-integral', price: 700 },
+  { id: 'chocolate-integral', price: 800 },
+  { id: 'pasas-pistachos-integral', price: 900 },
 ] as const;
 export type ExtraBreadId = (typeof extraBreads)[number]['id'];
 export const extraBreadIds = extraBreads.map((b) => b.id);
+// Panes con relleno: masa blanca (su id) o integral (id + «-integral»).
+export const filledBreadIds = [
+  'kalamata',
+  'nueces',
+  'nueces-naranja',
+  'chocolate',
+  'pasas-pistachos',
+] as const;
+export type FilledBreadId = (typeof filledBreadIds)[number];
+export type IntegralBreadId = `${FilledBreadId}-integral`;
+// Cada pan de la carta (la variante integral va dentro de su tarjeta).
+export type BaseExtraId = Exclude<ExtraBreadId, IntegralBreadId>;
+export const isIntegral = (id: string): id is IntegralBreadId =>
+  id.endsWith('-integral');
+export const integralOf = (id: string): IntegralBreadId | null =>
+  (filledBreadIds as readonly string[]).includes(id)
+    ? (`${id}-integral` as IntegralBreadId)
+    : null;
+export const baseOf = (id: string) => id.replace(/-integral$/, '');
+export const baseExtraIds = extraBreadIds.filter(
+  (id): id is BaseExtraId => !isIntegral(id),
+);
 const extraPrice = (id: ExtraBreadId) =>
   extraBreads.find((b) => b.id === id)!.price;
 // Every product that takes a loaf's room in the oven (bakes.capacity).
@@ -266,7 +295,8 @@ export const products = [
     subtitle: 'Hogaza con chocolate',
     price: extraPrice('chocolate'),
     weight: '',
-    ingredients: 'Harina de trigo, agua, sal y levadura (poolish), con chocolate.',
+    ingredients:
+      'Harina de trigo, agua, sal y levadura (poolish), con chocolate.',
     allergens:
       'Contiene trigo (gluten). El chocolate puede contener leche y soja.',
     image: 'chocolate',
@@ -280,6 +310,68 @@ export const products = [
     weight: '',
     ingredients:
       'Harina de trigo, agua, sal y levadura (poolish), con pasas, arándanos y pistachos.',
+    allergens: 'Contiene trigo (gluten) y frutos de cáscara (pistachos).',
+    image: 'pasas-pistachos',
+    available: true,
+  },
+  // Los mismos panes con relleno, en masa integral (60 % de harina integral).
+  {
+    id: 'kalamata-integral',
+    name: 'Aceitunas negras y romero · integral',
+    subtitle: 'Hogaza integral con aceitunas negras y romero',
+    price: extraPrice('kalamata-integral'),
+    weight: '',
+    ingredients:
+      'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con aceitunas negras y romero.',
+    allergens: 'Contiene trigo (gluten).',
+    image: 'kalamata',
+    available: true,
+  },
+  {
+    id: 'nueces-integral',
+    name: 'Nueces · integral',
+    subtitle: 'Hogaza integral con nueces',
+    price: extraPrice('nueces-integral'),
+    weight: '',
+    ingredients:
+      'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con nueces.',
+    allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
+    image: 'nueces',
+    available: true,
+  },
+  {
+    id: 'nueces-naranja-integral',
+    name: 'Nueces y naranja · integral',
+    subtitle: 'Hogaza integral con nueces y naranja',
+    price: extraPrice('nueces-naranja-integral'),
+    weight: '',
+    ingredients:
+      'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con nueces y naranja.',
+    allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
+    image: 'nueces-naranja',
+    available: true,
+  },
+  {
+    id: 'chocolate-integral',
+    name: 'Chocolate · integral',
+    subtitle: 'Hogaza integral con chocolate',
+    price: extraPrice('chocolate-integral'),
+    weight: '',
+    ingredients:
+      'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con chocolate.',
+    allergens:
+      'Contiene trigo (gluten). El chocolate puede contener leche y soja.',
+    image: 'chocolate',
+    available: true,
+  },
+  {
+    id: 'pasas-pistachos-integral',
+    name: 'Pasas, arándanos y pistachos · integral',
+    subtitle: 'Hogaza integral con pasas, arándanos y pistachos',
+    price: extraPrice('pasas-pistachos-integral'),
+    weight: '',
+    ingredients:
+      'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con pasas, arándanos y pistachos.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (pistachos).',
     image: 'pasas-pistachos',
     available: true,

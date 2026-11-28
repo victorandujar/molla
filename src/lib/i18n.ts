@@ -1,4 +1,12 @@
-import { bake, brand, money, productById, type ExtraBreadId } from './config';
+import {
+  bake,
+  baseOf,
+  brand,
+  isIntegral,
+  money,
+  productById,
+  type BaseExtraId,
+} from './config';
 import {
   deliveryArea,
   deliveryWindow,
@@ -391,7 +399,8 @@ export const ui = {
           name: 'Nueces',
           text: 'Nueces en toda la miga. Con queso, de lujo.',
           alt: 'Dos mitades de pan con trozos de nuez en la miga',
-          ingredients: 'Harina de trigo, agua, sal y levadura (poolish), con nueces.',
+          ingredients:
+            'Harina de trigo, agua, sal y levadura (poolish), con nueces.',
         },
         'nueces-naranja': {
           name: 'Nueces y naranja',
@@ -422,7 +431,7 @@ export const ui = {
             'Harina de trigo, poolish, leche, mantequilla, azúcar, huevo y sal.',
         },
       } satisfies Record<
-        ExtraBreadId,
+        BaseExtraId,
         { name: string; text: string; alt: string; ingredients: string }
       >,
       extraAllergens:
@@ -432,6 +441,12 @@ export const ui = {
       add: 'Añadir',
       less: (name: string) => `Quitar ${name}`,
       more: (name: string) => `Añadir ${name}`,
+      // Panes con relleno: masa blanca o integral.
+      dough: {
+        white: 'Blanca',
+        integral: 'Integral',
+        note: 'Masa blanca o integral (60 % de harina integral), al mismo precio.',
+      },
     },
     pastry: {
       kicker: 'Bollería',
@@ -1043,7 +1058,8 @@ export const ui = {
           name: 'Nous',
           text: 'Nous per tota la molla. Amb formatge, de luxe.',
           alt: 'Dues meitats de pa amb trossos de nou a la molla',
-          ingredients: 'Farina de blat, aigua, sal i llevat (poolish), amb nous.',
+          ingredients:
+            'Farina de blat, aigua, sal i llevat (poolish), amb nous.',
         },
         'nueces-naranja': {
           name: 'Nous i taronja',
@@ -1056,7 +1072,8 @@ export const ui = {
           name: 'Xocolata',
           text: 'Vetes de xocolata fosa dins de la molla.',
           alt: 'Dues meitats de pa amb vetes de xocolata a la molla',
-          ingredients: 'Farina de blat, aigua, sal i llevat (poolish), amb xocolata.',
+          ingredients:
+            'Farina de blat, aigua, sal i llevat (poolish), amb xocolata.',
         },
         'pasas-pistachos': {
           name: 'Panses, nabius i festucs',
@@ -1073,7 +1090,7 @@ export const ui = {
             'Farina de blat, poolish, llet, mantega, sucre, ou i sal.',
         },
       } satisfies Record<
-        ExtraBreadId,
+        BaseExtraId,
         { name: string; text: string; alt: string; ingredients: string }
       >,
       extraAllergens:
@@ -1083,6 +1100,12 @@ export const ui = {
       add: 'Afegir',
       less: (name: string) => `Treure ${name}`,
       more: (name: string) => `Afegir ${name}`,
+      // Pans amb farciment: massa blanca o integral.
+      dough: {
+        white: 'Blanca',
+        integral: 'Integral',
+        note: 'Massa blanca o integral (60 % de farina integral), al mateix preu.',
+      },
     },
     pastry: {
       kicker: 'Brioixeria',
@@ -1720,7 +1743,7 @@ export const ui = {
             'Wheat flour, poolish, milk, butter, sugar, egg and salt.',
         },
       } satisfies Record<
-        ExtraBreadId,
+        BaseExtraId,
         { name: string; text: string; alt: string; ingredients: string }
       >,
       extraAllergens:
@@ -1730,6 +1753,12 @@ export const ui = {
       add: 'Add',
       less: (name: string) => `Remove ${name}`,
       more: (name: string) => `Add ${name}`,
+      // Filled breads: white or wholegrain dough.
+      dough: {
+        white: 'White',
+        integral: 'Wholegrain',
+        note: 'White or wholegrain dough (60 % wholegrain flour), same price.',
+      },
     },
     pastry: {
       kicker: 'Pastries',
@@ -2071,4 +2100,11 @@ export const ui = {
     },
     breadcrumbHome: 'Home',
   },
+};
+// Name of a bread with a filling or the milk loaf in a language; the
+// wholegrain version of a filled bread adds «· integral».
+export const extraBreadName = (lang: Lang, id: string) => {
+  const t = ui[lang].breads;
+  const name = t.extra[baseOf(id) as BaseExtraId].name;
+  return isIntegral(id) ? `${name} · ${t.dough.integral.toLowerCase()}` : name;
 };

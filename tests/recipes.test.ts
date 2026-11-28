@@ -307,7 +307,7 @@ test('productos sin fórmula o desconocidos no se calculan', () => {
       ['pan-raro', 'pan-raro', 1],
     ],
   );
-  assert.deepEqual(s.counts, [{ key: 'A', n: 1 }]);
+  assert.deepEqual(s.counts, [{ key: 'A', n: 1, integral: false }]);
 });
 
 test('parámetros: starter y levadura, con valores fuera de rango avisados', () => {
@@ -325,4 +325,49 @@ test('parámetros: starter y levadura, con valores fuera de rango avisados', () 
   const c = computeSheet({ 'masa-madre': 2 }, {}, ok.settings);
   assert.equal(dough(c, 'C').ylla, 638); // (374 − 55) × 2
   assert.equal(dough(c, 'C').agua, 742); // (426 − 55) × 2
+});
+
+test('panes con relleno en masa integral: masa del Integral 60 %', () => {
+  const s = computeSheet({
+    kalamata: 1,
+    'kalamata-integral': 2,
+    'nueces-integral': 1,
+  });
+  assert.deepEqual(s.counts, [
+    { key: 'nueces', n: 1, integral: true },
+    { key: 'olivas_romero', n: 1, integral: false },
+    { key: 'olivas_romero', n: 2, integral: true },
+  ]);
+  // Blanca: la masa de La de cada semana × 1. Integral: la del Integral × 3.
+  assert.deepEqual(dough(s, 'base'), {
+    poolish: 200,
+    ylla: 274,
+    w200: 115,
+    t150: 86,
+    agua: 326,
+    sal: 12,
+  });
+  assert.deepEqual(dough(s, 'base-integral'), {
+    poolish: 600,
+    ylla: 150,
+    w200: 240,
+    t150: 1035,
+    agua: 978,
+    sal: 36,
+  });
+  // Todo el poolish en un bote: 4 panes.
+  assert.deepEqual(pre(s, 'poolish'), {
+    ylla: 400,
+    agua: 400,
+    levadura: 1.5,
+  });
+  // El relleno se pesa junto: 3 panes de aceitunas.
+  assert.deepEqual(dough(s, 'olivas_romero'), { aceitunas: 150, romero: 9 });
+  const olives = s.doughs.find((d) => d.key === 'olivas_romero')!;
+  assert.equal(olives.detail, '1 en blanca y 2 en integral');
+  const integral = check(s, 'base-integral');
+  assert.equal(integral.flour, 575 * 3);
+  assert.equal(integral.water, 426 * 3);
+  assert.equal(Math.round(integral.integralPct), 60);
+  assert.ok(s.ok);
 });
