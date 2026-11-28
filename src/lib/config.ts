@@ -232,7 +232,7 @@ export const products = [
     price: extraPrice('kalamata'),
     weight: '',
     ingredients:
-      'Harina de trigo, agua, sal y masa madre, con aceitunas negras y romero.',
+      'Harina de trigo, agua, sal y levadura (poolish), con aceitunas negras y romero.',
     allergens: 'Contiene trigo (gluten).',
     image: 'kalamata',
     available: true,
@@ -243,7 +243,7 @@ export const products = [
     subtitle: 'Hogaza con nueces',
     price: extraPrice('nueces'),
     weight: '',
-    ingredients: 'Harina de trigo, agua, sal y masa madre, con nueces.',
+    ingredients: 'Harina de trigo, agua, sal y levadura (poolish), con nueces.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
     image: 'nueces',
     available: true,
@@ -255,7 +255,7 @@ export const products = [
     price: extraPrice('nueces-naranja'),
     weight: '',
     ingredients:
-      'Harina de trigo, agua, sal y masa madre, con nueces y naranja.',
+      'Harina de trigo, agua, sal y levadura (poolish), con nueces y naranja.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
     image: 'nueces-naranja',
     available: true,
@@ -266,7 +266,7 @@ export const products = [
     subtitle: 'Hogaza con chocolate',
     price: extraPrice('chocolate'),
     weight: '',
-    ingredients: 'Harina de trigo, agua, sal y masa madre, con chocolate.',
+    ingredients: 'Harina de trigo, agua, sal y levadura (poolish), con chocolate.',
     allergens:
       'Contiene trigo (gluten). El chocolate puede contener leche y soja.',
     image: 'chocolate',
@@ -279,7 +279,7 @@ export const products = [
     price: extraPrice('pasas-pistachos'),
     weight: '',
     ingredients:
-      'Harina de trigo, agua, sal y masa madre, con pasas, arándanos y pistachos.',
+      'Harina de trigo, agua, sal y levadura (poolish), con pasas, arándanos y pistachos.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (pistachos).',
     image: 'pasas-pistachos',
     available: true,

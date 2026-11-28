@@ -154,9 +154,9 @@ test('10 panes C con starter de 105 g', () => {
   assert.equal(hyd(k.hydration), 74.09);
 });
 
-// ---- Recetario v2: ejemplo resuelto (§7) ---------------------------------------
+// ---- Panes con relleno (poolish) y pan de leche ---------------------------------
 
-test('ejemplo resuelto del recetario v2', () => {
+test('panes con relleno con la masa de poolish y pan de leche', () => {
   const s = computeSheet({
     nueces: 2,
     'nueces-naranja': 1,
@@ -165,14 +165,25 @@ test('ejemplo resuelto del recetario v2', () => {
     chocolate: 1,
     'pan-de-leche': 2,
   });
+  // 6 panes con relleno: la masa de La de cada semana × 6.
   assert.deepEqual(dough(s, 'base'), {
-    ylla: 2250,
-    t150: 450,
-    levain: 600,
-    agua: 1920,
-    sal: 60,
+    poolish: 1200,
+    ylla: 1644,
+    w200: 690,
+    t150: 516,
+    agua: 1956,
+    sal: 72,
   });
-  assert.deepEqual(pre(s, 'levain'), { semilla: 60, t80: 300, agua: 300 });
+  // Su poolish va en el bote de La de cada semana; ya no hay levain.
+  assert.deepEqual(pre(s, 'poolish'), {
+    ylla: 600,
+    agua: 600,
+    levadura: 2.25,
+  });
+  assert.deepEqual(
+    s.tonight.map((p) => p.id),
+    ['poolish', 'poolish-leche'],
+  );
   assert.deepEqual(pre(s, 'poolish-leche'), {
     ylla: 200,
     agua: 200,
@@ -199,15 +210,19 @@ test('ejemplo resuelto del recetario v2', () => {
     pistachos: 20,
   });
   assert.deepEqual(dough(s, 'chocolate'), { chocolate: 32.5 });
-  // Mise en place del recetario (esta noche + mañana).
+  // Todo lo que se pesa (esta noche + mañana).
   const both = (i: Ingredient) =>
     total(s.totalsTonight, i) + total(s.totalsTomorrow, i);
-  assert.equal(both('ylla'), 3176);
-  assert.equal(both('t150'), 450);
-  assert.equal(both('t80'), 300);
-  assert.equal(both('agua'), 2420);
-  assert.equal(both('sal'), 78);
-  assert.equal(check(s, 'base').hydration, 74);
+  assert.equal(both('ylla'), 600 + 200 + 1644 + 726);
+  assert.equal(both('w200'), 690);
+  assert.equal(both('t150'), 516);
+  assert.equal(both('t80'), 0);
+  assert.equal(both('agua'), 600 + 200 + 1956);
+  assert.equal(both('sal'), 72 + 18);
+  const base = check(s, 'base');
+  assert.equal(base.flour, 3450);
+  assert.equal(base.water, 2556);
+  assert.equal(hyd(base.hydration), 74.09);
   // 97 + 152,25 + 33,75 + 11,2 = 294,2 g de agua efectiva ÷ 460 (≈ 64 %).
   assert.equal(hyd(check(s, 'leche').hydration), 63.96);
   assert.ok(s.ok);
@@ -241,9 +256,9 @@ test('panes con relleno y pan de leche cuadran para cualquier N', () => {
   for (let n = 1; n <= 40; n++) {
     const s = computeSheet({ nueces: n, chocolate: n, 'pan-de-leche': n });
     const base = check(s, 'base');
-    assert.equal(base.flour, 500 * 2 * n);
-    assert.equal(base.water, 370 * 2 * n);
-    assert.equal(base.hydration, 74);
+    assert.equal(base.flour, 575 * 2 * n);
+    assert.equal(base.water, 426 * 2 * n);
+    assert.ok(hyd(base.hydration) >= 74.0 && hyd(base.hydration) <= 74.2);
     assert.equal(check(s, 'leche').flour, 460 * n);
     assert.ok(s.ok);
   }

@@ -385,34 +385,34 @@ export const ui = {
           text: 'Aceitunas negras y romero en la masa. Para el aperitivo o con un buen aceite.',
           alt: 'Dos mitades de pan con aceitunas negras y romero repartidos por la miga',
           ingredients:
-            'Harina de trigo, agua, sal y masa madre, con aceitunas negras y romero.',
+            'Harina de trigo, agua, sal y levadura (poolish), con aceitunas negras y romero.',
         },
         nueces: {
           name: 'Nueces',
           text: 'Nueces en toda la miga. Con queso, de lujo.',
           alt: 'Dos mitades de pan con trozos de nuez en la miga',
-          ingredients: 'Harina de trigo, agua, sal y masa madre, con nueces.',
+          ingredients: 'Harina de trigo, agua, sal y levadura (poolish), con nueces.',
         },
         'nueces-naranja': {
           name: 'Nueces y naranja',
           text: 'Nueces y un toque de naranja. Perfecto para desayunar.',
           alt: 'Dos mitades de pan con nueces y naranja, miga alveolada',
           ingredients:
-            'Harina de trigo, agua, sal y masa madre, con nueces y naranja.',
+            'Harina de trigo, agua, sal y levadura (poolish), con nueces y naranja.',
         },
         chocolate: {
           name: 'Chocolate',
           text: 'Vetas de chocolate fundido dentro de la miga.',
           alt: 'Dos mitades de pan con vetas de chocolate en la miga',
           ingredients:
-            'Harina de trigo, agua, sal y masa madre, con chocolate.',
+            'Harina de trigo, agua, sal y levadura (poolish), con chocolate.',
         },
         'pasas-pistachos': {
           name: 'Pasas, arándanos y pistachos',
           text: 'Pasas, arándanos y pistachos en cada rebanada.',
           alt: 'Dos mitades de pan con pasas, arándanos rojos y pistachos verdes en la miga',
           ingredients:
-            'Harina de trigo, agua, sal y masa madre, con pasas, arándanos y pistachos.',
+            'Harina de trigo, agua, sal y levadura (poolish), con pasas, arándanos y pistachos.',
         },
         'pan-de-leche': {
           name: 'Pan de leche',
@@ -1037,33 +1037,33 @@ export const ui = {
           text: 'Olives negres i romaní a la massa. Per a l’aperitiu o amb un bon oli.',
           alt: 'Dues meitats de pa amb olives negres i romaní repartits per la molla',
           ingredients:
-            'Farina de blat, aigua, sal i massa mare, amb olives negres i romaní.',
+            'Farina de blat, aigua, sal i llevat (poolish), amb olives negres i romaní.',
         },
         nueces: {
           name: 'Nous',
           text: 'Nous per tota la molla. Amb formatge, de luxe.',
           alt: 'Dues meitats de pa amb trossos de nou a la molla',
-          ingredients: 'Farina de blat, aigua, sal i massa mare, amb nous.',
+          ingredients: 'Farina de blat, aigua, sal i llevat (poolish), amb nous.',
         },
         'nueces-naranja': {
           name: 'Nous i taronja',
           text: 'Nous i un toc de taronja. Perfecte per esmorzar.',
           alt: 'Dues meitats de pa amb nous i taronja, molla alveolada',
           ingredients:
-            'Farina de blat, aigua, sal i massa mare, amb nous i taronja.',
+            'Farina de blat, aigua, sal i llevat (poolish), amb nous i taronja.',
         },
         chocolate: {
           name: 'Xocolata',
           text: 'Vetes de xocolata fosa dins de la molla.',
           alt: 'Dues meitats de pa amb vetes de xocolata a la molla',
-          ingredients: 'Farina de blat, aigua, sal i massa mare, amb xocolata.',
+          ingredients: 'Farina de blat, aigua, sal i llevat (poolish), amb xocolata.',
         },
         'pasas-pistachos': {
           name: 'Panses, nabius i festucs',
           text: 'Panses, nabius i festucs a cada llesca.',
           alt: 'Dues meitats de pa amb panses, nabius vermells i festucs verds a la molla',
           ingredients:
-            'Farina de blat, aigua, sal i massa mare, amb panses, nabius i festucs.',
+            'Farina de blat, aigua, sal i llevat (poolish), amb panses, nabius i festucs.',
         },
         'pan-de-leche': {
           name: 'Pa de llet',
@@ -1682,35 +1682,35 @@ export const ui = {
           text: 'Black olives and rosemary in the dough. For an aperitivo or with good olive oil.',
           alt: 'Two halves of bread with black olives and rosemary through the crumb',
           ingredients:
-            'Wheat flour, water, salt and sourdough starter, with black olives and rosemary.',
+            'Wheat flour, water, salt and yeast (poolish), with black olives and rosemary.',
         },
         nueces: {
           name: 'Walnuts',
           text: 'Walnuts all through the crumb. Superb with cheese.',
           alt: 'Two halves of bread with pieces of walnut in the crumb',
           ingredients:
-            'Wheat flour, water, salt and sourdough starter, with walnuts.',
+            'Wheat flour, water, salt and yeast (poolish), with walnuts.',
         },
         'nueces-naranja': {
           name: 'Walnuts and orange',
           text: 'Walnuts and a hint of orange. Perfect for breakfast.',
           alt: 'Two halves of bread with walnuts and orange, airy crumb',
           ingredients:
-            'Wheat flour, water, salt and sourdough starter, with walnuts and orange.',
+            'Wheat flour, water, salt and yeast (poolish), with walnuts and orange.',
         },
         chocolate: {
           name: 'Chocolate',
           text: 'Streaks of melted chocolate inside the crumb.',
           alt: 'Two halves of bread with streaks of chocolate in the crumb',
           ingredients:
-            'Wheat flour, water, salt and sourdough starter, with chocolate.',
+            'Wheat flour, water, salt and yeast (poolish), with chocolate.',
         },
         'pasas-pistachos': {
           name: 'Raisins, cranberries and pistachios',
           text: 'Raisins, cranberries and pistachios in every slice.',
           alt: 'Two halves of bread with raisins, red cranberries and green pistachios in the crumb',
           ingredients:
-            'Wheat flour, water, salt and sourdough starter, with raisins, cranberries and pistachios.',
+            'Wheat flour, water, salt and yeast (poolish), with raisins, cranberries and pistachios.',
         },
         'pan-de-leche': {
           name: 'Milk bread',

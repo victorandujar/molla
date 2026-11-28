@@ -182,7 +182,7 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
       title: 'Comprueba con la báscula',
       tone: 'quiet',
       paragraphs: [
-        'Harina y agua contando lo del poolish, starter o levain. Hidratación = agua ÷ harina × 100.',
+        'Harina y agua contando lo del poolish o el starter. Hidratación = agua ÷ harina × 100.',
       ],
       tables: [
         {
@@ -209,14 +209,9 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
     paragraphs: [
       'Agua de la masa a ~31 °C para que la masa quede a 24–25 °C (cocina a ~18 °C).',
       'Prueba del dedo: si rebota despacio, está en su punto.',
-      ...(g.A || g.B || g.C
+      ...(g.A || g.B || g.C || g.relleno
         ? [
             'Horario: mezcla ~10:00 · bloque ~5 h · formado ~15:30–16:30 · nevera ~15 h · horno ~8:00–9:00.',
-          ]
-        : []),
-      ...(g.relleno
-        ? [
-            'Con relleno: 4 series de pliegues · bloque 5,5–7 h a ~19 °C (hasta +50 %) · nevera 12–14 h · horno 20 min a 230 °C con vapor y 40 min a 190 °C sin vapor.',
           ]
         : []),
     ],
