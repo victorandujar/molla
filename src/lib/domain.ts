@@ -440,6 +440,20 @@ export function assertCapacity(
   )
     throw new AppError('capacity');
 }
+// A bake whose orders closed earlier today (Madrid) still takes orders the
+// owner notes by hand: someone who asked at 21:00 on Monday still gets
+// Wednesday's bread. From the next day on, it no longer does.
+export function lateBakeOpen(
+  b: { status: BakeState; deadline: string },
+  now = Date.now(),
+) {
+  const deadline = Date.parse(b.deadline);
+  return (
+    b.status !== 'COMPLETED' &&
+    deadline <= now &&
+    madridDate(new Date(deadline)) === madridDate(new Date(now))
+  );
+}
 // Short pickup code such as 001-K7QM: bake number plus four characters
 // without look-alikes (no 0/O, 1/I/L), easy to say out loud or type.
 const codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
