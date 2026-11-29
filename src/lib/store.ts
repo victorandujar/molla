@@ -22,6 +22,7 @@ import {
   earlyBakes,
   earlyBakesOpen,
   isEarlyBakeDate,
+  lateBakeOpen,
   loavesOf,
   madridIso,
   madridWeekday,
@@ -291,6 +292,9 @@ export async function reserve(
   input: ReservationInput & { lang: Lang },
   // Set when the weekly job places the order of a "pa fix".
   standing?: { id: string; token: string },
+  // Set by the owner's panel to note an order in the bake that closed
+  // earlier today (see lateBakeOpen).
+  opts: { late?: boolean } = {},
 ): Promise<Order> {
   const items = itemsFor(input, input.lang);
   const town = input.delivery === 'home' ? townById(input.town) : undefined;
@@ -337,7 +341,8 @@ export async function reserve(
         if (prior.email !== input.email) throw new AppError('invalid', 400);
         return prior;
       }
-      if (input.bakeId !== bake.id) throw new AppError('bakeChanged');
+      if (input.bakeId !== bake.id || opts.late)
+        throw new AppError('bakeChanged');
       order.pickupDate = demoDates(d).pickupDate;
       assertSlot(input, town, order.pickupDate);
       if (town)
@@ -407,8 +412,16 @@ export async function reserve(
     }
     // Only the bake the page shows accepts orders, even if another is open,
     // and the early bakes (Christmas) on their own page.
+    const late =
+      opts.late &&
+      lateBakeOpen({
+        status: b.status,
+        deadline: new Date(b.deadline).toISOString(),
+      });
+    if (opts.late && !late) throw new AppError('bakeChanged');
     const [active] = await activeBakeRow(tx as unknown as postgres.Sql);
     if (
+      !late &&
       active?.id !== b.id &&
       !isEarlyBakeDate(madridDay(new Date(b.pickup_date)))
     )
@@ -418,16 +431,21 @@ export async function reserve(
         COALESCE(SUM(CASE i.product_id WHEN 'banana' THEN i.quantity*2 WHEN 'banana-mitad' THEN i.quantity ELSE 0 END),0)::int AS banana,
         COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ('croissant','pain-au-chocolat')),0)::int AS pastry
         FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=${input.bakeId} AND o.status!='CANCELLED'`;
-    assertCapacity(
-      {
-        status: b.status,
-        capacity: b.capacity,
-        opensAt: new Date(b.opens_at).toISOString(),
-        deadline: new Date(b.deadline).toISOString(),
-      },
-      count?.n || 0,
-      loavesOf(input),
-    );
+    // A late order skips the closed state, not the oven's capacity.
+    if (late) {
+      if ((count?.n || 0) + loavesOf(input) > b.capacity)
+        throw new AppError('capacity');
+    } else
+      assertCapacity(
+        {
+          status: b.status,
+          capacity: b.capacity,
+          opensAt: new Date(b.opens_at).toISOString(),
+          deadline: new Date(b.deadline).toISOString(),
+        },
+        count?.n || 0,
+        loavesOf(input),
+      );
     assertBanana(count?.banana || 0, input.banana);
     assertPastry(count?.pastry || 0, input.croissant + input.pain);
     const [seen] =
@@ -552,6 +570,49 @@ export async function setOrderStatus(
   const [row] =
     await sql!`UPDATE orders SET status=${to},snapshot=jsonb_set(snapshot,'{status}',${sql!.json(to)}) WHERE id=${id} AND status=${from} RETURNING snapshot`;
   return row ? (row.snapshot as Order) : null;
+}
+// Moves an order to another bake (an order noted in the wrong one), so it
+// stops taking a loaf from the bake it was in. Pickup date and window follow
+// the new bake; the code keeps its old number, as the customer already has it.
+export async function moveOrder(id: string, toBakeId: string) {
+  const follow = (o: Order, pickupDate: string, window: string) => ({
+    ...o,
+    bakeId: toBakeId,
+    pickupDate,
+    pickupWindow: o.delivery
+      ? slotWindow(
+          o.pickupWindow === slotWindow('evening', o.pickupDate) &&
+            isWednesday(o.pickupDate)
+            ? 'evening'
+            : 'midday',
+          pickupDate,
+        )
+      : window,
+  });
+  if (useDemo())
+    return demo((d): Order | null => {
+      const i = d.orders.findIndex((o) => o.id === id);
+      if (i < 0 || toBakeId !== bake.id) return null;
+      d.orders[i] = follow(
+        d.orders[i]!,
+        demoDates(d).pickupDate,
+        bake.pickupWindow,
+      );
+      return d.orders[i]!;
+    });
+  return sql!.begin(async (tx) => {
+    const [b] = await tx`SELECT * FROM bakes WHERE id=${toBakeId}`;
+    const [row] =
+      await tx`SELECT snapshot FROM orders WHERE id=${id} AND bake_id!=${toBakeId} FOR UPDATE`;
+    if (!b || !row) return null;
+    const moved = follow(
+      row.snapshot as Order,
+      new Date(b.pickup_date).toISOString(),
+      (b.pickup_window as string | null) || brand.pickupWindow,
+    );
+    await tx`UPDATE orders SET bake_id=${toBakeId}, snapshot=${tx.json(moved)} WHERE id=${id}`;
+    return moved;
+  });
 }
 export type WaitlistTokens = { confirm: string; unsubscribe: string };
 // Returns tokens when a confirmation email should go out: a new pending

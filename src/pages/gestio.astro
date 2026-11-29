@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import {
   currentBake,
   listBakes,
+  moveOrder,
   ordersForBake,
   reserve,
   setOrderStatus,
@@ -27,6 +28,7 @@ import {
   orderSummary,
   type Order,
   hasMailbox,
+  lateBakeOpen,
   standingDayOf,
   reservationSchema,
 } from '../lib/domain';
@@ -96,19 +98,25 @@ if (Astro.request.method === 'POST') {
     let bakeId = '';
     try {
       const active = await currentBake();
-      bakeId = active.id;
+      // The open bake, or the one that closed earlier today when the owner
+      // picks it (an order that came in after the 20:00 close).
+      const chosen = String(form.get('bake') || active.id);
+      const late =
+        chosen !== active.id &&
+        (await listBakes()).some((b) => b.id === chosen && lateBakeOpen(b));
+      bakeId = late ? chosen : active.id;
       const fields = Object.fromEntries(
         [...form.entries()].map(([k, v]) => [k, String(v)]),
       );
       const parsed = reservationSchema.safeParse({
         ...fields,
         requestId: randomUUID(),
-        bakeId: active.id,
+        bakeId,
         privacy: 'yes',
         lang: 'es',
       });
       if (!parsed.success) why = issue(parsed.error, 'invalid');
-      else await reserve({ ...parsed.data, lang: 'es' });
+      else await reserve({ ...parsed.data, lang: 'es' }, undefined, { late });
     } catch (e) {
       why = e instanceof AppError ? e.key : 'reservationFailed';
       if (!(e instanceof AppError))
@@ -119,6 +127,15 @@ if (Astro.request.method === 'POST') {
     }
     const query = new URLSearchParams({ bake: bakeId, manual: why || 'ok' });
     return Astro.redirect(`/gestio?${query.toString()}#manual`, 303);
+  } else if (signedIn && action === 'move') {
+    // An order noted in the wrong bake: it goes to the one it belongs to and
+    // frees its loaves here. No email: the customer knows their day.
+    const id = String(form.get('id'));
+    const to = String(form.get('to') || '');
+    const bake = String(form.get('bake') || '');
+    const ok = !!to && !!(await moveOrder(id, to));
+    const query = new URLSearchParams({ bake, done: ok ? 'MOVED' : 'none' });
+    return Astro.redirect(`/gestio?${query.toString()}#pedidos`, 303);
   } else if (signedIn && action === 'status') {
     const to = String(form.get('to'));
     const id = String(form.get('id'));
@@ -143,6 +160,7 @@ const order = { CONFIRMED: 0, COLLECTED: 1, CANCELLED: 2 };
 let data: null | {
   bakes: Awaited<ReturnType<typeof listBakes>>;
   bake: Awaited<ReturnType<typeof currentBake>>;
+  active: Awaited<ReturnType<typeof currentBake>>;
   orders: Awaited<ReturnType<typeof ordersForBake>>;
   waitlist: Awaited<ReturnType<typeof waitlistCounts>>;
   events: Record<string, number>;
@@ -184,6 +202,7 @@ if (signedIn) {
     data = {
       bakes,
       bake,
+      active,
       orders,
       waitlist,
       events,
@@ -201,17 +220,29 @@ const done = Astro.url.searchParams.get('done');
 const notice =
   done === 'none'
     ? 'Ese pedido ya había cambiado de estado. Revisa la lista.'
-    : done
-      ? done === 'CANCELLED'
-        ? 'Pedido cancelado. El cliente recibirá un email avisándole.'
-        : `Pedido marcado como ${labels[done as Order['status']]?.toLowerCase() || 'actualizado'}.`
-      : '';
+    : done === 'MOVED'
+      ? 'Pedido movido de hornada. Ya no ocupa sitio en esta.'
+      : done
+        ? done === 'CANCELLED'
+          ? 'Pedido cancelado. El cliente recibirá un email avisándole.'
+          : `Pedido marcado como ${labels[done as Order['status']]?.toLowerCase() || 'actualizado'}.`
+        : '';
 const manual = Astro.url.searchParams.get('manual');
 const manualNotice = !manual
   ? ''
   : manual === 'ok'
     ? 'Pedido apuntado. Ya cuenta en la hornada y en la lista de pedidos.'
     : `No se ha podido apuntar: ${isMessageKey(manual) ? messages.es[manual] : 'revisa los datos.'}`;
+const bakeLabel = (b: { number: string; pickupDate: string }) =>
+  `${b.number} · ${pickupDay(b.pickupDate)}`;
+// Where a manual order can go: the open bake, and the one that closed earlier
+// today (an order that came in after 20:00), never one closed on a past day.
+const manualBakes = data
+  ? [
+      ...data.bakes.filter((b) => b.id !== data!.active.id && lateBakeOpen(b)),
+      data.active,
+    ]
+  : [];
 const subDone = Astro.url.searchParams.get('subdone');
 const subNotice =
   subDone === 'none'
@@ -579,6 +610,34 @@ import {
                       </form>
                     </details>
                   )}
+                  {o.status !== 'CANCELLED' && data!.bakes.length > 1 && (
+                    <details>
+                      <summary>Cambiar de hornada…</summary>
+                      <form method="post">
+                        <input type="hidden" name="action" value="move" />
+                        <input type="hidden" name="id" value={o.id} />
+                        <input
+                          type="hidden"
+                          name="bake"
+                          value={data!.bake.id}
+                        />
+                        <p>
+                          Para un pedido apuntado en la hornada equivocada. Deja
+                          libre su sitio en esta y no avisa al cliente.
+                        </p>
+                        <select name="to" aria-label="Hornada de destino">
+                          {data!.bakes
+                            .filter((b) => b.id !== data!.bake.id)
+                            .map((b) => (
+                              <option value={b.id}>{bakeLabel(b)}</option>
+                            ))}
+                        </select>
+                        <button class="button" type="submit">
+                          Mover {o.code}
+                        </button>
+                      </form>
+                    </details>
+                  )}
                 </div>
               </li>
             ))}
@@ -588,8 +647,9 @@ import {
           <h2 id="manual-title">Apuntar un pedido</h2>
           <p class="admin-meta">
             Para los pedidos que te llegan por Instagram, WhatsApp o en persona.
-            Va a la hornada que está abierta ({data.bake.number}) y no envía
-            ningún email.
+            Va a la hornada que está abierta ({data.active.number}) y no envía
+            ningún email. El mismo día del cierre (después de las 20:00) también
+            puedes apuntarlo en la hornada que acaba de cerrar.
           </p>
           {manualNotice && (
             <p class="admin-notice" role="status">
@@ -600,6 +660,23 @@ import {
             <summary class="button">+ Pedido manual</summary>
             <form method="post" class="admin-manual-form">
               <input type="hidden" name="action" value="manual" />
+              {manualBakes.length > 1 ? (
+                <div class="field">
+                  <label for="m-bake">Hornada</label>
+                  <select id="m-bake" name="bake">
+                    {manualBakes.map((b) => (
+                      <option value={b.id} selected={b.id === data!.active.id}>
+                        {bakeLabel(b)}
+                        {b.id === data!.active.id
+                          ? ' (abierta)'
+                          : ' (cerrada hoy a las 20:00)'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <input type="hidden" name="bake" value={data.active.id} />
+              )}
               <div class="field">
                 <label for="m-source">Por dónde llegó</label>
                 <select id="m-source" name="source">
