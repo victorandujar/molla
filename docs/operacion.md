@@ -17,6 +17,7 @@ Las Preview tienen `LIVE_ORDERS=true` contra `molla_dev` y sin `RESEND_API_KEY`:
 
 - **Marcar recogido** (con **Deshacer** por si te equivocas).
 - **Cancelar…**: pide confirmación, libera las hogazas y no se puede deshacer.
+- **Editar pedido…**: el mismo formulario del pedido manual, ya rellenado. Cambia piezas, entrega o contacto y guarda: el pedido conserva su código y su hornada, y el cupo, «Por cobrar», «Hogazas por recoger» y la hoja de amasado lo cuentan al momento (también después del cierre, antes de hornear). Quitar siempre se puede; añadir respeta el cupo de la hornada. Las piezas que ya tenía mantienen su precio. No avisa al cliente.
 
 «Apuntar un pedido» (`#manual`) registra los pedidos que llegan por Instagram, WhatsApp o en persona: elige el canal, las piezas, la entrega y el contacto del cliente. Va a la hornada abierta, ocupa su cupo y aparece en la lista con su canal, pero no envía emails ni suma al embudo de la web (que solo mide lo que pasa en la página).
 

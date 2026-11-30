@@ -24,6 +24,7 @@ import {
   isEarlyBakeDate,
   lateBakeOpen,
   loavesOf,
+  orderItems,
   madridIso,
   madridWeekday,
   pickupCode,
@@ -288,6 +289,27 @@ const assertSlot = (
   if (town && input.slot === 'evening' && !isWednesday(pickupDate))
     throw new AppError('slot');
 };
+// Prices come from src/lib/config.ts (what the page shows and the order
+// charges). The products table only mirrors them for order_items' foreign
+// key, so a row that lags behind (a migration not applied yet) is brought
+// in line here instead of losing the order.
+async function syncCatalog(tx: postgres.Sql, items: OrderItem[]) {
+  const ids = items.map((i) => i.product);
+  const rows = await tx`SELECT id, price FROM products WHERE id IN ${tx(ids)}`;
+  for (const item of items) {
+    const catalog = productById(item.product)?.price ?? item.unitPrice;
+    const p = rows.find((r) => r.id === item.product);
+    if (p && p.price === catalog) continue;
+    const name = productById(item.product)?.name ?? item.name;
+    console.warn('Catalog price synced', {
+      product: item.product,
+      from: p?.price ?? null,
+      to: catalog,
+    });
+    await tx`INSERT INTO products (id, name, price) VALUES (${item.product}, ${name}, ${catalog})
+      ON CONFLICT (id) DO UPDATE SET price = EXCLUDED.price`;
+  }
+}
 export async function reserve(
   input: ReservationInput & { lang: Lang },
   // Set when the weekly job places the order of a "pa fix".
@@ -459,25 +481,7 @@ export async function reserve(
     // The bake row is locked, so no concurrent reservation can take the same code.
     do order.code = pickupCode(b.number, randomBytes(4));
     while ((await tx`SELECT 1 FROM orders WHERE code=${order.code}`).length);
-    // Prices come from src/lib/config.ts (what the page shows and the order
-    // charges). The products table only mirrors them for order_items' foreign
-    // key, so a row that lags behind (a migration not applied yet) is brought
-    // in line here instead of losing the order.
-    const ids = items.map((i) => i.product);
-    const rows =
-      await tx`SELECT id, price FROM products WHERE id IN ${tx(ids)}`;
-    for (const item of items) {
-      const p = rows.find((r) => r.id === item.product);
-      if (p && p.price === item.unitPrice) continue;
-      const name = productById(item.product)?.name ?? item.name;
-      console.warn('Catalog price synced', {
-        product: item.product,
-        from: p?.price ?? null,
-        to: item.unitPrice,
-      });
-      await tx`INSERT INTO products (id, name, price) VALUES (${item.product}, ${name}, ${item.unitPrice})
-        ON CONFLICT (id) DO UPDATE SET price = EXCLUDED.price`;
-    }
+    await syncCatalog(tx as unknown as postgres.Sql, items);
     // An existing customer keeps their stored details: anyone can type an
     // email, so a new order must not overwrite someone else's name or phone.
     // Each order snapshot keeps the details given with that order.
@@ -612,6 +616,153 @@ export async function moveOrder(id: string, toBakeId: string) {
     );
     await tx`UPDATE orders SET bake_id=${toBakeId}, snapshot=${tx.json(moved)} WHERE id=${id}`;
     return moved;
+  });
+}
+// The owner changes an order by hand (a loaf more or less at the last
+// minute, another address, a typo in the phone). Its lines are replaced, so
+// the bake's count, the panel and the kneading sheet follow at once; the code,
+// the bake and the gifts stay. Lines already in the order keep the price they
+// were sold at. Growing still respects the bake's quotas (the oven does not
+// get bigger after the close); shrinking always works. No email goes out.
+// Returns null when the order does not exist or was cancelled.
+export async function editOrder(
+  id: string,
+  input: ReservationInput,
+): Promise<Order | null> {
+  const build = (o: Order, pickupDate: string, bakeWindow: string): Order => {
+    const lang = o.lang || 'es';
+    const sold = new Map(orderItems(o).map((i) => [i.product, i.unitPrice]));
+    const items = itemsFor(input, lang).map((i) => ({
+      ...i,
+      unitPrice: sold.get(i.product) ?? i.unitPrice,
+    }));
+    if (!items.length) throw new AppError('empty');
+    const town = input.delivery === 'home' ? townById(input.town) : undefined;
+    assertSlot(input, town, pickupDate);
+    const kept: Order = { ...o };
+    delete kept.delivery;
+    return {
+      ...kept,
+      name: input.name,
+      phone: input.phone,
+      email: input.email,
+      quantity: loavesOf(input),
+      product: items[0]!.product,
+      productName: items[0]!.name,
+      total: items.reduce((n, i) => n + i.unitPrice * i.quantity, 0),
+      items,
+      pickupAddress: town
+        ? ui[lang].reserve.deliveryLabel(town.name)
+        : brand.pickupLabel[lang],
+      pickupWindow: town
+        ? slotWindow(input.slot ?? 'midday', pickupDate)
+        : bakeWindow,
+      ...(town
+        ? {
+            delivery: {
+              town: town.name,
+              address: input.address,
+              ...(input.notes ? { notes: input.notes } : {}),
+            },
+          }
+        : {}),
+    };
+  };
+  // Only what grows is checked, against the rest of the bake's orders.
+  const assertRoom = (
+    before: Order,
+    after: Order,
+    others: { n: number; banana: number; pastry: number },
+    capacity: number,
+  ) => {
+    const loaves = (o: Order) => o.quantity;
+    const halves = (o: Order) =>
+      orderItems(o).reduce((n, i) => n + halvesOf(i), 0);
+    const pastries = (o: Order) =>
+      orderItems(o)
+        .filter((i) => pastryIds.includes(i.product))
+        .reduce((n, i) => n + i.quantity, 0);
+    if (loaves(after) > loaves(before) && others.n + loaves(after) > capacity)
+      throw new AppError('capacity');
+    if (halves(after) > halves(before))
+      assertBanana(others.banana, halves(after));
+    if (pastries(after) > pastries(before))
+      assertPastry(others.pastry, pastries(after));
+  };
+  if (useDemo())
+    return demo((d): Order | null => {
+      const i = d.orders.findIndex(
+        (o) => o.id === id && o.status !== 'CANCELLED',
+      );
+      if (i < 0) return null;
+      const before = d.orders[i]!;
+      const after = build(
+        before,
+        before.pickupDate,
+        before.delivery ? bake.pickupWindow : before.pickupWindow,
+      );
+      const rest = { ...d, orders: d.orders.filter((o) => o.id !== id) };
+      assertRoom(
+        before,
+        after,
+        {
+          n: reservedIn(rest, before.bakeId),
+          banana: bananaIn(rest, before.bakeId),
+          pastry: pastryIn(rest, before.bakeId),
+        },
+        bake.capacity,
+      );
+      d.orders[i] = after;
+      return after;
+    });
+  return sql!.begin(async (tx) => {
+    const [row] =
+      await tx`SELECT snapshot, bake_id, status FROM orders WHERE id=${id}`;
+    if (!row || row.status === 'CANCELLED') return null;
+    // Lock the bake first, as a reservation does, then the order.
+    const [b] =
+      await tx`SELECT * FROM bakes WHERE id=${row.bake_id as string} FOR UPDATE`;
+    const [locked] =
+      await tx`SELECT snapshot, status FROM orders WHERE id=${id} FOR UPDATE`;
+    if (!b || !locked || locked.status === 'CANCELLED') return null;
+    const before = {
+      ...(locked.snapshot as Order),
+      status: locked.status as Order['status'],
+    };
+    const after = build(
+      before,
+      new Date(b.pickup_date).toISOString(),
+      (b.pickup_window as string | null) || brand.pickupWindow,
+    );
+    const [others] =
+      await tx`SELECT COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ${tx(breadIds)}),0)::int AS n,
+        COALESCE(SUM(CASE i.product_id WHEN 'banana' THEN i.quantity*2 WHEN 'banana-mitad' THEN i.quantity ELSE 0 END),0)::int AS banana,
+        COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ('croissant','pain-au-chocolat')),0)::int AS pastry
+        FROM orders o JOIN order_items i ON i.order_id=o.id
+        WHERE o.bake_id=${b.id as string} AND o.status!='CANCELLED' AND o.id!=${id}`;
+    assertRoom(
+      before,
+      after,
+      {
+        n: others?.n || 0,
+        banana: others?.banana || 0,
+        pastry: others?.pastry || 0,
+      },
+      b.capacity as number,
+    );
+    await syncCatalog(tx as unknown as postgres.Sql, after.items!);
+    // A new email belongs to another customer: the order follows it.
+    let customerId: string | null = null;
+    if (after.email !== before.email) {
+      const [customer] =
+        await tx`INSERT INTO customers (id,email,name,phone) VALUES (${randomUUID()},${after.email},${after.name},${after.phone}) ON CONFLICT(email) DO UPDATE SET email=customers.email RETURNING id`;
+      customerId = customer!.id as string;
+    }
+    await tx`UPDATE orders SET snapshot=${tx.json(after)}${customerId ? tx`, customer_id=${customerId}` : tx``} WHERE id=${id}`;
+    await tx`DELETE FROM order_items WHERE order_id=${id}`;
+    for (const item of after.items!)
+      await tx`INSERT INTO order_items (order_id,product_id,quantity,unit_price) VALUES (${id},${item.product},${item.quantity},${item.unitPrice})`;
+    return after;
   });
 }
 export type WaitlistTokens = { confirm: string; unsubscribe: string };
