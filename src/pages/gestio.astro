@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import {
   currentBake,
   editOrder,
+  setBakeTakingOrders,
   listBakes,
   moveOrder,
   ordersForBake,
@@ -117,7 +118,11 @@ if (Astro.request.method === 'POST') {
         lang: 'es',
       });
       if (!parsed.success) why = issue(parsed.error, 'invalid');
-      else await reserve({ ...parsed.data, lang: 'es' }, undefined, { late });
+      else
+        await reserve({ ...parsed.data, lang: 'es' }, undefined, {
+          late,
+          owner: true,
+        });
     } catch (e) {
       why = e instanceof AppError ? e.key : 'reservationFailed';
       if (!(e instanceof AppError))
@@ -128,6 +133,17 @@ if (Astro.request.method === 'POST') {
     }
     const query = new URLSearchParams({ bake: bakeId, manual: why || 'ok' });
     return Astro.redirect(`/gestio?${query.toString()}#manual`, 303);
+  } else if (signedIn && action === 'close-early') {
+    // The owner has enough for this bake: no more orders from the web until
+    // the next one opens at the usual close. "reopen" undoes it.
+    const id = String(form.get('bake') || '');
+    const open = form.get('open') === 'yes';
+    const ok = !!id && (await setBakeTakingOrders(id, open));
+    const query = new URLSearchParams({
+      bake: id,
+      closed: ok ? (open ? 'reopened' : 'closed') : 'none',
+    });
+    return Astro.redirect(`/gestio?${query.toString()}`, 303);
   } else if (signedIn && action === 'edit') {
     // A change at the last minute: a loaf more or less, another address. The
     // order keeps its code and its place; the counts follow. No email.
@@ -261,6 +277,27 @@ const notice =
           ? 'Pedido cancelado. El cliente recibirá un email avisándole.'
           : `Pedido marcado como ${labels[done as Order['status']]?.toLowerCase() || 'actualizado'}.`
         : '';
+const closeTime = (deadline: string) =>
+  new Intl.DateTimeFormat('es-ES', {
+    timeZone: 'Europe/Madrid',
+    weekday: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(deadline));
+const closedParam = Astro.url.searchParams.get('closed');
+const closeNotice =
+  closedParam === 'closed'
+    ? 'Hornada cerrada. La web ya no acepta pedidos para esta hornada; la siguiente se abre a la hora de siempre.'
+    : closedParam === 'reopened'
+      ? 'Hornada abierta otra vez. La web vuelve a aceptar pedidos hasta el cierre.'
+      : closedParam === 'none'
+        ? 'No ha cambiado nada: la hornada ya no estaba abierta (o ya había pasado su cierre).'
+        : '';
+// The bake on show can be closed early while it takes orders, and reopened
+// before its usual close.
+const closable = (b: NonNullable<typeof data>['bake']) =>
+  Date.parse(b.deadline) > Date.now() &&
+  (b.status === 'OPEN' || b.status === 'SOLD_OUT');
 const edited = Astro.url.searchParams.get('edited');
 const editedOrder = Astro.url.searchParams.get('order');
 const editNotice = !edited
@@ -429,6 +466,45 @@ import {
             </button>
           </form>
         </header>
+        {closeNotice && (
+          <p class="admin-notice" role="status">
+            {closeNotice}
+          </p>
+        )}
+        {closable(data.bake) &&
+          (data.bake.status === 'OPEN' ? (
+            <details class="admin-close">
+              <summary class="button">Cerrar la hornada ya</summary>
+              <form method="post">
+                <input type="hidden" name="action" value="close-early" />
+                <input type="hidden" name="bake" value={data.bake.id} />
+                <p>
+                  Llevas {data.bake.reserved}{' '}
+                  {data.bake.reserved === 1 ? 'pan' : 'panes'}. Desde ahora la web la
+                  muestra agotada y no acepta más pedidos. La siguiente hornada
+                  se abre a la hora de siempre ({closeTime(data.bake.deadline)}).
+                  Tú puedes seguir apuntando y editando pedidos aquí. Se puede
+                  deshacer hasta esa hora.
+                </p>
+                <button class="button admin-danger" type="submit">
+                  Sí, no aceptar más pedidos
+                </button>
+              </form>
+            </details>
+          ) : (
+            <form method="post" class="admin-close">
+              <input type="hidden" name="action" value="close-early" />
+              <input type="hidden" name="bake" value={data.bake.id} />
+              <input type="hidden" name="open" value="yes" />
+              <p class="admin-meta">
+                Cerrada por ti: la web no acepta pedidos hasta que se abra la
+                siguiente ({closeTime(data.bake.deadline)}).
+              </p>
+              <button class="text-link" type="submit">
+                Volver a abrirla
+              </button>
+            </form>
+          ))}
         {data.bakes.length > 1 && (
           <nav class="admin-bakes" aria-label="Hornadas">
             {data.bakes.map((b) => (

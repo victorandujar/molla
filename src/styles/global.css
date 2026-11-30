@@ -4315,6 +4315,21 @@ details[open] p {
 .admin-manual summary::-webkit-details-marker {
   display: none;
 }
+.admin-close {
+  margin: 16px 0 24px;
+}
+.admin-close summary {
+  display: inline-flex;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-close summary::-webkit-details-marker {
+  display: none;
+}
+.admin-close form {
+  max-width: 640px;
+  margin-top: 12px;
+}
 .admin-manual-form {
   display: grid;
   gap: 4px;
