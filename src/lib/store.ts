@@ -316,7 +316,9 @@ export async function reserve(
   standing?: { id: string; token: string },
   // Set by the owner's panel to note an order in the bake that closed
   // earlier today (see lateBakeOpen).
-  opts: { late?: boolean } = {},
+  // `owner`: noted from the panel, so a bake the owner closed early still
+  // takes it (within capacity).
+  opts: { late?: boolean; owner?: boolean } = {},
 ): Promise<Order> {
   const items = itemsFor(input, input.lang);
   const town = input.delivery === 'home' ? townById(input.town) : undefined;
@@ -372,8 +374,13 @@ export async function reserve(
           input.slot ?? 'midday',
           order.pickupDate,
         );
+      const status = d.bakeStatus || bake.status;
       assertCapacity(
-        { ...bake, ...demoDates(d), status: d.bakeStatus || bake.status },
+        {
+          ...bake,
+          ...demoDates(d),
+          status: opts.owner && status === 'SOLD_OUT' ? 'OPEN' : status,
+        },
         reservedIn(d, bake.id),
         loavesOf(input),
       );
@@ -453,8 +460,13 @@ export async function reserve(
         COALESCE(SUM(CASE i.product_id WHEN 'banana' THEN i.quantity*2 WHEN 'banana-mitad' THEN i.quantity ELSE 0 END),0)::int AS banana,
         COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ('croissant','pain-au-chocolat')),0)::int AS pastry
         FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=${input.bakeId} AND o.status!='CANCELLED'`;
-    // A late order skips the closed state, not the oven's capacity.
-    if (late) {
+    // A late order skips the closed state, not the oven's capacity; so does
+    // the owner's own order in a bake they closed early (SOLD_OUT).
+    const ownerInSoldOut =
+      opts.owner &&
+      b.status === 'SOLD_OUT' &&
+      Date.parse(new Date(b.deadline).toISOString()) > Date.now();
+    if (late || ownerInSoldOut) {
       if ((count?.n || 0) + loavesOf(input) > b.capacity)
         throw new AppError('capacity');
     } else
@@ -617,6 +629,25 @@ export async function moveOrder(id: string, toBakeId: string) {
     await tx`UPDATE orders SET bake_id=${toBakeId}, snapshot=${tx.json(moved)} WHERE id=${id}`;
     return moved;
   });
+}
+// The owner stops orders before the scheduled close ("I already have enough
+// for this bake"). SOLD_OUT is the state the reconciliation keeps: the shop
+// shows the bake as sold out until its usual close, when the next one opens
+// as always. Only a bake still taking orders; reopening undoes it before the
+// close. Returns whether anything changed.
+export async function setBakeTakingOrders(id: string, open: boolean) {
+  const [from, to] = open ? ['SOLD_OUT', 'OPEN'] : ['OPEN', 'SOLD_OUT'];
+  if (useDemo())
+    return demo((d) => {
+      const current = d.bakeStatus || bake.status;
+      if (id !== bake.id || current !== from) return false;
+      if (Date.parse(demoDates(d).deadline) <= Date.now()) return false;
+      d.bakeStatus = to as BakeState;
+      return true;
+    });
+  const rows =
+    await sql!`UPDATE bakes SET status=${to} WHERE id=${id} AND status=${from} AND deadline > now() RETURNING id`;
+  return rows.length > 0;
 }
 // The owner changes an order by hand (a loaf more or less at the last
 // minute, another address, a typo in the phone). Its lines are replaced, so
