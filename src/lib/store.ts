@@ -67,6 +67,7 @@ export type Demo = {
   events?: Record<string, number>;
   subscriptions?: Subscription[];
   referralCodes?: Record<string, string>;
+  optouts?: { email: string; at: string }[];
   referrals?: {
     orderId: string;
     referrerEmail: string;
@@ -837,6 +838,8 @@ export async function joinWaitlist(
     ON CONFLICT(email) DO UPDATE SET subscribed_at=now(), lang=EXCLUDED.lang
     WHERE waitlist_subscribers.confirmed_at IS NULL AND waitlist_subscribers.subscribed_at < now() - interval '1 hour'
     RETURNING confirm_token, unsubscribe_token, confirmed_at`;
+  if (row?.confirmed_at)
+    await sql!`DELETE FROM email_optouts WHERE email=${email}`;
   if (!row || row.confirmed_at) return null;
   return { confirm: row.confirm_token, unsubscribe: row.unsubscribe_token };
 }
@@ -849,6 +852,10 @@ export async function confirmWaitlist(token: string) {
     });
   const rows =
     await sql!`UPDATE waitlist_subscribers SET confirmed_at=COALESCE(confirmed_at, now()) WHERE confirm_token=${token} RETURNING email`;
+  // Confirming the list is their own new consent: it lifts a stop the owner
+  // noted earlier.
+  if (rows.length)
+    await sql!`DELETE FROM email_optouts WHERE email=${rows[0]!.email as string}`;
   return rows.length > 0;
 }
 export async function unsubscribe(token: string) {

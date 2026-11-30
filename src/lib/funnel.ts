@@ -27,6 +27,7 @@ export async function claimBroadcast(
           WHERE o.bake_id=${bakeId} AND o.status!='CANCELLED' AND c.email=w.email)
         AND NOT EXISTS (
           SELECT 1 FROM subscriptions s WHERE s.email=w.email AND s.status='ACTIVE')
+        AND NOT EXISTS (SELECT 1 FROM email_optouts x WHERE x.email=w.email)
         AND NOT EXISTS (
           SELECT 1 FROM email_sends e WHERE e.kind=${kind} AND e.ref=${bakeId} AND e.email=w.email)
       ORDER BY w.subscribed_at
@@ -78,6 +79,7 @@ export async function deliveredOrders(): Promise<
     JOIN customers c ON c.id=o.customer_id
     JOIN bakes b ON b.id=o.bake_id
     WHERE o.status!='CANCELLED' AND o.subscription_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM email_optouts x WHERE x.email=c.email)
       AND b.pickup_date <= now() - interval '20 hours'
       AND b.pickup_date >= now() - interval '5 days'
     ORDER BY b.pickup_date`;
@@ -118,6 +120,8 @@ export async function optInFromOrder(
     INSERT INTO waitlist_subscribers (email,source,consent_version,unsubscribe_token,confirm_token,confirmed_at,lang)
     VALUES (${email},${source},'checkout-2026-11',${randomUUID()},${randomUUID()},now(),${lang})
     ON CONFLICT(email) DO UPDATE SET confirmed_at=COALESCE(waitlist_subscribers.confirmed_at, now()), lang=EXCLUDED.lang`;
+  // Their own new consent lifts a stop the owner noted earlier.
+  await sql!`DELETE FROM email_optouts WHERE email=${email}`;
 }
 
 // Double opt-in link for the thank-you email: a pending row whose confirm
@@ -251,6 +255,7 @@ export async function earnedRewards(): Promise<
     JOIN customers c ON c.id=r.referrer_id
     JOIN orders f ON f.id=r.order_id JOIN bakes fb ON fb.id=f.bake_id
     WHERE f.status!='CANCELLED' AND r.reward_order_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM email_optouts x WHERE x.email=c.email)
       AND c.referral_code IS NOT NULL
       AND fb.pickup_date <= now() - interval '20 hours'
       AND fb.pickup_date >= now() - interval '10 days'`;
@@ -303,6 +308,7 @@ export async function claimCampaign(
       INSERT INTO email_sends (kind, ref, email)
       SELECT 'campaign', ${id}, w.email FROM waitlist_subscribers w
       WHERE w.confirmed_at IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM email_optouts x WHERE x.email=w.email)
         AND NOT EXISTS (
           SELECT 1 FROM email_sends e
           WHERE e.kind='campaign' AND e.ref=${id} AND e.email=w.email)

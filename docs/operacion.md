@@ -22,6 +22,8 @@ Las Preview tienen `LIVE_ORDERS=true` contra `molla_dev` y sin `RESEND_API_KEY`:
 
 «Apuntar un pedido» (`#manual`) registra los pedidos que llegan por Instagram, WhatsApp o en persona: elige el canal, las piezas, la entrega y el contacto del cliente. Va a la hornada abierta, ocupa su cupo y aparece en la lista con su canal, pero no envía emails ni suma al embudo de la web (que solo mide lo que pasa en la página).
 
+«Emails» (`#emails`) enseña quién ha recibido cada tipo de email en los últimos 28 días (confirmación, recordatorio, «hornada abierta», «último aviso», campañas, «¿qué tal el pan?», oferta del pan fijo y regalo por invitar), la lista de avisos y los dados de baja. **Dar de baja** (escribiendo el email, o desde la lista) saca a esa persona de la lista y la excluye de todos los emails automáticos; solo le siguen llegando la confirmación y el recordatorio de un pedido que haga ella misma. Si luego se vuelve a apuntar por su cuenta (confirma la lista o marca la casilla al reservar), la baja se levanta. **Volver a permitir** deshace una baja hecha por error, sin volver a apuntarla a la lista. Migración `018_email_optouts.sql`.
+
 Debajo, el embudo de los últimos 28 días y los avisos confirmados o pendientes. La sesión dura 12 horas, la cookie solo viaja a `/gestio` y hay 5 intentos de contraseña cada 10 minutos por IP. Cambiar `ADMIN_PASSWORD` (y redesplegar) cierra todas las sesiones.
 
 ## Hornadas: ciclo semanal automático

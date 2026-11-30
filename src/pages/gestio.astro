@@ -39,6 +39,12 @@ import { AppError, messages, isMessageKey } from '../lib/messages';
 import { townById } from '../lib/delivery';
 import { funnelEmailCounts } from '../lib/funnel';
 import {
+  allowEmails,
+  emailOverview,
+  stopEmails,
+  type EmailKind,
+} from '../lib/email-admin';
+import {
   money,
   STANDING_GOAL_LOAVES,
   BANANA_HALVES_PER_BAKE,
@@ -133,6 +139,22 @@ if (Astro.request.method === 'POST') {
     }
     const query = new URLSearchParams({ bake: bakeId, manual: why || 'ok' });
     return Astro.redirect(`/gestio?${query.toString()}#manual`, 303);
+  } else if (
+    signedIn &&
+    (action === 'email-stop' || action === 'email-allow')
+  ) {
+    // Someone asked (by phone, WhatsApp…) not to get emails any more, or a
+    // stop noted by mistake is undone.
+    const email = String(form.get('email') || '');
+    const ok =
+      action === 'email-stop'
+        ? await stopEmails(email)
+        : await allowEmails(email);
+    const query = new URLSearchParams({
+      mail: ok ? (action === 'email-stop' ? 'stopped' : 'allowed') : 'bad',
+      who: email.trim().toLowerCase(),
+    });
+    return Astro.redirect(`/gestio?${query.toString()}#emails`, 303);
   } else if (signedIn && action === 'close-early') {
     // The owner has enough for this bake: no more orders from the web until
     // the next one opens at the usual close. "reopen" undoes it.
@@ -218,22 +240,40 @@ let data: null | {
   subs: Awaited<ReturnType<typeof listSubscriptions>>;
   sends: Record<string, number>;
   candidates: StandingCandidate[];
+  emails: Awaited<ReturnType<typeof emailOverview>> | null;
 } = null;
 let loadError = '';
 if (signedIn) {
   try {
-    const [bakes, active, waitlist, events, standing, subs, sends, candidates] =
-      await Promise.all([
-        listBakes(),
-        currentBake(),
-        waitlistCounts(),
-        funnel(28),
-        subscriptionStats(),
-        listSubscriptions(),
-        // Before migration 008 the table does not exist: show zeros.
-        funnelEmailCounts(28).catch(() => ({}) as Record<string, number>),
-        standingCandidates(),
-      ]);
+    const [
+      bakes,
+      active,
+      waitlist,
+      events,
+      standing,
+      subs,
+      sends,
+      candidates,
+      emails,
+    ] = await Promise.all([
+      listBakes(),
+      currentBake(),
+      waitlistCounts(),
+      funnel(28),
+      subscriptionStats(),
+      listSubscriptions(),
+      // Before migration 008 the table does not exist: show zeros.
+      funnelEmailCounts(28).catch(() => ({}) as Record<string, number>),
+      standingCandidates(),
+      // Before migration 018 the stop list does not exist: hide the section.
+      emailOverview().catch((e) => {
+        console.error(
+          'Email overview failed',
+          e instanceof Error ? e.message : e,
+        );
+        return null;
+      }),
+    ]);
     // After Thursday's close the shop shows next week's bake, but the panel
     // keeps showing the one still to bake and deliver.
     const toBake = bakes.findLast(
@@ -260,6 +300,7 @@ if (signedIn) {
       subs,
       sends,
       candidates,
+      emails,
     };
   } catch (e) {
     console.error('Admin panel failed', e instanceof Error ? e.message : e);
@@ -277,6 +318,58 @@ const notice =
           ? 'Pedido cancelado. El cliente recibirá un email avisándole.'
           : `Pedido marcado como ${labels[done as Order['status']]?.toLowerCase() || 'actualizado'}.`
         : '';
+const mail = Astro.url.searchParams.get('mail');
+const who = Astro.url.searchParams.get('who') || '';
+const mailNotice =
+  mail === 'stopped'
+    ? `${who} dado de baja: sale de la lista de avisos y no recibirá más emails automáticos.`
+    : mail === 'allowed'
+      ? `${who} vuelve a poder recibir emails. No se ha apuntado a la lista: si la quiere, que se apunte en la web.`
+      : mail === 'bad'
+        ? 'No se ha podido: revisa que el email esté bien escrito.'
+        : '';
+const emailKinds: [EmailKind, string, string][] = [
+  [
+    'confirmation',
+    'Confirmación de pedido',
+    'Al reservar en la web. Es del pedido: sale aunque la persona esté dada de baja.',
+  ],
+  [
+    'reminder',
+    'Recordatorio de recogida',
+    'La víspera de la entrega. Es del pedido: sale aunque esté dada de baja.',
+  ],
+  [
+    'open',
+    '«Hornada abierta»',
+    'A la lista de avisos cuando abre la hornada del sábado.',
+  ],
+  ['last', '«Último aviso»', 'A la lista de avisos el día del cierre.'],
+  [
+    'campaign',
+    'Campañas (Navidad…)',
+    'A la lista de avisos, en las fechas de cada campaña.',
+  ],
+  [
+    'thanks',
+    '«¿Qué tal el pan?»',
+    'Al día siguiente del primer pedido, con la reseña de Google.',
+  ],
+  ['pafix', 'Oferta del pan fijo', 'Después del segundo pedido.'],
+  [
+    'reward',
+    'Croissant de regalo por invitar',
+    'A quien invitó a alguien que ya ha recibido su pedido.',
+  ],
+];
+const shortDate = (at: string) =>
+  new Intl.DateTimeFormat('es-ES', {
+    timeZone: 'Europe/Madrid',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(at));
 const closeTime = (deadline: string) =>
   new Intl.DateTimeFormat('es-ES', {
     timeZone: 'Europe/Madrid',
@@ -480,11 +573,11 @@ import {
                 <input type="hidden" name="bake" value={data.bake.id} />
                 <p>
                   Llevas {data.bake.reserved}{' '}
-                  {data.bake.reserved === 1 ? 'pan' : 'panes'}. Desde ahora la web la
-                  muestra agotada y no acepta más pedidos. La siguiente hornada
-                  se abre a la hora de siempre ({closeTime(data.bake.deadline)}).
-                  Tú puedes seguir apuntando y editando pedidos aquí. Se puede
-                  deshacer hasta esa hora.
+                  {data.bake.reserved === 1 ? 'pan' : 'panes'}. Desde ahora la
+                  web la muestra agotada y no acepta más pedidos. La siguiente
+                  hornada se abre a la hora de siempre (
+                  {closeTime(data.bake.deadline)}). Tú puedes seguir apuntando y
+                  editando pedidos aquí. Se puede deshacer hasta esa hora.
                 </p>
                 <button class="button admin-danger" type="submit">
                   Sí, no aceptar más pedidos
@@ -999,6 +1092,132 @@ import {
             ))}
           </ul>
         </section>
+        {data.emails && (
+          <section id="emails" aria-labelledby="emails-title">
+            <h2 id="emails-title">Emails</h2>
+            {mailNotice && (
+              <p class="admin-notice" role="status">
+                {mailNotice}
+              </p>
+            )}
+            <p class="admin-meta">
+              Si alguien te pide que no le escribas más, dale de baja aquí: sale
+              de la lista de avisos y deja de recibir todos los emails
+              automáticos. Solo le seguirán llegando la confirmación y el
+              recordatorio de un pedido que haga él mismo.
+            </p>
+            <form method="post" class="admin-mail-stop">
+              <input type="hidden" name="action" value="email-stop" />
+              <div class="field">
+                <label for="stop-email">Email</label>
+                <input
+                  id="stop-email"
+                  name="email"
+                  type="email"
+                  maxlength="254"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+              <button class="button admin-danger" type="submit">
+                Dar de baja
+              </button>
+            </form>
+
+            <h3>Enviados en los últimos 28 días</h3>
+            <div class="admin-mail-kinds">
+              {emailKinds.map(([kind, label, when]) => {
+                const rows = data!.emails!.sent[kind];
+                return (
+                  <details class="admin-mail">
+                    <summary>
+                      {label} · <strong>{rows.length}</strong>
+                    </summary>
+                    <p class="admin-meta">{when}</p>
+                    {rows.length === 0 ? (
+                      <p class="admin-meta">Ninguno en estos 28 días.</p>
+                    ) : (
+                      <ul class="admin-mail-list">
+                        {rows.map((r) => (
+                          <li>
+                            <span>{r.email}</span>
+                            <span class="admin-meta">
+                              {shortDate(r.at)}
+                              {kind === 'confirmation' || kind === 'reminder'
+                                ? ` · ${r.ref}`
+                                : ''}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </details>
+                );
+              })}
+            </div>
+
+            <h3>
+              Lista de avisos (
+              {data.emails.list.filter((s) => s.confirmed).length} confirmados,{' '}
+              {data.emails.list.filter((s) => !s.confirmed).length} sin
+              confirmar)
+            </h3>
+            <p class="admin-meta">
+              Reciben «hornada abierta», «último aviso» y las campañas. Los que
+              no han confirmado no reciben nada.
+            </p>
+            <details class="admin-mail">
+              <summary>Ver la lista</summary>
+              {data.emails.list.length === 0 ? (
+                <p class="admin-meta">Todavía no hay nadie.</p>
+              ) : (
+                <ul class="admin-mail-list">
+                  {data.emails.list.map((s) => (
+                    <li>
+                      <span>
+                        {s.email}
+                        {!s.confirmed && (
+                          <span class="admin-meta"> · sin confirmar</span>
+                        )}
+                      </span>
+                      <span class="admin-meta">
+                        desde {shortDate(s.since)} · {s.source}
+                      </span>
+                      <form method="post">
+                        <input type="hidden" name="action" value="email-stop" />
+                        <input type="hidden" name="email" value={s.email} />
+                        <button class="text-link" type="submit">
+                          Dar de baja
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+
+            <h3>Dados de baja ({data.emails.stopped.length})</h3>
+            {data.emails.stopped.length === 0 ? (
+              <p class="admin-meta">Nadie por ahora.</p>
+            ) : (
+              <ul class="admin-mail-list">
+                {data.emails.stopped.map((s) => (
+                  <li>
+                    <span>{s.email}</span>
+                    <span class="admin-meta">desde {shortDate(s.at)}</span>
+                    <form method="post">
+                      <input type="hidden" name="action" value="email-allow" />
+                      <input type="hidden" name="email" value={s.email} />
+                      <button class="text-link" type="submit">
+                        Volver a permitir
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         <section aria-labelledby="funnel-title">
           <h2 id="funnel-title">Últimos 28 días</h2>
           <dl class="admin-stats">
