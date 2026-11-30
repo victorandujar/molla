@@ -4315,6 +4315,52 @@ details[open] p {
 .admin-manual summary::-webkit-details-marker {
   display: none;
 }
+.admin h3 {
+  font-size: 1.15rem;
+  margin: 28px 0 8px;
+}
+.admin-mail-stop {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  max-width: 640px;
+}
+.admin-mail-stop .field {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.admin-mail-kinds {
+  display: grid;
+  gap: 8px;
+}
+.admin-mail summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.admin-mail-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 6px;
+}
+.admin-mail-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.admin-mail-list li > span:first-child {
+  flex: 1 1 200px;
+}
+.admin-mail-list form {
+  margin: 0;
+}
 .admin-close {
   margin: 16px 0 24px;
 }
