@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import AdminOrderFields from '../components/AdminOrderFields.astro';
 import {
   adminEnabled,
   checkPassword,
@@ -11,6 +12,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import {
   currentBake,
+  editOrder,
   listBakes,
   moveOrder,
   ordersForBake,
@@ -32,9 +34,8 @@ import {
   standingDayOf,
   reservationSchema,
 } from '../lib/domain';
-import { deliveryTowns } from '../lib/delivery';
 import { AppError, messages, isMessageKey } from '../lib/messages';
-import { townById, deliveryWindow, eveningWindow } from '../lib/delivery';
+import { townById } from '../lib/delivery';
 import { funnelEmailCounts } from '../lib/funnel';
 import {
   money,
@@ -127,6 +128,39 @@ if (Astro.request.method === 'POST') {
     }
     const query = new URLSearchParams({ bake: bakeId, manual: why || 'ok' });
     return Astro.redirect(`/gestio?${query.toString()}#manual`, 303);
+  } else if (signedIn && action === 'edit') {
+    // A change at the last minute: a loaf more or less, another address. The
+    // order keeps its code and its place; the counts follow. No email.
+    const id = String(form.get('id'));
+    const bake = String(form.get('bake') || '');
+    let why = '';
+    try {
+      const fields = Object.fromEntries(
+        [...form.entries()].map(([k, v]) => [k, String(v)]),
+      );
+      const parsed = reservationSchema.safeParse({
+        ...fields,
+        requestId: randomUUID(),
+        bakeId: bake || 'edit',
+        privacy: 'yes',
+        lang: 'es',
+      });
+      if (!parsed.success) why = issue(parsed.error, 'invalid');
+      else if (!(await editOrder(id, parsed.data))) why = 'gone';
+    } catch (e) {
+      why = e instanceof AppError ? e.key : 'reservationFailed';
+      if (!(e instanceof AppError))
+        console.error('Order edit failed', e instanceof Error ? e.message : e);
+    }
+    const query = new URLSearchParams({
+      bake,
+      edited: why || 'ok',
+      ...(why ? { order: id } : {}),
+    });
+    return Astro.redirect(
+      `/gestio?${query.toString()}#${why ? `pedido-${id}` : 'pedidos'}`,
+      303,
+    );
   } else if (signedIn && action === 'move') {
     // An order noted in the wrong bake: it goes to the one it belongs to and
     // frees its loaves here. No email: the customer knows their day.
@@ -227,6 +261,15 @@ const notice =
           ? 'Pedido cancelado. El cliente recibirá un email avisándole.'
           : `Pedido marcado como ${labels[done as Order['status']]?.toLowerCase() || 'actualizado'}.`
         : '';
+const edited = Astro.url.searchParams.get('edited');
+const editedOrder = Astro.url.searchParams.get('order');
+const editNotice = !edited
+  ? ''
+  : edited === 'ok'
+    ? 'Pedido modificado. La hornada, los totales y la hoja de amasado ya lo cuentan.'
+    : edited === 'gone'
+      ? 'Ese pedido ya no existe o está cancelado. Revisa la lista.'
+      : `No se ha podido modificar: ${isMessageKey(edited) ? messages.es[edited] : 'revisa los datos.'}`;
 const manual = Astro.url.searchParams.get('manual');
 const manualNotice = !manual
   ? ''
@@ -470,6 +513,11 @@ import {
             {notice}
           </p>
         )}
+        {editNotice && (edited === 'ok' || !editedOrder) && (
+          <p class="admin-notice" role="status">
+            {editNotice}
+          </p>
+        )}
         <section id="pedidos" aria-labelledby="orders-title">
           <h2 id="orders-title">Pedidos</h2>
           {data.orders.length === 0 && (
@@ -477,7 +525,7 @@ import {
           )}
           <ul class="admin-orders">
             {data.orders.map((o) => (
-              <li data-status={o.status}>
+              <li data-status={o.status} id={`pedido-${o.id}`}>
                 <div class="admin-order-top">
                   <strong class="admin-code">{o.code}</strong>
                   <span class="admin-badge">{labels[o.status]}</span>
@@ -610,6 +658,34 @@ import {
                       </form>
                     </details>
                   )}
+                  {o.status !== 'CANCELLED' && (
+                    <details open={editedOrder === o.id}>
+                      <summary>Editar pedido…</summary>
+                      <form method="post" class="admin-manual-form">
+                        <input type="hidden" name="action" value="edit" />
+                        <input type="hidden" name="id" value={o.id} />
+                        <input
+                          type="hidden"
+                          name="bake"
+                          value={data!.bake.id}
+                        />
+                        <p>
+                          Cambia lo que haga falta y guarda. El pedido conserva
+                          su código; el cupo, los totales y la hoja de amasado
+                          se actualizan. No avisa al cliente.
+                        </p>
+                        {editedOrder === o.id && editNotice && (
+                          <p class="admin-notice" role="alert">
+                            {editNotice}
+                          </p>
+                        )}
+                        <AdminOrderFields prefix={`e-${o.id}`} order={o} />
+                        <button class="button full" type="submit">
+                          Guardar cambios en {o.code}
+                        </button>
+                      </form>
+                    </details>
+                  )}
                   {o.status !== 'CANCELLED' && data!.bakes.length > 1 && (
                     <details>
                       <summary>Cambiar de hornada…</summary>
@@ -690,156 +766,7 @@ import {
                   <option value="direct">En persona o por teléfono</option>
                 </select>
               </div>
-              <div class="form-columns">
-                <div class="field">
-                  <label for="m-quantity">La de cada semana</label>
-                  <input
-                    id="m-quantity"
-                    name="quantity"
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    max="4"
-                    value="0"
-                  />
-                </div>
-                <div class="field">
-                  <label for="m-sourdough">Masa madre</label>
-                  <input
-                    id="m-sourdough"
-                    name="sourdough"
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    max="4"
-                    value="0"
-                  />
-                </div>
-                <div class="field">
-                  <label for="m-wholegrain">Integral 60 %</label>
-                  <input
-                    id="m-wholegrain"
-                    name="wholegrain"
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    max="4"
-                    value="0"
-                  />
-                </div>
-                {extraBreadIds.map((id) => (
-                  <div class="field">
-                    <label for={`m-${id}`}>{productById(id)!.name}</label>
-                    <input
-                      id={`m-${id}`}
-                      name={id}
-                      type="number"
-                      inputmode="numeric"
-                      min="0"
-                      max="4"
-                      value="0"
-                    />
-                  </div>
-                ))}
-                <div class="field">
-                  <label for="m-banana">Banana bread (mitades)</label>
-                  <input
-                    id="m-banana"
-                    name="banana"
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    max="4"
-                    value="0"
-                  />
-                </div>
-                <div class="field">
-                  <label for="m-croissant">Croissants</label>
-                  <input
-                    id="m-croissant"
-                    name="croissant"
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    max="12"
-                    value="0"
-                  />
-                </div>
-                <div class="field">
-                  <label for="m-pain">Pains au chocolat</label>
-                  <input
-                    id="m-pain"
-                    name="pain"
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    max="12"
-                    value="0"
-                  />
-                </div>
-              </div>
-              <div class="field">
-                <label for="m-delivery">Entrega</label>
-                <select id="m-delivery" name="delivery">
-                  <option value="home">A domicilio</option>
-                  <option value="pickup">Recoge en Sant Boi</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="m-slot">Franja (a domicilio)</label>
-                <select id="m-slot" name="slot">
-                  <option value="midday">Mediodía · {deliveryWindow}</option>
-                  <option value="evening">
-                    Tarde · {eveningWindow} (solo miércoles)
-                  </option>
-                </select>
-              </div>
-              <div class="form-columns">
-                <div class="field">
-                  <label for="m-town">Municipio (a domicilio)</label>
-                  <select id="m-town" name="town">
-                    <option value="">—</option>
-                    {deliveryTowns.map((town) => (
-                      <option value={town.id}>{town.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="m-address">Dirección (a domicilio)</label>
-                  <input id="m-address" name="address" maxlength="160" />
-                </div>
-              </div>
-              <div class="field">
-                <label for="m-notes">Notas de entrega (opcional)</label>
-                <input id="m-notes" name="notes" maxlength="200" />
-              </div>
-              <div class="form-columns">
-                <div class="field">
-                  <label for="m-name">Nombre</label>
-                  <input
-                    id="m-name"
-                    name="name"
-                    minlength="2"
-                    maxlength="100"
-                    required
-                  />
-                </div>
-                <div class="field">
-                  <label for="m-phone">Móvil</label>
-                  <input
-                    id="m-phone"
-                    name="phone"
-                    type="tel"
-                    minlength="9"
-                    maxlength="22"
-                    required
-                  />
-                </div>
-              </div>
-              <div class="field">
-                <label for="m-email">Email (opcional)</label>
-                <input id="m-email" name="email" type="email" maxlength="254" />
-              </div>
+              <AdminOrderFields prefix="m" />
               <button class="button full" type="submit">
                 Apuntar pedido
               </button>

@@ -1,0 +1,172 @@
+---
+// The fields of an order in the owner's panel: what it has, how it is
+// delivered and who it is for. The manual order starts empty; editing an
+// order starts from what it has now. `prefix` keeps the ids unique when one
+// page holds several of these forms.
+import { hasMailbox, orderItems, type Order } from '../lib/domain';
+import {
+  deliveryTowns,
+  deliveryWindow,
+  eveningWindow,
+  slotWindow,
+} from '../lib/delivery';
+import { extraBreadIds, productById } from '../lib/config';
+
+interface Props {
+  prefix: string;
+  order?: Order;
+}
+const { prefix, order } = Astro.props;
+const count = (product: string) =>
+  order
+    ? orderItems(order)
+        .filter((i) => i.product === product)
+        .reduce((n, i) => n + i.quantity, 0)
+    : 0;
+const id = (name: string) => `${prefix}-${name}`;
+const loaves: [name: string, product: string, label: string][] = [
+  ['quantity', 'clasica', 'La de cada semana'],
+  ['sourdough', 'masa-madre', 'Masa madre'],
+  ['wholegrain', 'integral', 'Integral 60 %'],
+  ...extraBreadIds.map(
+    (p) => [p, p, productById(p)!.name] as [string, string, string],
+  ),
+];
+const others: [name: string, value: number, label: string, max: number][] = [
+  [
+    'banana',
+    count('banana') * 2 + count('banana-mitad'),
+    'Banana bread (mitades)',
+    4,
+  ],
+  ['croissant', count('croissant'), 'Croissants', 12],
+  ['pain', count('pain-au-chocolat'), 'Pains au chocolat', 12],
+];
+const home = order ? !!order.delivery : true;
+const town = deliveryTowns.find((t) => t.name === order?.delivery?.town)?.id;
+const evening =
+  !!order?.delivery &&
+  order.pickupWindow === slotWindow('evening', order.pickupDate) &&
+  order.pickupWindow !== deliveryWindow;
+---
+
+<div class="form-columns">
+  {
+    loaves.map(([name, product, label]) => (
+      <div class="field">
+        <label for={id(name)}>{label}</label>
+        <input
+          id={id(name)}
+          name={name}
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max="4"
+          value={count(product)}
+        />
+      </div>
+    ))
+  }
+  {
+    others.map(([name, value, label, max]) => (
+      <div class="field">
+        <label for={id(name)}>{label}</label>
+        <input
+          id={id(name)}
+          name={name}
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max={max}
+          value={value}
+        />
+      </div>
+    ))
+  }
+</div>
+<div class="field">
+  <label for={id('delivery')}>Entrega</label>
+  <select id={id('delivery')} name="delivery">
+    <option value="home" selected={home}>A domicilio</option>
+    <option value="pickup" selected={!home}>Recoge en Sant Boi</option>
+  </select>
+</div>
+<div class="field">
+  <label for={id('slot')}>Franja (a domicilio)</label>
+  <select id={id('slot')} name="slot">
+    <option value="midday" selected={!evening}>
+      Mediodía · {deliveryWindow}
+    </option>
+    <option value="evening" selected={evening}>
+      Tarde · {eveningWindow} (solo miércoles)
+    </option>
+  </select>
+</div>
+<div class="form-columns">
+  <div class="field">
+    <label for={id('town')}>Municipio (a domicilio)</label>
+    <select id={id('town')} name="town">
+      <option value="">—</option>
+      {
+        deliveryTowns.map((t) => (
+          <option value={t.id} selected={t.id === town}>
+            {t.name}
+          </option>
+        ))
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for={id('address')}>Dirección (a domicilio)</label>
+    <input
+      id={id('address')}
+      name="address"
+      maxlength="160"
+      value={order?.delivery?.address ?? ''}
+    />
+  </div>
+</div>
+<div class="field">
+  <label for={id('notes')}>Notas de entrega (opcional)</label>
+  <input
+    id={id('notes')}
+    name="notes"
+    maxlength="200"
+    value={order?.delivery?.notes ?? ''}
+  />
+</div>
+<div class="form-columns">
+  <div class="field">
+    <label for={id('name')}>Nombre</label>
+    <input
+      id={id('name')}
+      name="name"
+      minlength="2"
+      maxlength="100"
+      required
+      value={order?.name ?? ''}
+    />
+  </div>
+  <div class="field">
+    <label for={id('phone')}>Móvil</label>
+    <input
+      id={id('phone')}
+      name="phone"
+      type="tel"
+      minlength="9"
+      maxlength="22"
+      required
+      value={order?.phone ?? ''}
+    />
+  </div>
+</div>
+<div class="field">
+  <label for={id('email')}>Email (opcional)</label>
+  <input
+    id={id('email')}
+    name="email"
+    type="email"
+    maxlength="254"
+    value={order && hasMailbox(order.email) ? order.email : ''}
+  />
+</div>
