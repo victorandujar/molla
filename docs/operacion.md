@@ -72,16 +72,25 @@ El resultado (`reminders`, `reminderFailures`, `retried`) aparece en los logs de
 
 ## Hoja de amasado (email la noche del cierre)
 
-La noche en que cierra cada hornada (lunes y jueves a las 20:00; martes en las semanas de Navidad) llega a `AMASADO_EMAIL` (o, si no está, a `CONTACT_EMAIL`) un email con lo que hay que amasar al día siguiente: panes por tipo, poolish y starter de esa noche, masa de cada tipo (por pan y total), comprobación de harina, agua e hidratación, recordatorios y pedidos dudosos. Sale hacia las 20:30, siempre después del cierre y solo con los pedidos no cancelados de esa hornada. La misma hoja se ve en `/gestio` → «Hoja de amasado de esta hornada», con un botón para enviártela en ese momento.
+La noche en que cierra cada hornada (lunes y jueves a las 20:00; martes en las semanas de Navidad) llega a `AMASADO_EMAIL` (o, si no está, a `CONTACT_EMAIL`) un email con lo que hay que amasar al día siguiente, en este orden: resumen (panes por tipo, fechas de amasado y horneado), esta noche (poolish por bote, poolish de leche, levain), mañana una masa por bloque (blanca, integral, leche, masa madre) con su masa total, reparto de la masa por sabor para dividirla en el tercer pliegue (masa 1.013 g + relleno = pieza), mise en place de toppings, despensa en dos columnas (hoy y mañana), comprobación por masa, hornadas (hogazas ÷ 6 en el Rofco B20; leche y bollería en el RMG a 170 °C) y avisos. Si alguna masa no cuadra, el email avisa y no lleva cifras. Sale hacia las 20:30, siempre después del cierre y solo con los pedidos no cancelados de esa hornada. La misma hoja se ve en `/gestio` → «Hoja de amasado de esta hornada», con un botón para enviártela en ese momento.
 
-- **Recetas**: `src/lib/recipes.ts`. A = `clasica` (poolish), B = `integral` (integral de Marilo), C = `masa-madre`; panes con relleno (`nueces`, `nueces-naranja`, `kalamata`, `pasas-pistachos`, `chocolate`) con la masa de poolish de `clasica` (o, en su versión integral `…-integral`, la de `integral`) más su relleno (su poolish va en el mismo bote), y `pan-de-leche` según el recetario v2. Banana bread, bollería y cualquier producto sin receta salen como «Sin fórmula definida (no calculado)». Los tests (`tests/recipes.test.ts`) fallan si la hidratación sale de 74,0–74,2 % o si la harina no es 575 g × panes.
-- **Pedidos dudosos**: un pedido sin productos o apuntado después del cierre no se suma; aparece aparte.
+- **Recetas**: `src/lib/recipes.ts` (2 dic 2026; manda sobre el recetario v2 donde choquen). Blanca, integral y masa madre: 575 g de harina por pan contando la del prefermento, 74,09 %, 12 g de sal, 1.013 g de masa por pan.
+  - **Masa blanca** (poolish): `clasica` y todos los panes con relleno no integrales (`nueces`, `nueces-naranja`, `kalamata`, `pasas-pistachos`, `chocolate`). Una sola masa.
+  - **Masa integral 60 %** (poolish): `integral` y los rellenos `…-integral`. Una sola masa.
+  - **Masa madre** (`masa-madre`): levain de T80 (120 g por pan), se amasa por separado. Levain 1:3:3 con al menos 20 g de margen.
+  - **Pan de leche** (`pan-de-leche`): su propio poolish en otro bote; en la masa, 194 g de poolish por pan. Con más de 2 panes, no probado.
+  - **Poolish grande** (blanca + integral): 100 g Ylla + 100 g agua por pan, levadura al 0,375 %; repartido entre los botes según su capacidad, a 50 g, con aviso si un bote pasa del 40 %.
+  - **Rellenos** por pan (propuesta pendiente de probar): nueces 60 g (+ 4 g de naranja), aceitunas 80 g + romero 3 g, pasas 20 + arándanos 20 + pistachos 32 g, chocolate 50 g.
+  - Banana bread, bollería y cualquier producto de la carta sin receta salen aparte, sin calcular; un id que no es de la carta, como «pan no reconocido». Los tests (`tests/recipes.test.ts`) fallan si la hidratación sale de 74,0–74,2 % (63,9–64,0 % la de leche) o si la harina no es 575 g × panes.
+- **Pedidos dudosos**: un pedido sin productos o apuntado después del cierre no se suma; aparece aparte, en avisos, con lo que supondría sumarlo (poolish y masa de más).
 - **Horario**: Vercel Cron llama a `/api/cron/amasado/…` a las 18:30 y 19:30 UTC; la que cae a las 20:30 de Madrid (invierno o verano) envía y la otra no repite. Cada envío queda en `production_sheets` (migración `015_production_sheets.sql`). Para otra hora entre las 20:00 y las 21:00, cambia los minutos de esas dos entradas en `vercel.json` (nunca sale antes de las 20:00 ni del cierre).
 - **Variables** (Vercel, Production; opcionales):
   - `AMASADO_EMAIL`: destinatario.
   - `AMASADO_DIAS`: días en que puede salir, p. ej. `lunes,jueves`. Vacío: cualquier noche en que cierre una hornada (sigue solo los cambios de Navidad).
-  - `AMASADO_STARTER_G`: starter por pan C (105 por defecto; 80–160).
-  - `AMASADO_LEVADURA_PCT`: levadura del poolish de A y B (0,375 por defecto; 0,4 si reposa ~10,5 h).
+  - `AMASADO_LEVAIN_G`: levain por pan de masa madre (120 por defecto; 60–200). `AMASADO_STARTER_G` ya no se usa.
+  - `AMASADO_LEVADURA_PCT`: levadura del poolish grande (0,375 por defecto; 0,4 si reposa ~10,5 h).
+  - `AMASADO_BOTES`: botes del poolish grande en litros (`4,0; 5,7` por defecto).
+  - `AMASADO_RELLENOS`: cambiar gramos de un relleno por pan, en JSON, p. ej. `{"olivas_romero":{"aceitunas":70}}`. Claves: `nueces`, `nueces_naranja`, `olivas_romero`, `pasas_arandanos_pistachos`, `chocolate`.
   - `AMASADO_COPIA_MANANA=true`: copia a las 7:00 del día de amasado, solo si algún pedido ha cambiado desde la noche, con lo que ha cambiado (crons de las 5:00 y 6:00 UTC).
 - **Vista previa en la terminal** (no envía nada): `npm run amasado -- --panes "clasica=3 integral=1 masa-madre=4"` o, con los pedidos reales, `npm run amasado:prod -- hornada-045`. Con `--html=hoja.html` guarda el email.
 

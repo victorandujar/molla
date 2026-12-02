@@ -31,37 +31,75 @@ test('asunto: día de amasado y panes por tipo', () => {
 
 test('el email lleva los bloques, lo no calculado y los pedidos dudosos', () => {
   const s = computeSheet(
-    { clasica: 2, 'masa-madre': 4, banana: 1 },
+    { clasica: 2, kalamata: 1, 'masa-madre': 4, banana: 1, 'pan-de-leche': 1 },
     { banana: 'Banana bread' },
   );
   const { text, html } = sheetEmail(s, {
     ...meta,
     doubtful: [
       { code: '045-ABCD', reason: 'Pedido sin productos', items: '—' },
+      {
+        code: '045-LATE',
+        reason: 'Apuntado después del cierre de la hornada',
+        items: '1 × La de cada semana',
+        counts: { clasica: 1 },
+      },
     ],
   });
-  for (const title of [
-    'TE HAN PEDIDO',
+  const titles = [
+    'RESUMEN',
     'ESTA NOCHE (LUNES 30 NOV)',
-    'MAÑANA, PAN POR PAN (MARTES 1 DIC)',
-    'COMPRUEBA CON LA BÁSCULA',
-    'RECUERDA',
-    'PEDIDOS DUDOSOS',
-  ])
-    assert.ok(text.includes(title), title);
-  assert.ok(text.includes('Sin receta aquí (no se calcula)'));
+    'MAÑANA, MASA POR MASA (MARTES 1 DIC)',
+    'REPARTO DE LA MASA POR SABOR',
+    'MISE EN PLACE DE TOPPINGS',
+    'DESPENSA',
+    'COMPROBACIÓN POR MASA',
+    'HORNADAS',
+    'AVISOS',
+  ];
+  const at = titles.map((t) => text.indexOf(t));
+  assert.ok(
+    at.every((i) => i >= 0),
+    JSON.stringify(at),
+  );
+  assert.deepEqual(
+    [...at].sort((a, b) => a - b),
+    at,
+    'en orden',
+  );
+  assert.ok(text.includes('Aparte, sin receta aquí (no se calcula)'));
   assert.ok(text.includes('Banana bread · 1'));
   assert.ok(text.includes('045-ABCD'));
-  assert.ok(text.includes('Marca el nivel con una goma'));
-  assert.ok(text.includes('1.286 g'));
+  assert.ok(text.includes('Si lo sumas: +200 g de poolish'));
+  assert.ok(
+    text.includes('pieza = 1.013 g de masa + 83 g de relleno = 1.096 g'),
+  );
+  assert.ok(text.includes('Ingrediente · Hoy · Mañana'));
+  assert.ok(
+    text.includes('Rofco B20: 7 hogazas ÷ 6 por hornada = 2 hornadas.'),
+  );
+  assert.ok(text.includes('en el RMG a 170 °C'));
   assert.ok(text.includes('74,09 %'));
-  assert.ok(html.includes('Starter · para Masa madre (4)'));
-  assert.ok(text.includes('Poolish · para La de cada semana (2)'));
+  assert.ok(text.includes('Masa total · 3.039 g'));
+  assert.ok(html.includes('Levain · para Masa madre (4)'));
+  assert.ok(text.includes('Poolish del pan de leche (1)'));
   assert.ok(!/\b[ABC] ·/.test(text), 'sin letras A/B/C');
-  // Sin panes C ni rellenos no hay bloque de starter.
+  // Sin masa madre no hay levain.
   const onlyA = sheetEmail(computeSheet({ clasica: 1 }), meta).text;
-  assert.ok(!onlyA.includes('Starter'));
-  assert.ok(!onlyA.includes('PEDIDOS DUDOSOS'));
+  assert.ok(!onlyA.includes('Levain'));
+  assert.ok(!onlyA.includes('Pedidos dudosos'));
+});
+
+test('si una masa no cuadra, el email avisa y no lleva cifras', () => {
+  const s = computeSheet({ clasica: 3 });
+  s.checks[0]!.ok = false;
+  s.ok = false;
+  s.warnings.unshift('NO CUADRA · Masa blanca (poolish): prueba');
+  const { subject, text } = sheetEmail(s, meta);
+  assert.ok(subject.startsWith('⚠ NO CUADRA'));
+  assert.ok(text.includes('NO CUADRA · Masa blanca'));
+  assert.ok(!text.includes('ESTA NOCHE'));
+  assert.ok(!text.includes('Harina Ylla'));
 });
 
 test('los nombres de producto se escapan en el HTML', () => {

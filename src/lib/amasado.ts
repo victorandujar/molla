@@ -205,10 +205,15 @@ export async function production(bake: BakeRow): Promise<Production> {
       continue;
     }
     if (Date.parse(o.createdAt) > Date.parse(bake.deadline)) {
+      const extra: Record<string, number> = {};
+      for (const i of o.items)
+        if (i.quantity > 0)
+          extra[i.product] = (extra[i.product] || 0) + i.quantity;
       doubtful.push({
         code: o.code,
         reason: 'Apuntado después del cierre de la hornada',
         items,
+        counts: extra,
       });
       continue;
     }

@@ -1,19 +1,24 @@
-// Email de la hoja de amasado. Se lee en el orden en que se trabaja: qué te
-// han pedido, qué preparas esta noche y, mañana, pan por pan. Las cuentas,
-// al final. En castellano; solo para el obrador.
+// Email de la hoja de amasado. Se lee en el orden en que se trabaja:
+// resumen, esta noche, mañana masa por masa, reparto por sabor, toppings,
+// despensa, comprobación, hornadas y avisos. En castellano; solo para el
+// obrador. Si alguna masa no cuadra, no lleva cifras: solo el aviso.
 import {
-  fillingKeys,
+  extraFor,
   fmt,
   grams,
   groupCounts,
-  ingredientNames,
   loavesIn,
   recipeTitles,
-  type Amount,
   type Sheet,
 } from './recipes';
 
-export type Doubtful = { code: string; reason: string; items: string };
+export type Doubtful = {
+  code: string;
+  reason: string;
+  items: string;
+  // Lo que pidió, para calcular lo que supondría sumarlo.
+  counts?: Record<string, number>;
+};
 export type SheetMeta = {
   bakeNumber: string;
   // Fechas de Madrid, AAAA-MM-DD.
@@ -52,7 +57,7 @@ export function sheetSubject(sheet: Sheet, meta: SheetMeta) {
     g.leche ? `${g.leche} de leche` : '',
   ].filter(Boolean);
   const prefix = [
-    sheet.ok ? '' : '⚠ REVISAR · ',
+    sheet.ok ? '' : '⚠ NO CUADRA · ',
     meta.changes ? 'CAMBIOS · ' : '',
   ].join('');
   return `${prefix}molla. · Amasado ${dayName(meta.kneadDate)} · ${loaves(loavesIn(sheet))}${parts.length ? ` (${parts.join(' · ')})` : ''}`;
@@ -73,19 +78,10 @@ type Block = {
   tables: Table[];
 };
 
-const amountRows = (lines: Amount[]) =>
-  lines.map((l) => [l.label, grams(l.total, l.ingredient)]);
-const isFilling = (key: string) =>
-  (fillingKeys as readonly string[]).includes(key);
-
 function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
   const out: Block[] = [];
   const problems = sheet.warnings.filter((w) => w.startsWith('NO CUADRA'));
   const notices = sheet.warnings.filter((w) => !w.startsWith('NO CUADRA'));
-  const perLoaf = (key: string) => {
-    const c = sheet.checks.find((c) => c.key === key);
-    return c ? ` · ${fmt(Math.round(c.perLoaf))} g de masa por pan` : '';
-  };
 
   if (meta.changes)
     out.push({
@@ -93,38 +89,44 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
       tone: 'warn',
       paragraphs: [
         ...meta.changes,
-        'Las cantidades de abajo ya incluyen el cambio. El poolish y el starter de anoche se hicieron con las cifras anteriores: mira si te llegan.',
+        'Las cantidades de abajo ya incluyen el cambio. El poolish y el levain de anoche se hicieron con las cifras anteriores: mira si te llegan.',
       ],
       tables: [],
     });
-  if (problems.length)
+  if (!sheet.ok)
     out.push({
-      title: '⚠ Revisa antes de pesar',
+      title: '⚠ No cuadra: hoja sin cifras',
       tone: 'warn',
-      paragraphs: problems,
+      paragraphs: [
+        ...problems,
+        'No te mando las cantidades para no pesar con datos dudosos. Revisa las recetas o los parámetros (AMASADO_*) y vuelve a pedir la hoja desde el panel.',
+      ],
       tables: [],
     });
 
-  // Te han pedido
+  // 1. Resumen
   out.push({
-    title: 'Te han pedido',
+    title: 'Resumen',
     paragraphs: [
-      `Amasas el ${dayName(meta.kneadDate)} y se entrega el ${dayName(meta.bakeDate)} (hornada ${meta.bakeNumber}).`,
+      `Amasas el ${dayName(meta.kneadDate)} y se hornea y entrega el ${dayName(meta.bakeDate)} (hornada ${meta.bakeNumber}).`,
       ...(loavesIn(sheet)
         ? []
         : ['Ningún pan con receta: esta vez no hay nada que amasar.']),
     ],
     tables: [
       {
-        rows: sheet.counts.map((c) => [
-          `${recipeTitles[c.key]}${c.integral ? ' · integral' : ''}`,
-          `${c.n}`,
-        ]),
+        rows: [
+          ...sheet.counts.map((c) => [
+            `${recipeTitles[c.key]}${c.integral ? ' · integral' : ''}`,
+            `${c.n}`,
+          ]),
+          ...(sheet.counts.length > 1 ? [['Total', `${loavesIn(sheet)}`]] : []),
+        ],
       },
       ...(sheet.uncalculated.length
         ? [
             {
-              caption: 'Sin receta aquí (no se calcula)',
+              caption: 'Aparte, sin receta aquí (no se calcula)',
               rows: sheet.uncalculated.map((u) => [u.name, `${u.n}`]),
             },
           ]
@@ -132,115 +134,170 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
     ],
   });
 
-  // Esta noche
-  out.push({
-    title: `Esta noche (${dayName(dayBefore(meta.kneadDate))})`,
-    paragraphs: sheet.tonight.length
-      ? []
-      : ['Esta noche no hay nada que preparar.'],
-    tables: sheet.tonight.map((p) => ({
-      caption: p.title,
-      rows: p.lines.map((l) => [l.label, grams(l.total, l.ingredient)]),
-      notes: p.notes,
-    })),
-  });
-
-  // Mañana, pan por pan
-  const tables: Table[] = [];
-  for (const d of sheet.doughs) {
-    if (isFilling(d.key))
-      tables.push({
-        caption: `Relleno · ${d.title} · ${loaves(d.n)}${d.detail ? ` (${d.detail})` : ''}`,
-        rows: amountRows(d.lines),
-      });
-    else if (d.key === 'base' || d.key === 'base-integral')
-      tables.push({
-        caption: `${d.title} · ${loaves(d.n)}`,
-        rows: amountRows(d.lines),
-        notes: d.notes,
-      });
-    else
-      tables.push({
-        caption: `${d.title} · ${loaves(d.n)}${perLoaf(d.key)}`,
-        rows: amountRows(d.lines),
-        notes: d.notes,
-      });
-  }
-  if (tables.length) {
-    tables.push({
-      caption: 'Todo junto, para sacarlo de la despensa',
-      rows: sheet.totalsTomorrow.map((t) => [
-        ingredientNames[t.ingredient],
-        grams(t.total, t.ingredient),
-      ]),
-    });
+  if (sheet.ok) {
+    // 2. Esta noche
     out.push({
-      title: `Mañana, pan por pan (${dayName(meta.kneadDate)})`,
-      paragraphs: [],
-      tables,
+      title: `Esta noche (${dayName(dayBefore(meta.kneadDate))})`,
+      paragraphs: sheet.tonight.length
+        ? []
+        : ['Esta noche no hay nada que preparar.'],
+      tables: sheet.tonight.map((p) => ({
+        caption: p.title,
+        rows: p.lines.map((l) => [l.label, grams(l.total, l.ingredient)]),
+        notes: p.notes,
+      })),
     });
-  }
 
-  // Comprobación
-  if (sheet.checks.length)
-    out.push({
-      title: 'Comprueba con la báscula',
-      tone: 'quiet',
-      paragraphs: [
-        'Harina y agua contando lo del poolish o el starter. Hidratación = agua ÷ harina × 100.',
-      ],
-      tables: [
-        {
-          head: ['Pan', 'Harina', 'Agua', 'Hidratación'],
-          rows: sheet.checks.map((c) => [
-            `${c.ok ? '✓' : '✗'} ${c.title}`,
-            grams(c.flour),
-            grams(c.water),
-            `${fmt(c.hydration, 2)} %`,
+    // 3. Mañana, una masa por bloque
+    if (sheet.doughs.length)
+      out.push({
+        title: `Mañana, masa por masa (${dayName(meta.kneadDate)})`,
+        paragraphs: [
+          'Agua de la masa a ~31 °C para que la masa quede a 24–25 °C (cocina a ~18 °C). Prueba del dedo: si rebota despacio, está en su punto.',
+          ...(sheet.bakes.loaves
+            ? [
+                'Hogazas: mezcla ~10:00 · bloque ~5 h · formado ~15:30–16:30 · nevera ~15 h · horno ~8:00–9:00.',
+              ]
+            : []),
+        ],
+        tables: sheet.doughs.map((d) => ({
+          caption: `${d.title} · ${loaves(d.n)}`,
+          rows: [
+            ...d.lines.map((l) => [l.label, grams(l.total, l.ingredient)]),
+            ['Masa total', grams(d.mass)],
+          ],
+          notes: d.notes,
+        })),
+      });
+
+    // 4. Reparto por sabor
+    const split = sheet.doughs.filter(
+      (d) => d.key === 'blanca' || d.key === 'integral',
+    );
+    if (split.length)
+      out.push({
+        title: 'Reparto de la masa por sabor (tercer pliegue)',
+        paragraphs: [
+          'Pesa y divide la masa en el tercer pliegue: cada sabor se lleva 1.013 g por pan y su relleno.',
+        ],
+        tables: split.map((d) => ({
+          caption: d.title,
+          head: ['Sabor', 'Masa', 'Relleno', 'Pieza'],
+          rows: d.flavors.map((f) => [
+            `${f.title} × ${f.n}`,
+            grams(f.dough),
+            f.toppings.length
+              ? grams(f.toppings.reduce((a, t) => a + t.total, 0))
+              : '—',
+            grams(f.piece),
           ]),
-          notes: sheet.checks.map(
-            (c) =>
-              `${c.title}: harina = ${c.flourCalc} (tiene que dar ${fmt(c.expectedFlour)}). Agua = ${c.waterCalc}.${c.integralPct ? ` Integral ${fmt(c.integralPct, 1)} %${c.integralLabel ? ` (${c.integralLabel})` : ''}.` : ''} Masa total ${grams(Math.round(c.mass))} (${c.massCalc}): ${grams(Math.round(c.perLoaf))} por pan.`,
+          notes: d.flavors.map((f) =>
+            f.toppings.length
+              ? `${f.title}: pieza = ${fmt(1013)} g de masa + ${fmt(f.toppingPerLoaf)} g de relleno = ${grams(f.piece)}. Relleno total: ${f.toppings.map((t) => `${grams(t.total)} ${t.label.toLowerCase()}`).join(' + ')}.`
+              : `${f.title}: pieza = ${fmt(1013)} g de masa, sin relleno.`,
           ),
-        },
-      ],
-    });
+        })),
+      });
 
-  // Recuerda
-  const g = groupCounts(sheet);
-  out.push({
-    title: 'Recuerda',
-    tone: 'quiet',
-    paragraphs: [
-      'Agua de la masa a ~31 °C para que la masa quede a 24–25 °C (cocina a ~18 °C).',
-      'Prueba del dedo: si rebota despacio, está en su punto.',
-      ...(g.A || g.B || g.C || g.relleno
+    // 5. Mise en place de toppings
+    if (sheet.toppings.length)
+      out.push({
+        title: 'Mise en place de toppings',
+        paragraphs: [],
+        tables: [
+          {
+            rows: sheet.toppings.map((t) => [t.label, grams(t.total)]),
+          },
+        ],
+      });
+
+    // 6. Despensa
+    if (sheet.pantry.length)
+      out.push({
+        title: 'Despensa: todo lo que sacas',
+        paragraphs: [
+          'Hoy: poolish y levain de esta noche. Mañana: masas, toppings y lo de pintar (el poolish y el levain ya no se vuelven a pesar).',
+        ],
+        tables: [
+          {
+            head: ['Ingrediente', 'Hoy', 'Mañana'],
+            rows: sheet.pantry.map((r) => [
+              r.label,
+              r.tonight ? grams(r.tonight, r.ingredient) : '—',
+              r.tomorrow ? grams(r.tomorrow, r.ingredient) : '—',
+            ]),
+          },
+        ],
+      });
+
+    // 7. Comprobación
+    if (sheet.checks.length)
+      out.push({
+        title: 'Comprobación por masa',
+        tone: 'quiet',
+        paragraphs: [
+          'Harina y agua contando lo del poolish o el levain. Hidratación = agua ÷ harina × 100.',
+        ],
+        tables: [
+          {
+            head: ['Masa', 'Harina', 'Agua', 'Hidrat.', 'Por pan'],
+            rows: sheet.checks.map((c) => [
+              `${c.ok ? '✓' : '✗'} ${c.title}`,
+              grams(Math.round(c.flour)),
+              grams(Math.round(c.water * 10) / 10),
+              `${fmt(c.hydration, 2)} %`,
+              grams(Math.round(c.perLoaf)),
+            ]),
+            notes: sheet.checks.map(
+              (c) =>
+                `${c.title}: harina = ${c.flourCalc} (tiene que dar ${fmt(c.expectedFlour)}). Agua = ${c.waterCalc}. Masa total ${grams(Math.round(c.mass))}.`,
+            ),
+          },
+        ],
+      });
+
+    // 8. Hornadas
+    const b = sheet.bakes;
+    const oven = [
+      ...(b.loaves
         ? [
-            'Horario: mezcla ~10:00 · bloque ~5 h · formado ~15:30–16:30 · nevera ~15 h · horno ~8:00–9:00.',
+            `Rofco B20: ${b.loaves} ${b.loaves === 1 ? 'hogaza' : 'hogazas'} ÷ ${b.perBake} por hornada = ${b.rounds} ${b.rounds === 1 ? 'hornada' : 'hornadas'}.`,
           ]
         : []),
-    ],
-    tables: [],
+      ...(b.leche || sheet.uncalculated.length
+        ? [
+            `${[
+              ...(b.leche ? [`Pan de leche (${b.leche})`] : []),
+              ...sheet.uncalculated.map((u) => `${u.name} (${u.n})`),
+            ].join(', ')}: aparte, en el RMG a 170 °C.`,
+          ]
+        : []),
+    ];
+    if (oven.length)
+      out.push({ title: 'Hornadas', paragraphs: oven, tables: [] });
+  }
+
+  // 9. Avisos
+  const doubtful = meta.doubtful.map((d) => {
+    const extra = d.counts ? extraFor(d.counts, sheet.settings) : [];
+    return [
+      d.code,
+      `${d.reason}: ${d.items}${extra.length ? `. Si lo sumas: ${extra.join(', ')}.` : ''}`,
+    ];
   });
-
-  if (meta.doubtful.length)
+  if (notices.length || doubtful.length)
     out.push({
-      title: 'Pedidos dudosos (no están sumados arriba)',
-      tone: 'warn',
-      paragraphs: [],
-      tables: [
-        {
-          rows: meta.doubtful.map((d) => [d.code, `${d.reason}: ${d.items}`]),
-        },
-      ],
-    });
-
-  if (notices.length)
-    out.push({
-      title: 'Para tener en cuenta',
-      tone: 'quiet',
+      title: 'Avisos',
+      tone: doubtful.length ? 'warn' : 'quiet',
       paragraphs: notices,
-      tables: [],
+      tables: doubtful.length
+        ? [
+            {
+              caption: 'Pedidos dudosos (NO están sumados arriba)',
+              rows: doubtful,
+            },
+          ]
+        : [],
     });
   return out;
 }
