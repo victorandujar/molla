@@ -322,6 +322,13 @@ export async function reserve(
   opts: { late?: boolean; owner?: boolean } = {},
 ): Promise<Order> {
   const items = itemsFor(input, input.lang);
+  // A bread off the menu (config.ts, `available: false`) cannot be ordered
+  // from the page; the owner's panel still can.
+  if (
+    !opts.owner &&
+    items.some((i) => productById(i.product)?.available === false)
+  )
+    throw new AppError('productUnavailable');
   const town = input.delivery === 'home' ? townById(input.town) : undefined;
   const order: Order = {
     id: randomUUID(),

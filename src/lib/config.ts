@@ -238,7 +238,9 @@ export const products = [
       'Harina de trigo de fuerza, harina integral, masa madre, agua y sal.',
     allergens: 'Contiene trigo (gluten).',
     image: 'loaves',
-    available: true,
+    // Temporalmente fuera de carta: el pan se sigue mostrando, pero no se
+    // puede pedir (ni en la web ni en el servidor). Volver a true para ofrecerlo.
+    available: false,
   },
   {
     id: 'integral',

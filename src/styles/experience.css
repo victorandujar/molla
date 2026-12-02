@@ -795,6 +795,26 @@
   text-transform: uppercase;
   color: var(--rust);
 }
+/* Pa temporalment fora de carta: es veu, però no es pot afegir. */
+.counter .bread-paused {
+  align-self: flex-start;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1.5px solid var(--rust);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rust);
+}
+.counter .is-paused .bread-plate {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+.counter .is-paused .bread-price {
+  opacity: 0.5;
+}
 /* Mida del banana bread: dues opcions en línia, preu en contorn. */
 .sizes {
   display: flex;

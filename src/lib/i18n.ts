@@ -362,6 +362,7 @@ export const ui = {
         'Elige uno o combínalos: salen del mismo horno el miércoles y el sábado.',
       from: 'desde',
       unit: 'La hogaza',
+      paused: 'Temporalmente fuera de carta',
       items: {
         loaf: 'Con poolish, una masa previa que fermenta toda la noche, y hasta 35 h de fermentación: más sabor y aguanta tierno más días. Suave, miga abierta y corteza que cruje.',
         sourdough: 'Fermentada con masa madre.',
@@ -714,7 +715,7 @@ export const ui = {
       items: [
         [
           '¿Es pan de masa madre?',
-          'Hay de los dos. La de cada semana es de poolish: una masa previa de harina, agua y muy poca levadura que fermenta durante la noche, con hasta 35 horas de fermentación en total; sabor suave y nada ácido. Si prefieres masa madre, la hogaza de masa madre también está en la carta.',
+          'De momento, no. La de cada semana es de poolish: una masa previa de harina, agua y muy poca levadura que fermenta durante la noche, con hasta 35 horas de fermentación en total; sabor suave y nada ácido. La hogaza de masa madre está temporalmente fuera de carta mientras afino la receta; volverá pronto.',
         ],
         [
           '¿Qué lleva la hogaza?',
@@ -1021,6 +1022,7 @@ export const ui = {
         'Tria’n un o combina’ls: surten del mateix forn el dimecres i el dissabte.',
       from: 'des de',
       unit: 'El pa',
+      paused: 'Temporalment fora de carta',
       items: {
         loaf: 'Amb poolish, una massa prèvia que fermenta tota la nit, i fins a 35 h de fermentació: més gust i es manté tendre més dies. Suau, molla oberta i crosta que cruix.',
         sourdough: 'Fermentat amb massa mare.',
@@ -1368,7 +1370,7 @@ export const ui = {
       items: [
         [
           'És pa de massa mare?',
-          'N’hi ha de tots dos. El de cada setmana és de poolish: una massa prèvia de farina, aigua i molt poc llevat que fermenta durant la nit, amb fins a 35 hores de fermentació en total; sabor suau i gens àcid. Si prefereixes massa mare, el pa de massa mare també és a la carta.',
+          'De moment, no. El de cada setmana és de poolish: una massa prèvia de farina, aigua i molt poc llevat que fermenta durant la nit, amb fins a 35 hores de fermentació en total; sabor suau i gens àcid. El pa de massa mare és temporalment fora de carta mentre n’afino la recepta; tornarà aviat.',
         ],
         [
           'Què porta el pa?',
@@ -1676,6 +1678,7 @@ export const ui = {
         'Pick one or mix them: they come out of the same oven on Wednesday and Saturday.',
       from: 'from',
       unit: 'Per loaf',
+      paused: 'Temporarily off the menu',
       items: {
         loaf: 'With poolish, a pre-dough that ferments overnight, and up to 35 h of fermentation: more flavour and it stays soft for more days. Mild, open crumb and a crust that crackles.',
         sourdough: 'Fermented with sourdough starter.',
@@ -2023,7 +2026,7 @@ export const ui = {
       items: [
         [
           'Is it sourdough bread?',
-          'There are both. The weekly loaf is poolish: a pre-dough of flour, water and very little yeast that ferments overnight, with up to 35 hours of fermentation in total; mild flavour, not sour at all. If you prefer sourdough, the sourdough loaf is on the menu too.',
+          'Not right now. The weekly loaf is poolish: a pre-dough of flour, water and very little yeast that ferments overnight, with up to 35 hours of fermentation in total; mild flavour, not sour at all. The sourdough loaf is temporarily off the menu while I fine-tune the recipe; it will be back soon.',
         ],
         [
           'What’s in the loaf?',

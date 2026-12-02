@@ -294,7 +294,7 @@ const jsonLd = [
     description: [t.breads.items.sourdough, t.breads.items.wholegrain][i],
     image: [abs('/images/loaves-1100.webp')],
     brand: { '@type': 'Brand', name: brand.name },
-    offers: offer(b.price, open && stock.bread.max > 0),
+    offers: offer(b.price, open && b.available && stock.bread.max > 0),
   })),
   ...extras.map((b) => ({
     '@context': 'https://schema.org',
@@ -445,7 +445,13 @@ const jsonLd = [
           </button>
           <ul class="bread-list" data-counter-track>
             {menuBreads.map((b, i) => (
-              <li class="bread-card" data-bread={b.key}>
+              <li
+                class:list={[
+                  'bread-card',
+                  { 'is-paused': !b.product.available },
+                ]}
+                data-bread={b.key}
+              >
                 <div class="bread-plate">
                   <Photo
                     name={b.plate}
@@ -469,7 +475,11 @@ const jsonLd = [
                   {b.integral && (
                     <p class="bread-dough">{t.breads.dough.note}</p>
                   )}
+                  {!b.product.available && (
+                    <p class="bread-paused">{t.breads.paused}</p>
+                  )}
                   {open &&
+                    b.product.available &&
                     [
                       {
                         key: b.key,
@@ -978,20 +988,22 @@ const jsonLd = [
               <span class="picker-label" aria-hidden="true">
                 {t.xp.order.pick}
               </span>
-              {menuBreads.map((b) => (
-                <button
-                  type="button"
-                  class="chip"
-                  data-add={b.key}
-                  data-chip={b.key}
-                  aria-label={t.breads.more(b.name)}
-                >
-                  <b aria-hidden="true">+</b>
-                  {b.name}
-                  <small>{tight(b.product.price)}</small>
-                  <i class="chip-n" aria-hidden="true"></i>
-                </button>
-              ))}
+              {menuBreads
+                .filter((b) => b.product.available)
+                .map((b) => (
+                  <button
+                    type="button"
+                    class="chip"
+                    data-add={b.key}
+                    data-chip={b.key}
+                    aria-label={t.breads.more(b.name)}
+                  >
+                    <b aria-hidden="true">+</b>
+                    {b.name}
+                    <small>{tight(b.product.price)}</small>
+                    <i class="chip-n" aria-hidden="true"></i>
+                  </button>
+                ))}
               <button
                 type="button"
                 class="chip"
@@ -1068,7 +1080,11 @@ const jsonLd = [
                     </button>
                   </div>
                 </div>
-                <div class="order-line" data-line="sourdough">
+                <div
+                  class="order-line"
+                  data-line="sourdough"
+                  hidden={!sourdough.available}
+                >
                   <label for="sourdough-view">
                     <span class="line-name">{t.catalog.sourdough}</span>
                     <small>
@@ -1096,7 +1112,7 @@ const jsonLd = [
                       name="sourdough"
                       type="hidden"
                       value="0"
-                      data-max={breadMax}
+                      data-max={sourdough.available ? breadMax : 0}
                       data-pool="bread"
                     />
                     <button
@@ -1104,7 +1120,7 @@ const jsonLd = [
                       data-step="1"
                       data-target="sourdough"
                       aria-label={t.breads.more(t.catalog.sourdough)}
-                      disabled={breadMax === 0}
+                      disabled={breadMax === 0 || !sourdough.available}
                     >
                       +
                     </button>
@@ -1358,15 +1374,17 @@ const jsonLd = [
                   >
                     {t.reserve.quickLoaf(money(loaf.price))}
                   </button>
-                  <button
-                    type="button"
-                    class="button"
-                    data-add="sourdough"
-                    disabled={stock.bread.max < 1}
-                  >
-                    1 {t.catalog.sourdough.toLowerCase()} ·{' '}
-                    {money(sourdough.price)}
-                  </button>
+                  {sourdough.available && (
+                    <button
+                      type="button"
+                      class="button"
+                      data-add="sourdough"
+                      disabled={stock.bread.max < 1}
+                    >
+                      1 {t.catalog.sourdough.toLowerCase()} ·{' '}
+                      {money(sourdough.price)}
+                    </button>
+                  )}
                 </div>
               </div>
               <button type="button" class="more-products" data-more-products>

@@ -249,7 +249,9 @@ export function broadcastEmail(
       t.menu,
       [
         `${esc(t.loaf)} · <strong>${price('clasica')}</strong>`,
-        `${esc(t.sourdough)} · <strong>${price('masa-madre')}</strong> · ${esc(t.wholegrain)} · <strong>${price('integral')}</strong>`,
+        productById('masa-madre')?.available
+          ? `${esc(t.sourdough)} · <strong>${price('masa-madre')}</strong> · ${esc(t.wholegrain)} · <strong>${price('integral')}</strong>`
+          : `${esc(t.wholegrain)} · <strong>${price('integral')}</strong>`,
         `${esc(t.filled)} <strong>${price('kalamata')}</strong> · ${esc(t.milkBread)} · <strong>${price('pan-de-leche')}</strong>`,
         `${esc(t.banana)} · <strong>${price('banana')}</strong> / ${price('banana-mitad')}`,
         `${esc(t.pastries)} · <strong>${price('croissant')}</strong> / ${price('pain-au-chocolat')}`,
@@ -282,7 +284,7 @@ ${text}
 
 ${t.menu}:
 - ${t.loaf}: ${price('clasica')}
-- ${t.sourdough}: ${price('masa-madre')} · ${t.wholegrain}: ${price('integral')}
+- ${productById('masa-madre')?.available ? `${t.sourdough}: ${price('masa-madre')} · ` : ''}${t.wholegrain}: ${price('integral')}
 - ${t.filled} ${price('kalamata')} · ${t.milkBread}: ${price('pan-de-leche')}
 - ${t.banana}: ${price('banana')} / ${price('banana-mitad')}
 - ${t.pastries}: ${price('croissant')} / ${price('pain-au-chocolat')}

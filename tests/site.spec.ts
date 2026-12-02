@@ -1528,26 +1528,54 @@ test('the hero button books one loaf in one tap and opens the order form', async
   );
 });
 
-test('sourdough and 60 % wholegrain: on the menu, in the order and in the oven quota', async ({
+test('sourdough is temporarily off the menu: shown, but it cannot be ordered', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/es/');
+  const card = page.locator('#carta .bread-card[data-bread=sourdough]');
+  await expect(card).toContainText('Masa madre');
+  await expect(card).toContainText('Temporalmente fuera de carta');
+  await expect(card.locator('[data-add]')).toHaveCount(0);
+  await expect(page.locator('[data-chip=sourdough]')).toHaveCount(0);
+  await expect(page.locator('[data-line=sourdough]')).toBeHidden();
+  const direct = await request.post('/api/reservations', {
+    headers: origin,
+    data: {
+      requestId: crypto.randomUUID(),
+      bakeId: 'hornada-001',
+      name: 'Ana',
+      email: 'ana@example.com',
+      phone: '612345678',
+      product: 'clasica',
+      quantity: 0,
+      sourdough: 1,
+      pickup: 'yes',
+      privacy: 'yes',
+    },
+  });
+  expect(direct.status()).toBe(409);
+  expect((await direct.json()).error).toBe('Este pan no está disponible.');
+  expect((await readData()).orders).toHaveLength(0);
+});
+
+test('60 % wholegrain: on the menu, in the order and in the oven quota', async ({
   page,
   request,
 }) => {
   await page.goto('/es/');
   const menu = page.locator('#carta .bread-list').first();
-  await expect(menu).toContainText('Masa madre');
-  await expect(menu).toContainText('6,00');
   await expect(menu).toContainText('Integral 60 %');
   // Four of one bread at most…
-  const addSourdough = page.locator('[data-buy=sourdough] > [data-add]');
-  await addSourdough.click();
-  const moreSourdough = page.locator('[data-mini=sourdough] [data-add]');
-  for (let i = 0; i < 3; i++) await moreSourdough.click();
-  await expect(moreSourdough).toBeDisabled();
-  // …and six loaves in all: the breads share what is left in the oven.
   await page.locator('[data-buy=wholegrain] > [data-add]').click();
-  await page.locator('[data-mini=wholegrain] [data-add]').click();
-  await expect(page.locator('[data-buy=loaf] > [data-add]')).toBeDisabled();
-  await expect(page.locator('#total')).toContainText('34,00');
+  const moreWholegrain = page.locator('[data-mini=wholegrain] [data-add]');
+  for (let i = 0; i < 3; i++) await moreWholegrain.click();
+  await expect(moreWholegrain).toBeDisabled();
+  // …and six loaves in all: the breads share what is left in the oven.
+  await page.locator('[data-buy=loaf] > [data-add]').click();
+  await page.locator('[data-mini=loaf] [data-add]').click();
+  await expect(page.locator('[data-buy=kalamata] > [data-add]')).toBeDisabled();
+  await expect(page.locator('#total')).toContainText('30,00');
   await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Pan');
   await page.locator('#phone').fill('612 345 679');
   await page.locator('#town').selectOption('sant-boi');
@@ -1555,7 +1583,7 @@ test('sourdough and 60 % wholegrain: on the menu, in the order and in the oven q
   await page.locator('input[name=pickup]').check();
   await page.locator('#reservation-form button[type=submit]').click();
   await expect(page.locator('#confirmation')).toContainText(
-    '4 × Masa madre · 2 × Integral 60 %',
+    '2 × La de cada semana · 4 × Integral 60 %',
   );
   const d = await readData();
   expect(d.orders[0].quantity).toBe(6);
@@ -1565,10 +1593,10 @@ test('sourdough and 60 % wholegrain: on the menu, in the order and in the oven q
       i.quantity,
     ]),
   ).toEqual([
-    ['masa-madre', 4],
-    ['integral', 2],
+    ['clasica', 2],
+    ['integral', 4],
   ]);
-  expect(d.orders[0].total).toBe(3400);
+  expect(d.orders[0].total).toBe(3000);
   // Six of the ten loaves are taken: four can still be ordered.
   const bake = await (await request.get('/api/bake')).json();
   expect(bake.bread).toEqual({ level: 'ok', max: 4 });
@@ -1577,8 +1605,7 @@ test('sourdough and 60 % wholegrain: on the menu, in the order and in the oven q
   await page.locator('input[name=password]').fill('e2e-password-local');
   await page.locator('form button[type=submit]').first().click();
   const stats = page.locator('.admin-stats').first();
-  await expect(stats).toContainText('Masa madre4');
-  await expect(stats).toContainText('Integral 60 %2');
+  await expect(stats).toContainText('Integral 60 %4');
 });
 
 test('breads with a filling and the milk loaf: menu in both languages, order and oven quota', async ({
