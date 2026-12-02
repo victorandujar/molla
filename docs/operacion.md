@@ -147,6 +147,22 @@ Tras añadir una variable hay que volver a desplegar. Cada clic en el canal cuen
 
 `npm run qr` genera `exports/targetes-qr.pdf`: A4 con cuatro tarjetas A6 por campaña (por defecto `entrega`, `santjust` y `santboi`), con un QR a `/pa-a-domicili?utm_source=qr&utm_campaign=<campaña>`. Con `WHATSAPP_CHANNEL_URL` definida (o `--channel=<enlace>`) añade un segundo QR al canal. Otras campañas: `npm run qr -- --campaigns=cafe,mercat --out=exports/otra.pdf`. Escanea cada QR con el móvil antes de imprimir.
 
+## Coste de envío y Barcelona
+
+Todo vive en `src/lib/delivery.ts` (`shippingRates`, `FREE_SHIPPING_BAIX`, `FREE_SHIPPING_BARCELONA`, `BARCELONA_MINIMUM`); los textos de la web y los emails se generan a partir de esos números.
+
+| Zona | Envío | Gratis desde | Pedido mínimo | Días |
+|---|---|---|---|---|
+| Recogida en Sant Boi | gratis | — | — | miércoles y sábado |
+| Zona 1 (Baix Llobregat) | 1 € | 20 € | — | miércoles y sábado |
+| Zonas 2 y 3 (Baix Llobregat) | 1,50 € | 20 € | — | miércoles y sábado |
+| Zona 4: Barcelona | 3,50 € | 35 € | 15 € | solo sábado (12–14 h) |
+
+- Las entregas del Pan fijo nunca pagan envío. Un Pan fijo en Barcelona solo puede ser de sábado y de 15 € por entrega como mínimo.
+- El envío va incluido en el total del pedido (`total`) y se guarda aparte en `shipping`. Los pedidos anteriores a este cambio no tienen `shipping` y siguen siendo gratis aunque se editen.
+- Desde /gestio puedes anotar a mano cualquier pedido de Barcelona, también en miércoles o por debajo del mínimo; el envío se calcula igual. Al editar un pedido, el envío se recalcula.
+- En /gestio, «Envíos cobrados» suma el envío de la hornada. El CSV de `npm run orders` lleva la columna `shipping`.
+
 ## Pan fijo (suscripción semanal)
 
 Un cliente elige cantidad, día (miércoles o sábado), frecuencia (cada semana o cada dos) y entrega en `/pa-fix` (`/es/pan-fijo`) y no vuelve a reservar. Se paga al recibir, sin tarjeta ni cobros automáticos.

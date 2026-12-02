@@ -1,10 +1,6 @@
 import type { APIRoute } from 'astro';
 import { guard, body, json, langOf, error, issue, after } from '../../lib/http';
-import {
-  hasMailbox,
-  reservationSchema,
-  orderItems,
-} from '../../lib/domain';
+import { hasMailbox, reservationSchema, orderItems } from '../../lib/domain';
 import { reserve } from '../../lib/store';
 import { sendConfirmation, notifyOwner } from '../../lib/email';
 import { isDemo, brand } from '../../lib/config';
@@ -42,6 +38,7 @@ export const POST: APIRoute = async (ctx) => {
           quantity,
         })),
         total: order.total,
+        shipping: order.shipping ?? 0,
         pickupDate: order.pickupDate,
         pickupAddress: order.pickupAddress,
         pickupWindow: order.pickupWindow,

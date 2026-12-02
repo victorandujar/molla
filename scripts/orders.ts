@@ -130,10 +130,17 @@ try {
       await writeFile(
         arg,
         [
-          [...fields, 'items', 'deliveryTown', 'deliveryAddress'].join(','),
+          [
+            ...fields,
+            'shipping',
+            'items',
+            'deliveryTown',
+            'deliveryAddress',
+          ].join(','),
           ...orders.map((o) =>
             [
               ...fields.map((f) => o[f]),
+              o.shipping ?? 0,
               // Every line, e.g. "1 × La de cada semana · 3 × Croissant".
               orderSummary(o),
               o.delivery?.town,

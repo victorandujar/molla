@@ -668,6 +668,10 @@ import {
             <dd>{money(pending.reduce((n, o) => n + o.total, 0))}</dd>
           </div>
           <div>
+            <dt>Envíos cobrados</dt>
+            <dd>{money(live.reduce((n, o) => n + (o.shipping || 0), 0))}</dd>
+          </div>
+          <div>
             <dt>Recogidas</dt>
             <dd>{live.length - pending.length}</dd>
           </div>
@@ -713,6 +717,9 @@ import {
                 <p class="admin-name">
                   {o.name} · {orderSummary(o)} ={' '}
                   <strong>{money(o.total)}</strong>
+                  {o.delivery && !!o.shipping && (
+                    <> (envío {money(o.shipping)} incluido)</>
+                  )}
                 </p>
                 <p class="admin-contact">
                   <a href={`tel:${o.phone.replace(/[^\d+]/g, '')}`}>

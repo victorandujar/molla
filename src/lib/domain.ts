@@ -1,11 +1,20 @@
 import { z } from 'zod';
 import { AppError, type Lang } from './messages';
 import { sources } from './sources';
-import { deliverySlots, townById, type DeliverySlot } from './delivery';
+import {
+  BARCELONA_MINIMUM,
+  deliverySlots,
+  isBarcelona,
+  townById,
+  type DeliverySlot,
+} from './delivery';
 import {
   BANANA_HALVES_PER_BAKE,
   BREAD_MAX_PER_ORDER,
   LOAF_MAX_PER_ORDER,
+  BANANA_HALF_PRICE_CENTS,
+  BANANA_WHOLE_PRICE_CENTS,
+  WEEKLY_LOAF_PRICE_CENTS,
   PASTRY_MAX_PER_ORDER,
   PASTRY_UNITS_PER_BAKE,
   extraBreadIds,
@@ -182,7 +191,28 @@ export const subscriptionSchema = z
   .refine((o) => o.delivery === 'pickup' || o.address.length >= 5, {
     message: 'address',
     path: ['address'],
-  });
+  })
+  // Barcelona only gets the Saturday round, from the same minimum as a
+  // one-off order (the delivery itself is free for a pa fix).
+  .refine(
+    (o) => o.delivery === 'pickup' || !isBarcelona(o.town) || o.day === 'sat',
+    {
+      message: 'barcelonaDay',
+      path: ['day'],
+    },
+  )
+  .refine(
+    (o) =>
+      o.delivery === 'pickup' ||
+      !isBarcelona(o.town) ||
+      standingSubtotal(o) >= BARCELONA_MINIMUM,
+    { message: 'barcelonaMinimum', path: ['quantity'] },
+  );
+// What one "pa fix" delivery costs in products (weekly loaves + banana bread).
+export const standingSubtotal = (o: { quantity: number; banana: number }) =>
+  o.quantity * WEEKLY_LOAF_PRICE_CENTS +
+  bananaSplit(o.banana).whole * BANANA_WHOLE_PRICE_CENTS +
+  bananaSplit(o.banana).half * BANANA_HALF_PRICE_CENTS;
 export type SubscriptionInput = z.infer<typeof subscriptionSchema>;
 export type SubscriptionStatus = 'ACTIVE' | 'PAUSED' | 'CANCELLED';
 // "Pa fix" runs on the Wednesday or the Saturday bake (one day each).
@@ -488,7 +518,11 @@ export type Order = {
   quantity: number;
   product: string;
   productName: string;
+  // What the customer pays: the items plus `shipping`.
   total: number;
+  // Delivery fee in cents (0 when free). Absent on orders made before the
+  // fee existed: those were all free.
+  shipping?: number;
   pickupDate: string;
   pickupAddress: string;
   pickupWindow: string;

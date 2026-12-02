@@ -4,7 +4,7 @@
 // 'campaign'). With `bakeDate`, whoever already ordered from that bake is
 // skipped. To add one: a new entry with its own id and dates.
 import type { Lang } from './domain';
-import { deliveryArea } from './delivery';
+import { deliveryArea, shippingShort } from './delivery';
 
 export type Campaign = {
   id: string;
@@ -61,7 +61,7 @@ export const campaigns: Campaign[] = [
           ],
           [
             'Entrega',
-            `A domicili a ${deliveryArea.ca}, sense cost d’enviament. O recollida a Sant Boi.`,
+            `A domicili a ${deliveryArea.ca} (${shippingShort('ca')}) i, els dissabtes, a Barcelona. O recollida a Sant Boi, gratis.`,
           ],
           ['La carta', 'Pa de poolish, banana bread i brioixeria, com sempre.'],
         ],
@@ -88,7 +88,7 @@ export const campaigns: Campaign[] = [
           ],
           [
             'Entrega',
-            `A domicilio en ${deliveryArea.es}, sin coste de envío. O recogida en Sant Boi.`,
+            `A domicilio en ${deliveryArea.es} (${shippingShort('es')}) y, los sábados, en Barcelona. O recogida en Sant Boi, gratis.`,
           ],
           [
             'La carta',
@@ -118,7 +118,7 @@ export const campaigns: Campaign[] = [
           ],
           [
             'Delivery',
-            `Delivered in ${deliveryArea.en}, free of charge. Or pickup in Sant Boi.`,
+            `Delivered in ${deliveryArea.en} (${shippingShort('en')}) and, on Saturdays, in Barcelona. Or free pickup in Sant Boi.`,
           ],
           ['The menu', 'Poolish bread, banana bread and pastries, as always.'],
         ],

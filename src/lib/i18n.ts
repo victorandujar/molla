@@ -11,6 +11,8 @@ import {
   deliveryArea,
   deliveryWindow,
   eveningWindow,
+  shippingShort,
+  shippingSummary,
   windowHours,
 } from './delivery';
 import { localeOf, type Lang } from './messages';
@@ -163,7 +165,7 @@ export const ui = {
       h1a: 'Pan artesano, recién hecho,',
       h1b: 'en tu puerta',
       sub: `Cada miércoles y cada sábado ${hours.es}, y los miércoles también ${evening}, a domicilio en ${deliveryArea.es}.`,
-      short: `Lo horneo esa misma mañana y te lo llevo a casa o a la oficina, cada miércoles y sábado ${hours.es} (el miércoles, también ${evening}). Pan desde ${loafPrice}, envío gratis y pagas al recibirlo.`,
+      short: `Lo horneo esa misma mañana y te lo llevo a casa o a la oficina, cada miércoles y sábado ${hours.es} (el miércoles, también ${evening}). Pan desde ${loafPrice}, ${shippingShort('es')}, y pagas al recibirlo.`,
       kicker: 'Panadería de barrio · Baix Llobregat',
       keywords: [
         'Harinas ecológicas',
@@ -198,7 +200,7 @@ export const ui = {
       ],
       // Price and terms sit by the button; the proof line adds who and where.
       // Under the hero button: where it goes, where to pick it up, how you pay.
-      terms: `Envío gratis a ${deliveryArea.es}, o lo recoges ${brand.pickupPlace.es} · Pagas al recibirlo`,
+      terms: `A domicilio en ${deliveryArea.es} y Barcelona (sábados), ${shippingShort('es')}; o lo recoges gratis ${brand.pickupPlace.es} · Pagas al recibirlo`,
       proof: ['Hecho a mano en Sant Boi'],
       // Next to the button: who makes it and what people say.
       trust: (score: string, count: number) =>
@@ -496,7 +498,7 @@ export const ui = {
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.es}, en Sant Boi${window ? ` (${window})` : ''}`,
         lede: (day: string, wed: boolean) =>
-          `Este pedido es para el ${day}. Te lo llevo a casa ${wed ? `${hours.es} o ${evening}` : hours.es}, o lo recoges ${brand.pickupPlace.es}. Envío gratis y pagas al recibirlo. Horneo cada miércoles y sábado, y cada hornada se reserva por separado.`,
+          `Este pedido es para el ${day}. Te lo llevo a casa ${wed ? `${hours.es} o ${evening}` : hours.es}, o lo recoges ${brand.pickupPlace.es}. ${capital(shippingShort('es'))}, y pagas al recibirlo. Horneo cada miércoles y sábado, y cada hornada se reserva por separado.`,
       },
       hint: 'Toca la masa',
       ferment: {
@@ -568,7 +570,7 @@ export const ui = {
       cta: 'Apúntate al Pan fijo',
       facts: (price: string) => [
         `Miércoles o sábado ${hours.es}`,
-        `${price} la hogaza · sin envío`,
+        `${price} la hogaza · envío gratis`,
         'Saltas o cancelas con un clic',
       ],
     },
@@ -658,6 +660,16 @@ export const ui = {
         'Fuera de la zona de reparto. Delante del Mercat de la Muntanyeta.',
       town: 'Municipio',
       townPick: 'Elige tu municipio',
+      barcelonaSaturdays: 'Barcelona (solo sábados)',
+      shipping: {
+        pending: (fee: string, free: string) =>
+          `Envío a domicilio desde ${fee}, gratis desde ${free}.`,
+        fee: 'Envío a {town}: {fee}. Gratis desde {free}.',
+        free: 'Envío a {town}: gratis.',
+        pickup: 'Recogida en Sant Boi: sin coste de envío.',
+        minimum: (min: string) =>
+          `A Barcelona reparto desde ${min} de pedido: te faltan {left}.`,
+      },
       address: 'Dirección de entrega',
       notes: 'Si no estás (opcional)',
       notesPlaceholder:
@@ -727,7 +739,7 @@ export const ui = {
         ],
         [
           '¿Hacéis entrega a domicilio?',
-          `Sí, los miércoles ${hours.es} o ${evening} y los sábados ${hours.es} en ${deliveryArea.es}, sin coste de envío. Al reservar eliges «A domicilio», la franja si es miércoles, y escribes tu dirección. Pagas al recibirlo.`,
+          `Sí, los miércoles ${hours.es} o ${evening} y los sábados ${hours.es} en ${deliveryArea.es}, y los sábados también en Barcelona. ${shippingSummary('es')} Al reservar eliges «A domicilio», la franja si es miércoles, y escribes tu dirección. Pagas al recibirlo.`,
         ],
         [
           '¿Lleváis pan a Sant Just Desvern?',
@@ -834,7 +846,7 @@ export const ui = {
       h1a: 'Pa artesà, acabat de fer,',
       h1b: 'a la porta de casa',
       sub: `Cada dimecres i cada dissabte ${hours.ca}, i els dimecres també ${evening}, a domicili a ${deliveryArea.ca}.`,
-      short: `El faig aquell mateix matí i te’l porto a casa o a la feina, cada dimecres i dissabte ${hours.ca} (el dimecres, també ${evening}). Pa des de ${loafPrice}, enviament gratis i pagues en rebre’l.`,
+      short: `El faig aquell mateix matí i te’l porto a casa o a la feina, cada dimecres i dissabte ${hours.ca} (el dimecres, també ${evening}). Pa des de ${loafPrice}, ${shippingShort('ca')}, i pagues en rebre’l.`,
       kicker: 'Fleca de barri · Baix Llobregat',
       keywords: [
         'Farines ecològiques',
@@ -867,7 +879,7 @@ export const ui = {
         'Fins a 35 h de fermentació',
         'Baix Llobregat',
       ],
-      terms: `Enviament gratis a ${deliveryArea.ca}, o el reculls ${brand.pickupPlace.ca} · Pagues en rebre’l`,
+      terms: `A domicili a ${deliveryArea.ca} i Barcelona (dissabtes), ${shippingShort('ca')}; o el reculls gratis ${brand.pickupPlace.ca} · Pagues en rebre’l`,
       proof: ['Fet a mà a Sant Boi'],
       trust: (score: string, count: number) =>
         `${score} a Google (${count} ressenyes) · El faig jo, el Víctor, a Sant Boi`,
@@ -1156,7 +1168,7 @@ export const ui = {
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.ca}, a Sant Boi${window ? ` (${window})` : ''}`,
         lede: (day: string, wed: boolean) =>
-          `Aquesta comanda és per al ${day}. Te’l porto a casa ${wed ? `${hours.ca} o ${evening}` : hours.ca}, o el reculls ${brand.pickupPlace.ca}. Enviament gratis i pagues en rebre’l. Fornejo cada dimecres i dissabte, i cada fornada es reserva per separat.`,
+          `Aquesta comanda és per al ${day}. Te’l porto a casa ${wed ? `${hours.ca} o ${evening}` : hours.ca}, o el reculls ${brand.pickupPlace.ca}. ${capital(shippingShort('ca'))}, i pagues en rebre’l. Fornejo cada dimecres i dissabte, i cada fornada es reserva per separat.`,
       },
       hint: 'Toca la massa',
       ferment: {
@@ -1224,7 +1236,7 @@ export const ui = {
       cta: 'Apunta’t al Pa fix',
       facts: (price: string) => [
         `Dimecres o dissabte ${hours.ca}`,
-        `${price} el pa · sense enviament`,
+        `${price} el pa · enviament gratis`,
         'Saltes o cancel·les amb un clic',
       ],
     },
@@ -1315,6 +1327,16 @@ export const ui = {
         'Fora de la zona de repartiment. Davant del Mercat de la Muntanyeta.',
       town: 'Municipi',
       townPick: 'Tria el teu municipi',
+      barcelonaSaturdays: 'Barcelona (només dissabtes)',
+      shipping: {
+        pending: (fee: string, free: string) =>
+          `Enviament a domicili des de ${fee}, gratis des de ${free}.`,
+        fee: 'Enviament a {town}: {fee}. Gratis des de {free}.',
+        free: 'Enviament a {town}: gratis.',
+        pickup: 'Recollida a Sant Boi: sense cost d’enviament.',
+        minimum: (min: string) =>
+          `A Barcelona reparteixo des de ${min} de comanda: te’n falten {left}.`,
+      },
       address: 'Adreça d’entrega',
       notes: 'Si no hi ets (opcional)',
       notesPlaceholder: 'Deixa’l a consergeria, a recepció, a la veïna del 2n…',
@@ -1382,7 +1404,7 @@ export const ui = {
         ],
         [
           'Feu entrega a domicili?',
-          `Sí, els dimecres ${hours.ca} o ${evening} i els dissabtes ${hours.ca} a ${deliveryArea.ca}, sense cost d’enviament. En reservar tries «A domicili», la franja si és dimecres, i escrius la teva adreça. Pagues en rebre’l.`,
+          `Sí, els dimecres ${hours.ca} o ${evening} i els dissabtes ${hours.ca} a ${deliveryArea.ca}, i els dissabtes també a Barcelona. ${shippingSummary('ca')} En reservar tries «A domicili», la franja si és dimecres, i escrius la teva adreça. Pagues en rebre’l.`,
         ],
         [
           'Porteu pa a Sant Just Desvern?',
@@ -1490,7 +1512,7 @@ export const ui = {
       h1a: 'Artisan bread, freshly baked,',
       h1b: 'at your door',
       sub: `Every Wednesday and Saturday ${hours.en}, and on Wednesdays also ${eveningEn}, delivered to ${deliveryArea.en}.`,
-      short: `I bake it that same morning and bring it to your home or office, every Wednesday and Saturday ${hours.en} (on Wednesdays, also ${eveningEn}). Bread from ${loafPrice}, free delivery and you pay when it arrives.`,
+      short: `I bake it that same morning and bring it to your home or office, every Wednesday and Saturday ${hours.en} (on Wednesdays, also ${eveningEn}). Bread from ${loafPrice}, ${shippingShort('en')}, and you pay when it arrives.`,
       kicker: 'Neighbourhood bakery · Baix Llobregat',
       keywords: [
         'Organic flour',
@@ -1523,7 +1545,7 @@ export const ui = {
         'Fins a 35 h de fermentació',
         'Baix Llobregat',
       ],
-      terms: `Free delivery to ${deliveryArea.en}, or pick it up ${brand.pickupPlace.en} · Pay on delivery`,
+      terms: `Delivered in ${deliveryArea.en} and Barcelona (Saturdays), ${shippingShort('en')}; or pick it up free ${brand.pickupPlace.en} · Pay on delivery`,
       proof: ['Handmade in Sant Boi'],
       trust: (score: string, count: number) =>
         `${score} on Google (${count} reviews) · Made by me, Víctor, in Sant Boi`,
@@ -1810,7 +1832,7 @@ export const ui = {
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.en}, in Sant Boi${window ? ` (${window})` : ''}`,
         lede: (day: string, wed: boolean) =>
-          `This order is for ${day}. I’ll bring it to your home ${wed ? `${hours.en} or ${eveningEn}` : hours.en}, or you pick it up ${brand.pickupPlace.en}. Free delivery and you pay when it arrives. I bake every Wednesday and Saturday, and each bake is ordered separately.`,
+          `This order is for ${day}. I’ll bring it to your home ${wed ? `${hours.en} or ${eveningEn}` : hours.en}, or you pick it up ${brand.pickupPlace.en}. ${capital(shippingShort('en'))}, and you pay when it arrives. I bake every Wednesday and Saturday, and each bake is ordered separately.`,
       },
       hint: 'Touch the dough',
       ferment: {
@@ -1970,6 +1992,16 @@ export const ui = {
         'Outside the delivery area. In front of the Mercat de la Muntanyeta.',
       town: 'Town',
       townPick: 'Choose your town',
+      barcelonaSaturdays: 'Barcelona (Saturdays only)',
+      shipping: {
+        pending: (fee: string, free: string) =>
+          `Home delivery from ${fee}, free from ${free}.`,
+        fee: 'Delivery to {town}: {fee}. Free from {free}.',
+        free: 'Delivery to {town}: free.',
+        pickup: 'Pickup in Sant Boi: no delivery fee.',
+        minimum: (min: string) =>
+          `Barcelona deliveries start at a ${min} order: {left} to go.`,
+      },
       address: 'Delivery address',
       notes: 'If you’re out (optional)',
       notesPlaceholder:
@@ -2038,7 +2070,7 @@ export const ui = {
         ],
         [
           'Do you deliver to homes?',
-          `Yes, on Wednesdays ${hours.en} or ${eveningEn} and on Saturdays ${hours.en} in ${deliveryArea.en}, free of charge. When ordering, choose «Home delivery», the slot if it’s a Wednesday, and write your address. You pay when you get it.`,
+          `Yes, on Wednesdays ${hours.en} or ${eveningEn} and on Saturdays ${hours.en} in ${deliveryArea.en}, and on Saturdays in Barcelona too. ${shippingSummary('en')} When ordering, choose «Home delivery», the slot if it’s a Wednesday, and write your address. You pay when you get it.`,
         ],
         [
           'Do you bring bread to Sant Just Desvern?',

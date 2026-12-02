@@ -110,7 +110,7 @@ const evening =
       {
         deliveryTowns.map((t) => (
           <option value={t.id} selected={t.id === town}>
-            {t.name}
+            {t.name} · zona {t.zone === 4 ? 'BCN, solo sábados' : t.zone}
           </option>
         ))
       }

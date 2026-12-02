@@ -3,8 +3,17 @@ import Article from '../layouts/Article.astro';
 import Photo from './Photo.astro';
 import { brand, isDemo, launchReady, money, productById } from '../lib/config';
 import {
+  BARCELONA_MINIMUM,
+  FREE_SHIPPING_BAIX,
+  FREE_SHIPPING_BARCELONA,
+  baixTowns,
   deliveryArea,
   deliveryTowns,
+  euros,
+  shippingRates,
+  shippingShort,
+  shippingSummary,
+  type DeliveryZone,
   deliveryWindow,
   deliveryZones,
   eveningWindow,
@@ -40,7 +49,7 @@ const text = {
   es: {
     crumb: 'Pan a domicilio',
     title: `Pan a domicilio en Sant Boi y el Baix Llobregat · ${brand.name}`,
-    description: `Pan de masa madre y poolish a domicilio en ${deliveryArea.es}: Santa Coloma de Cervelló, Sant Boi, Molins de Rei, Gavà, Cornellà, El Prat y más. Miércoles y sábado, envío gratis.`,
+    description: `Pan de masa madre y poolish a domicilio en ${deliveryArea.es} y Barcelona. Miércoles y sábado, ${shippingShort('es')}.`,
     kicker: `A domicilio · miércoles y sábados de ${hours} · miércoles también ${evening}`,
     h1: 'Pan artesano a domicilio, miércoles y sábado.',
     lede: `Reservas durante la semana y el miércoles o el sábado, entre las ${from} y las ${to}, te llevo a casa el pan horneado esa misma mañana. Si a mediodía trabajas, el miércoles también reparto por la tarde, entre las ${eveFrom} y las ${eveTo}. En ${deliveryArea.es}, de Santa Coloma de Cervelló a El Prat.`,
@@ -52,7 +61,7 @@ const text = {
     whenFallback: `Los miércoles y los sábados, de ${hours}; los miércoles, también ${evening}. Los pedidos se cierran a las 20:00 del lunes (para el miércoles) o del jueves (para el sábado), o cuando se completa la hornada.`,
     whereKicker: 'Zona de reparto',
     whereH: 'Dónde reparto',
-    whereIntro: `Molla es un obrador de proximidad: el pan viaja poco. Lo horneo por la mañana y lo llevo a casa por el Baix Llobregat. Hago entregas a domicilio en estas ${deliveryTowns.length} poblaciones, todas con las mismas condiciones y sin coste de envío.`,
+    whereIntro: `Molla es un obrador de proximidad: el pan viaja poco. Lo horneo por la mañana y lo llevo a casa por el Baix Llobregat. Hago entregas a domicilio en estas ${baixTowns.length} poblaciones y, los sábados, también en Barcelona. El envío depende de la zona y es gratis desde ${euros(FREE_SHIPPING_BAIX, 'es')} de pedido.`,
     zone: 'Zona',
     zones: {
       1: [
@@ -67,14 +76,20 @@ const text = {
         'Zona de reparto ampliada',
         'Hasta el final de la ruta, de El Papiol a El Prat.',
       ],
+      4: [
+        'Barcelona',
+        `Solo los sábados, de ${hours}. Envío ${euros(shippingRates[4], 'es')}, gratis desde ${euros(FREE_SHIPPING_BARCELONA, 'es')}, con un pedido mínimo de ${euros(BARCELONA_MINIMUM, 'es')}.`,
+      ],
     },
     findLabel: '¿Llego a tu casa? Busca tu población',
     findPlaceholder: 'Por ejemplo, Gavà',
-    found: (town: string, zone: number | string) =>
-      `Sí, llego a ${town} (zona ${zone}). Te lo llevo el miércoles o el sábado, sin coste de envío.`,
+    found: (town: string, zone: DeliveryZone) =>
+      zone === 4
+        ? `Sí, llego a ${town} los sábados. Envío ${euros(shippingRates[4], 'es')}, gratis desde ${euros(FREE_SHIPPING_BARCELONA, 'es')}; pedido mínimo ${euros(BARCELONA_MINIMUM, 'es')}.`
+        : `Sí, llego a ${town} (zona ${zone}). Te lo llevo el miércoles o el sábado; envío ${euros(shippingRates[zone], 'es')}, gratis desde ${euros(FREE_SHIPPING_BAIX, 'es')}.`,
     notFound: (q: string) =>
       `Todavía no reparto en «${q}». Puedes recogerlo en Sant Boi de Llobregat.`,
-    same: 'Mismas condiciones en todas las poblaciones: miércoles y sábado, las mismas franjas y sin coste de envío.',
+    same: shippingSummary('es'),
     otherH: '¿No ves tu población?',
     other:
       'Si vives fuera de la zona de reparto, lo recoges en Sant Boi de Llobregat.',
@@ -87,7 +102,7 @@ const text = {
       'Pagas al recibirlo. Sin tarjeta ni cuenta. Reservar una vez no te obliga a nada. El Pan fijo es opcional.',
     ],
     priceH: 'Qué cuesta',
-    price: `La hogaza de poolish (750–850 g) cuesta ${loaf}; el banana bread, ${bananaWhole} entero o ${bananaHalf} la mitad. En cada hornada también hay croissants (${croissant}) y pains au chocolat (${pain}). El reparto no tiene coste de envío.`,
+    price: `La hogaza de poolish (750–850 g) cuesta ${loaf}; el banana bread, ${bananaWhole} entero o ${bananaHalf} la mitad. En cada hornada también hay croissants (${croissant}) y pains au chocolat (${pain}). ${shippingSummary('es')}`,
     absentH: '¿Y si no voy a estar?',
     absent:
       'Responde al email de confirmación cuanto antes con tu código. Si aún estamos a tiempo, libero el pan para otra persona; si no, buscamos juntos otra forma de dártelo.',
@@ -97,7 +112,7 @@ const text = {
   ca: {
     crumb: 'Pa a domicili',
     title: `Pa a domicili a Sant Boi i el Baix Llobregat · ${brand.name}`,
-    description: `Pa de massa mare i poolish a domicili a ${deliveryArea.ca}: Santa Coloma de Cervelló, Sant Boi, Molins de Rei, Gavà, Cornellà, el Prat i més. Dimecres i dissabte, enviament gratis.`,
+    description: `Pa de massa mare i poolish a domicili a ${deliveryArea.ca} i Barcelona. Dimecres i dissabte, ${shippingShort('ca')}.`,
     kicker: `A domicili · dimecres i dissabtes de ${hours} · dimecres també ${evening}`,
     h1: 'Pa artesà a domicili, dimecres i dissabte.',
     lede: `Reserves durant la setmana i dimecres o dissabte, entre les ${from} i les ${to}, et porto a casa el pa cuit aquell mateix matí. Si al migdia treballes, el dimecres també reparteixo a la tarda, entre les ${eveFrom} i les ${eveTo}. A ${deliveryArea.ca}, de Santa Coloma de Cervelló al Prat.`,
@@ -109,7 +124,7 @@ const text = {
     whenFallback: `Els dimecres i els dissabtes, de ${hours}; els dimecres, també ${evening}. Les comandes es tanquen a les 20:00 de dilluns (per a dimecres) o de dijous (per a dissabte), o quan s’acaba la fornada.`,
     whereKicker: 'Zona de repartiment',
     whereH: 'On reparteixo',
-    whereIntro: `Molla és un obrador de proximitat: el pa viatja poc. El faig al matí i el porto a casa pel Baix Llobregat. Faig entregues a domicili en aquestes ${deliveryTowns.length} poblacions, totes amb les mateixes condicions i sense cost d’enviament.`,
+    whereIntro: `Molla és un obrador de proximitat: el pa viatja poc. El faig al matí i el porto a casa pel Baix Llobregat. Faig entregues a domicili en aquestes ${baixTowns.length} poblacions i, els dissabtes, també a Barcelona. L’enviament depèn de la zona i és gratis des de ${euros(FREE_SHIPPING_BAIX, 'ca')} de comanda.`,
     zone: 'Zona',
     zones: {
       1: [
@@ -124,14 +139,20 @@ const text = {
         'Zona de repartiment ampliada',
         'Fins al final de la ruta, del Papiol al Prat.',
       ],
+      4: [
+        'Barcelona',
+        `Només els dissabtes, de ${hours}. Enviament ${euros(shippingRates[4], 'ca')}, gratis des de ${euros(FREE_SHIPPING_BARCELONA, 'ca')}, amb una comanda mínima de ${euros(BARCELONA_MINIMUM, 'ca')}.`,
+      ],
     },
     findLabel: 'Arribo a casa teva? Busca la teva població',
     findPlaceholder: 'Per exemple, Gavà',
-    found: (town: string, zone: number | string) =>
-      `Sí, arribo a ${town} (zona ${zone}). Te’l porto dimecres o dissabte, sense cost d’enviament.`,
+    found: (town: string, zone: DeliveryZone) =>
+      zone === 4
+        ? `Sí, arribo a ${town} els dissabtes. Enviament ${euros(shippingRates[4], 'ca')}, gratis des de ${euros(FREE_SHIPPING_BARCELONA, 'ca')}; comanda mínima ${euros(BARCELONA_MINIMUM, 'ca')}.`
+        : `Sí, arribo a ${town} (zona ${zone}). Te’l porto dimecres o dissabte; enviament ${euros(shippingRates[zone], 'ca')}, gratis des de ${euros(FREE_SHIPPING_BAIX, 'ca')}.`,
     notFound: (q: string) =>
       `Encara no reparteixo a «${q}». El pots recollir a Sant Boi de Llobregat.`,
-    same: 'Mateixes condicions a totes les poblacions: dimecres i dissabte, les mateixes franges i sense cost d’enviament.',
+    same: shippingSummary('ca'),
     otherH: 'No hi veus la teva població?',
     other:
       'Si vius fora de la zona de repartiment, el reculls a Sant Boi de Llobregat.',
@@ -144,7 +165,7 @@ const text = {
       'Pagues en rebre’l. Sense targeta ni compte. Reservar una vegada no t’obliga a res. El Pa fix és opcional.',
     ],
     priceH: 'Què costa',
-    price: `El pa de poolish (750–850 g) costa ${loaf}; el banana bread, ${bananaWhole} sencer o ${bananaHalf} la meitat. A cada fornada també hi ha croissants (${croissant}) i pains au chocolat (${pain}). El repartiment no té cost d’enviament.`,
+    price: `El pa de poolish (750–850 g) costa ${loaf}; el banana bread, ${bananaWhole} sencer o ${bananaHalf} la meitat. A cada fornada també hi ha croissants (${croissant}) i pains au chocolat (${pain}). ${shippingSummary('ca')}`,
     absentH: 'I si no hi seré?',
     absent:
       'Respon el correu de confirmació com més aviat millor amb el teu codi. Si encara som a temps, allibero el pa per a una altra persona; si no, busquem junts una altra manera de fer-te’l arribar.',
@@ -154,7 +175,7 @@ const text = {
   en: {
     crumb: 'Bread delivery',
     title: `Bread delivery in Sant Boi and the Baix Llobregat · ${brand.name}`,
-    description: `Sourdough and poolish bread delivered in ${deliveryArea.en}: Santa Coloma de Cervelló, Sant Boi, Molins de Rei, Gavà, Cornellà, El Prat and more. Wednesday and Saturday, free delivery.`,
+    description: `Sourdough and poolish bread delivered in ${deliveryArea.en} and Barcelona. Wednesday and Saturday, ${shippingShort('en')}.`,
     kicker: `Home delivery · Wednesdays and Saturdays ${from}–${to} · Wednesdays also ${eveFrom}–${eveTo}`,
     h1: 'Artisan bread delivered, Wednesday and Saturday.',
     lede: `You order during the week and on Wednesday or Saturday, between ${from} and ${to}, I bring you bread baked that same morning. If you work at midday, on Wednesdays I also deliver in the evening, between ${eveFrom} and ${eveTo}. In ${deliveryArea.en}, from Santa Coloma de Cervelló to El Prat.`,
@@ -166,7 +187,7 @@ const text = {
     whenFallback: `Wednesdays and Saturdays, ${from}–${to}; Wednesdays also ${eveFrom}–${eveTo}. Orders close at 20:00 on Monday (for Wednesday) or Thursday (for Saturday), or when the bake is full.`,
     whereKicker: 'Delivery area',
     whereH: 'Where I deliver',
-    whereIntro: `Molla is a neighbourhood bakery: the bread doesn’t travel far. I bake it in the morning and bring it to your door across the Baix Llobregat. I deliver to these ${deliveryTowns.length} towns, all on the same terms and free of charge.`,
+    whereIntro: `Molla is a neighbourhood bakery: the bread doesn’t travel far. I bake it in the morning and bring it to your door across the Baix Llobregat. I deliver to these ${baixTowns.length} towns and, on Saturdays, to Barcelona too. The fee depends on the zone and delivery is free from a ${euros(FREE_SHIPPING_BAIX, 'en')} order.`,
     zone: 'Zone',
     zones: {
       1: [
@@ -181,14 +202,20 @@ const text = {
         'Wider delivery area',
         'To the far end of the route, from El Papiol to El Prat.',
       ],
+      4: [
+        'Barcelona',
+        `Saturdays only, ${from}–${to}. Delivery ${euros(shippingRates[4], 'en')}, free from ${euros(FREE_SHIPPING_BARCELONA, 'en')}, with a ${euros(BARCELONA_MINIMUM, 'en')} minimum order.`,
+      ],
     },
     findLabel: 'Do I deliver to you? Find your town',
     findPlaceholder: 'For example, Gavà',
-    found: (town: string, zone: number | string) =>
-      `Yes, I deliver to ${town} (zone ${zone}). I’ll bring it on Wednesday or Saturday, free of charge.`,
+    found: (town: string, zone: DeliveryZone) =>
+      zone === 4
+        ? `Yes, I deliver to ${town} on Saturdays. Delivery ${euros(shippingRates[4], 'en')}, free from ${euros(FREE_SHIPPING_BARCELONA, 'en')}; minimum order ${euros(BARCELONA_MINIMUM, 'en')}.`
+        : `Yes, I deliver to ${town} (zone ${zone}). I’ll bring it on Wednesday or Saturday; delivery ${euros(shippingRates[zone], 'en')}, free from ${euros(FREE_SHIPPING_BAIX, 'en')}.`,
     notFound: (q: string) =>
       `I don’t deliver to “${q}” yet. You can pick it up in Sant Boi de Llobregat.`,
-    same: 'Same terms in every town: Wednesday and Saturday, the same slots and no delivery fee.',
+    same: shippingSummary('en'),
     otherH: 'Can’t see your town?',
     other:
       'If you live outside the delivery area, you pick it up in Sant Boi de Llobregat.',
@@ -201,7 +228,7 @@ const text = {
       'You pay when you get it. No card, no account. Ordering once doesn’t commit you to anything. Weekly bread is optional.',
     ],
     priceH: 'What it costs',
-    price: `The poolish loaf (750–850 g) costs ${loaf}; the banana bread, ${bananaWhole} whole or ${bananaHalf} for half. Every bake also has croissants (${croissant}) and pains au chocolat (${pain}). Delivery is free of charge.`,
+    price: `The poolish loaf (750–850 g) costs ${loaf}; the banana bread, ${bananaWhole} whole or ${bananaHalf} for half. Every bake also has croissants (${croissant}) and pains au chocolat (${pain}). ${shippingSummary('en')}`,
     absentH: 'What if I won’t be home?',
     absent:
       'Reply to the confirmation email as soon as possible with your code. If there’s still time, I release the bread for someone else; if not, we’ll find another way to get it to you.',
@@ -271,14 +298,17 @@ const service = {
           id="zones-answer"
           class="zones-answer"
           aria-live="polite"
-          data-found={text.found('{town}', '{zone}')}
           data-not-found={text.notFound('{q}')}
         ></p>
       </div>
     </div>
     <ol class="zones-grid">
       {deliveryZones.map((zone) => (
-        <li class={`zone zone-${zone}`} data-zone={zone}>
+        <li
+          class={`zone zone-${zone}`}
+          data-zone={zone}
+          data-found={text.found('{town}', zone)}
+        >
           <p class="zone-num">
             <span>
               {text.zone} {zone}
@@ -383,10 +413,11 @@ const service = {
       answer.classList.toggle('is-yes', !!first);
       answer.classList.toggle('is-no', none);
       if (first) {
-        const zone = first.closest<HTMLElement>('[data-zone]')!.dataset.zone!;
-        answer.textContent = answer.dataset
-          .found!.replace('{town}', first.dataset.town!)
-          .replace('{zone}', zone);
+        const zone = first.closest<HTMLElement>('[data-zone]')!;
+        answer.textContent = zone.dataset.found!.replace(
+          '{town}',
+          first.dataset.town!,
+        );
       } else if (none) {
         answer.textContent = answer.dataset.notFound!.replace(
           '{q}',

@@ -29,7 +29,14 @@ import {
 import { localeOf } from '../lib/messages';
 import { currentBake, type ActiveBake } from '../lib/store';
 import { bakeState, earlyBakesOpen, publicStock } from '../lib/domain';
-import { deliveryTowns, isWednesday } from '../lib/delivery';
+import {
+  BARCELONA_MINIMUM,
+  FREE_SHIPPING_BAIX,
+  deliveryTowns,
+  isSaturday,
+  isWednesday,
+  shippingRates,
+} from '../lib/delivery';
 interface Props {
   lang: Lang;
   // An early bake (Christmas) shown on its own page instead of the weekly one.
@@ -187,6 +194,8 @@ const pastries = [
 // Without the database the configured bake is only a placeholder: never show its date.
 // Wednesday bakes also deliver in the evening: the form offers the choice.
 const wed = !unavailable && isWednesday(current.pickupDate);
+// Barcelona only gets the Saturday round: other days it shows, disabled.
+const barcelonaOpen = !unavailable && isSaturday(current.pickupDate);
 // The hero button puts a loaf in the order and opens the form at delivery.
 const quickLoaf = open && stock.bread.max > 0;
 const pickupDay = unavailable
@@ -1361,6 +1370,24 @@ const jsonLd = [
                     {money(0)}
                   </output>
                 </div>
+                <p
+                  class="order-shipping"
+                  data-shipping-note
+                  aria-live="polite"
+                  data-rates={JSON.stringify(shippingRates)}
+                  data-free-baix={FREE_SHIPPING_BAIX}
+                  data-text-pending={t.reserve.shipping.pending(
+                    money(shippingRates[1]),
+                    money(FREE_SHIPPING_BAIX),
+                  )}
+                  data-text-fee={t.reserve.shipping.fee}
+                  data-text-free={t.reserve.shipping.free}
+                  data-text-pickup={t.reserve.shipping.pickup}
+                  data-text-minimum={t.reserve.shipping.minimum(
+                    money(BARCELONA_MINIMUM),
+                  )}
+                  hidden
+                />
               </div>
               <div class="form-empty" data-empty>
                 <p>{t.reserve.emptyOrder}</p>
@@ -1414,9 +1441,23 @@ const jsonLd = [
                 </label>
                 <select id="town" name="town" required>
                   <option value="">{t.reserve.townPick}</option>
-                  {deliveryTowns.map((town) => (
-                    <option value={town.id}>{town.name}</option>
-                  ))}
+                  {deliveryTowns.map((town) =>
+                    town.zone === 4 ? (
+                      <option
+                        value={town.id}
+                        data-zone={town.zone}
+                        disabled={!barcelonaOpen}
+                      >
+                        {barcelonaOpen
+                          ? town.name
+                          : t.reserve.barcelonaSaturdays}
+                      </option>
+                    ) : (
+                      <option value={town.id} data-zone={town.zone}>
+                        {town.name}
+                      </option>
+                    ),
+                  )}
                 </select>
                 , {t.xp.order.street}{' '}
                 <label class="visually-hidden" for="address">

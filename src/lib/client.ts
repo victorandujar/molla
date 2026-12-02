@@ -1,5 +1,12 @@
 import { inject, track as vercelTrack } from '@vercel/analytics';
 import { sources, type Source } from './sources';
+import {
+  BARCELONA_MINIMUM,
+  freeShippingFrom,
+  isBarcelona,
+  shippingFor,
+  townById,
+} from './delivery';
 type EventName =
   | 'landing_view'
   | 'view_current_bake'
@@ -431,10 +438,62 @@ const pastryWords = {
   pains: (n: number) =>
     `${n} ${n === 1 ? 'pain au chocolat' : 'pains au chocolat'}`,
 };
+// The delivery the form asks for now: pickup, or home to a town (if chosen).
+function deliveryNow() {
+  const home =
+    form?.querySelector<HTMLInputElement>('input[name=delivery]:checked')
+      ?.value === 'home';
+  const town = home
+    ? form?.querySelector<HTMLSelectElement>('select[name=town]')?.value || ''
+    : '';
+  return { home, town };
+}
+// Delivery fee of the order as it stands (the server charges the same).
+const shippingNow = (subtotal: number) => {
+  const { town } = deliveryNow();
+  return town ? shippingFor(town, subtotal) : 0;
+};
+// Barcelona below its minimum: what is missing, in cents (0 when fine).
+const barcelonaShort = (subtotal: number) => {
+  const { town } = deliveryNow();
+  return town && isBarcelona(town)
+    ? Math.max(0, BARCELONA_MINIMUM - subtotal)
+    : 0;
+};
+// The line under the total: what delivery costs and, in Barcelona, how far
+// the order is from the minimum.
+function renderShipping(subtotal: number, count: number) {
+  const note = form?.querySelector<HTMLElement>('[data-shipping-note]');
+  if (!note) return;
+  const { home, town } = deliveryNow();
+  const place = townById(town);
+  const fill = (text = '', values: Record<string, string>) =>
+    text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? '');
+  const short = barcelonaShort(subtotal);
+  note.hidden = count === 0;
+  note.classList.toggle('is-warning', short > 0);
+  if (!home) note.textContent = note.dataset.textPickup || '';
+  else if (!place) note.textContent = note.dataset.textPending || '';
+  else if (short > 0)
+    note.textContent = fill(note.dataset.textMinimum, { left: money(short) });
+  else {
+    const fee = shippingFor(place.id, subtotal);
+    note.textContent = fill(
+      fee ? note.dataset.textFee : note.dataset.textFree,
+      {
+        town: place.name,
+        fee: money(fee),
+        free: money(freeShippingFrom(place.zone)),
+      },
+    );
+  }
+}
 function render(origin?: Element | null) {
   if (!form) return;
   const c = cart();
-  if (total) total.value = money(c.total);
+  // What the customer pays: products plus the delivery fee.
+  const pay = c.total + shippingNow(c.total);
+  if (total) total.value = money(pay);
   const view = document.querySelector('#banana-view');
   if (view) view.textContent = c.halves ? halvesLabel(c.halves) : '0';
   for (const [id, n] of [
@@ -518,7 +577,7 @@ function render(origin?: Element | null) {
     const sum = pill.querySelector<HTMLElement>('[data-pill-total]');
     if (sum) {
       sum.hidden = count === 0;
-      sum.textContent = money(c.total);
+      sum.textContent = money(pay);
     }
   }
   const empty = form.querySelector<HTMLElement>('[data-empty]');
@@ -546,6 +605,7 @@ function render(origin?: Element | null) {
   if (more) more.hidden = hiddenLines === 0;
   const totalRow = form.querySelector<HTMLElement>('.order-total');
   if (totalRow) totalRow.hidden = count === 0;
+  renderShipping(c.total, count);
   // The button carries the total, so the price is never a surprise.
   const submitButton = form.querySelector<HTMLButtonElement>(
     'button[type=submit][data-label]',
@@ -553,7 +613,7 @@ function render(origin?: Element | null) {
   if (submitButton && !submitButton.disabled)
     submitButton.textContent =
       count > 0
-        ? `${submitButton.dataset.label} · ${money(c.total)}`
+        ? `${submitButton.dataset.label} · ${money(pay)}`
         : submitButton.dataset.label!;
   window.dispatchEvent(
     new CustomEvent('molla:cart', { detail: { ...c, origin } }),
@@ -923,6 +983,10 @@ for (const target of [form, subscriptionForm]) {
     .forEach((el) => el.addEventListener('change', () => syncDelivery(target)));
   syncDelivery(target);
 }
+// The fee follows the delivery choice and the town.
+form
+  ?.querySelectorAll('input[name=delivery], select[name=town]')
+  .forEach((el) => el.addEventListener('change', () => render()));
 // Counted on the click, before the browser's own required-field check, so
 // /gestio shows who tried to send the form and not only who got through.
 form
@@ -946,6 +1010,20 @@ form?.addEventListener('submit', async (event) => {
   ) {
     track('reservation_error');
     showError(form, new Error(words.empty));
+    return;
+  }
+  if (barcelonaShort(c.total) > 0) {
+    track('reservation_error');
+    showError(
+      form,
+      new Error(
+        isCa
+          ? `A Barcelona reparteixo a partir de ${money(BARCELONA_MINIMUM)} de comanda. Afegeix-hi alguna cosa més o tria la recollida a Sant Boi.`
+          : isEn
+            ? `Barcelona deliveries start at a ${money(BARCELONA_MINIMUM)} order. Add something else or choose pickup in Sant Boi.`
+            : `A Barcelona reparto a partir de ${money(BARCELONA_MINIMUM)} de pedido. Añade algo más o elige la recogida en Sant Boi.`,
+      ),
+    );
     return;
   }
   button.disabled = true;
@@ -997,14 +1075,19 @@ form?.addEventListener('submit', async (event) => {
       (i) => `${i.quantity} × ${i.name}`,
     );
     const home = order.delivery as { address: string } | undefined;
+    // «(envío 1,50 €)»: the fee inside the total, when there is one.
+    const fee = Number(order.shipping || 0);
+    const feeNote = fee
+      ? ` (${isCa ? 'enviament' : isEn ? 'delivery' : 'envío'} ${money(fee)})`
+      : '';
     for (const line of [
       lines.join(' · '),
       home
         ? isCa
-          ? `Total: ${money(order.total)} · Pagament en rebre-la`
+          ? `Total: ${money(order.total)}${feeNote} · Pagament en rebre-la`
           : isEn
-            ? `Total: ${money(order.total)} · Pay on delivery`
-            : `Total: ${money(order.total)} · Pago al recibirlo`
+            ? `Total: ${money(order.total)}${feeNote} · Pay on delivery`
+            : `Total: ${money(order.total)}${feeNote} · Pago al recibirlo`
         : isCa
           ? `Total: ${money(order.total)} · Pagament en recollir`
           : isEn
@@ -1272,7 +1355,9 @@ form?.addEventListener('submit', async (event) => {
         ecommerce: {
           transaction_id: order.code,
           currency: 'EUR',
-          value: order.total / 100,
+          // GA4 keeps the delivery fee out of the value.
+          value: (order.total - Number(order.shipping || 0)) / 100,
+          shipping: Number(order.shipping || 0) / 100,
           items: cartItems(),
         },
       });
@@ -1436,6 +1521,27 @@ if (subscriptionForm) {
     .querySelectorAll('select[name=quantity], select[name=banana]')
     .forEach((el) => el.addEventListener('change', perDelivery));
   perDelivery();
+  // Barcelona only gets the Saturday round: choosing it picks Saturday.
+  const syncBarcelona = () => {
+    const home =
+      sub.querySelector<HTMLInputElement>('input[name=delivery]:checked')
+        ?.value === 'home';
+    const town =
+      sub.querySelector<HTMLSelectElement>('select[name=town]')?.value || '';
+    const bcn = home && isBarcelona(town);
+    const wed = sub.querySelector<HTMLInputElement>(
+      'input[name=day][value=wed]',
+    );
+    const sat = sub.querySelector<HTMLInputElement>(
+      'input[name=day][value=sat]',
+    );
+    if (wed) wed.disabled = bcn;
+    if (bcn && sat) sat.checked = true;
+  };
+  sub
+    .querySelectorAll('select[name=town], input[name=delivery]')
+    .forEach((el) => el.addEventListener('change', syncBarcelona));
+  syncBarcelona();
   sub.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = sub.querySelector<HTMLButtonElement>('button[type=submit]')!;
