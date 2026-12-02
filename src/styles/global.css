@@ -4699,6 +4699,18 @@ details[open] p {
   letter-spacing: 0;
   text-transform: none;
 }
+.order-shipping {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: right;
+}
+.order-shipping.is-warning {
+  color: var(--ink, inherit);
+  font-weight: 600;
+}
+.order-shipping[hidden],
 .order-line[hidden],
 .order-total[hidden],
 .more-products[hidden] {

@@ -32,6 +32,10 @@ export const messages = {
     town: 'Elige tu municipio para la entrega a domicilio.',
     address: 'Escribe la dirección de entrega: calle, número y piso.',
     slot: 'La franja de tarde solo existe los miércoles. Elige mediodía.',
+    barcelonaDay:
+      'A Barcelona solo reparto los sábados. Elige el sábado o la recogida en Sant Boi.',
+    barcelonaMinimum:
+      'A Barcelona reparto a partir de 15 € de pedido. Añade algo más o elige la recogida en Sant Boi.',
     notes: 'Las instrucciones de entrega no pueden pasar de 200 caracteres.',
     privacy: 'Necesitamos tu aceptación para gestionar el pedido.',
     capacity:
@@ -66,6 +70,10 @@ export const messages = {
     town: 'Tria el teu municipi per a l’entrega a domicili.',
     address: 'Escriu l’adreça d’entrega: carrer, número i pis.',
     slot: 'La franja de tarda només existeix els dimecres. Tria migdia.',
+    barcelonaDay:
+      'A Barcelona només reparteixo els dissabtes. Tria el dissabte o la recollida a Sant Boi.',
+    barcelonaMinimum:
+      'A Barcelona reparteixo a partir de 15 € de comanda. Afegeix-hi alguna cosa més o tria la recollida a Sant Boi.',
     notes: 'Les instruccions d’entrega no poden passar de 200 caràcters.',
     privacy: 'Necessitem la teva acceptació per gestionar la comanda.',
     capacity:
@@ -100,6 +108,10 @@ export const messages = {
     town: 'Choose your town for home delivery.',
     address: 'Write the delivery address: street, number and flat.',
     slot: 'The evening slot is only on Wednesdays. Choose midday.',
+    barcelonaDay:
+      'I only deliver to Barcelona on Saturdays. Choose Saturday or pickup in Sant Boi.',
+    barcelonaMinimum:
+      'Barcelona deliveries start at a €15 order. Add something else or choose pickup in Sant Boi.',
     notes: 'Delivery instructions cannot be longer than 200 characters.',
     privacy: 'We need your consent to handle the order.',
     capacity:

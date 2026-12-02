@@ -89,6 +89,8 @@ const copy = {
     total: 'Total',
     payLater: 'pago al recoger',
     payOnDelivery: 'pago al recibirlo',
+    shipping: 'envío',
+    freeShipping: 'envío gratis',
     when: 'Cuándo',
     where: 'Dónde',
     pickupNote:
@@ -190,6 +192,8 @@ const copy = {
     total: 'Total',
     payLater: 'pagament en recollir',
     payOnDelivery: 'pagament en rebre-la',
+    shipping: 'enviament',
+    freeShipping: 'enviament gratis',
     when: 'Quan',
     where: 'On',
     pickupNote:
@@ -293,6 +297,8 @@ const copy = {
     total: 'Total',
     payLater: 'pay on pickup',
     payOnDelivery: 'pay on delivery',
+    shipping: 'delivery',
+    freeShipping: 'free delivery',
     when: 'When',
     where: 'Where',
     pickupNote:
@@ -495,6 +501,16 @@ const inviteText = (o: Order) => {
   return lines.length ? `\n${lines.join('\n')}\n` : '';
 };
 
+// « (envío 1,50 €)» or « (envío gratis)» after a home delivery's total.
+// Orders made before the fee existed say nothing.
+export function shippingNote(o: Order) {
+  if (!o.delivery || o.shipping === undefined) return '';
+  const t = copy[langOf(o)];
+  return o.shipping
+    ? ` (${t.shipping} ${money(o.shipping)})`
+    : ` (${t.freeShipping})`;
+}
+
 export function confirmationSubject(o: Order) {
   const t = copy[langOf(o)];
   return o.subscription ? t.standingSubject(o) : t.subject(o);
@@ -507,7 +523,7 @@ export function confirmationText(o: Order) {
 ${o.subscription ? t.standingHeading(firstName(o.name)) : `${t.heading}. ${t.confirmed}.`}
 
 ${t.code}: ${o.code}
-${orderSummary(o)} — ${money(o.total)} (${o.delivery ? t.payOnDelivery : t.payLater})
+${orderSummary(o)} — ${money(o.total)}${shippingNote(o)} (${o.delivery ? t.payOnDelivery : t.payLater})
 
 ${t.when}: ${pickupDay(o.pickupDate, langOf(o))}, ${o.pickupWindow}
 ${t.where}: ${where(o)}
@@ -544,7 +560,10 @@ function pickupBlock(o: Order, totalLabel: string) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
     ${details([
       [t.order, esc(orderSummary(o, '\n')).replaceAll('\n', '<br>')],
-      [t.total, `<strong>${money(o.total)}</strong> · ${totalLabel}`],
+      [
+        t.total,
+        `<strong>${money(o.total)}</strong>${esc(shippingNote(o))} · ${totalLabel}`,
+      ],
       [
         t.when,
         `${esc(pickupDay(o.pickupDate, lang))}<br>${esc(o.pickupWindow)}`,
@@ -631,7 +650,7 @@ export function reminderText(o: Order) {
 ${o.delivery ? t.reminderDelivery : t.reminderIntro}
 
 ${t.code}: ${o.code}
-${orderSummary(o)} — ${money(o.total)} (${o.delivery ? t.payOnDelivery : t.payLater})
+${orderSummary(o)} — ${money(o.total)}${shippingNote(o)} (${o.delivery ? t.payOnDelivery : t.payLater})
 ${t.when}: ${pickupDay(o.pickupDate, lang)}, ${o.pickupWindow}
 ${t.where}: ${where(o)}
 ${o.delivery ? t.deliveryNote : t.pickupNote}
@@ -724,6 +743,14 @@ export function waitlistConfirmation(
   };
 }
 
+// The owner always reads Spanish: « (envío 1,50 € incluido)».
+const ownerShipping = (o: Order) =>
+  o.delivery && o.shipping !== undefined
+    ? o.shipping
+      ? ` (envío ${money(o.shipping)} incluido)`
+      : ' (envío gratis)'
+    : '';
+
 export function ownerSubject(o: Order) {
   return `Nueva reserva ${o.code}: ${orderSummary(o)} · ${o.name}`;
 }
@@ -731,7 +758,7 @@ export function ownerSubject(o: Order) {
 export function ownerText(o: Order) {
   return `Nueva reserva ${o.code}
 
-${orderSummary(o)} — ${money(o.total)}
+${orderSummary(o)} — ${money(o.total)}${ownerShipping(o)}
 Nombre: ${o.name}
 Email: ${hasMailbox(o.email) ? o.email : 'sin email (avísale por WhatsApp)'}
 Teléfono: ${o.phone}
@@ -773,7 +800,7 @@ export function ownerHtml(o: Order) {
 <tr><td class="pad" style="padding:40px 40px 8px;">
   <p style="margin:0 0 10px;font-family:${body};font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:${c.tile};">Nueva reserva · ${esc(o.code)}</p>
   <h1 class="h1" style="margin:0;font-family:${display};font-size:38px;line-height:1.05;font-weight:800;color:${c.ink};">${esc(orderSummary(o, '\n')).replaceAll('\n', '<br>')}</h1>
-  <p style="margin:12px 0 0;font-family:${body};font-size:16px;color:${c.muted};">${money(o.total)} a cobrar ${o.delivery ? 'en la entrega' : 'al recoger'} · ${esc(pickupDay(o.pickupDate))}</p>
+  <p style="margin:12px 0 0;font-family:${body};font-size:16px;color:${c.muted};">${money(o.total)}${esc(ownerShipping(o))} a cobrar ${o.delivery ? 'en la entrega' : 'al recoger'} · ${esc(pickupDay(o.pickupDate))}</p>
 </td></tr>
 <tr><td class="pad" style="padding:20px 40px 40px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">

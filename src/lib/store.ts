@@ -13,7 +13,15 @@ import {
   extraBreadIds,
 } from './config';
 import { extraBreadName, ui } from './i18n';
-import { isWednesday, slotWindow, townById } from './delivery';
+import {
+  BARCELONA_MINIMUM,
+  deliversOn,
+  isBarcelona,
+  isWednesday,
+  shippingFor,
+  slotWindow,
+  townById,
+} from './delivery';
 import { AppError } from './messages';
 import {
   assertCapacity,
@@ -290,6 +298,22 @@ const assertSlot = (
   if (town && input.slot === 'evening' && !isWednesday(pickupDate))
     throw new AppError('slot');
 };
+// Barcelona: Saturdays only, from a minimum order. The owner's panel may
+// note any order by hand; a pa fix was checked when it was created.
+const assertBarcelona = (
+  input: { town?: string },
+  town: unknown,
+  pickupDate: string,
+  subtotal: number,
+  opts: { owner?: boolean; standing?: boolean },
+) => {
+  if (!town || !isBarcelona(input.town!) || opts.owner) return;
+  if (!deliversOn(input.town!, pickupDate)) throw new AppError('barcelonaDay');
+  if (!opts.standing && subtotal < BARCELONA_MINIMUM)
+    throw new AppError('barcelonaMinimum');
+};
+const subtotalOf = (items: OrderItem[]) =>
+  items.reduce((n, i) => n + i.unitPrice * i.quantity, 0);
 // Prices come from src/lib/config.ts (what the page shows and the order
 // charges). The products table only mirrors them for order_items' foreign
 // key, so a row that lags behind (a migration not applied yet) is brought
@@ -330,6 +354,11 @@ export async function reserve(
   )
     throw new AppError('productUnavailable');
   const town = input.delivery === 'home' ? townById(input.town) : undefined;
+  const subtotal = subtotalOf(items);
+  const shipping = town
+    ? shippingFor(town.id, subtotal, { standing: !!standing })
+    : 0;
+  const rules = { owner: opts.owner, standing: !!standing };
   const order: Order = {
     id: randomUUID(),
     code: '',
@@ -342,7 +371,8 @@ export async function reserve(
     quantity: loavesOf(input),
     product: items[0]!.product,
     productName: items[0]!.name,
-    total: items.reduce((n, i) => n + i.unitPrice * i.quantity, 0),
+    total: subtotal + shipping,
+    shipping,
     items,
     pickupDate: bake.pickupDate,
     pickupAddress: town
@@ -377,6 +407,7 @@ export async function reserve(
         throw new AppError('bakeChanged');
       order.pickupDate = demoDates(d).pickupDate;
       assertSlot(input, town, order.pickupDate);
+      assertBarcelona(input, town, order.pickupDate, subtotal, rules);
       if (town)
         order.pickupWindow = slotWindow(
           input.slot ?? 'midday',
@@ -495,6 +526,7 @@ export async function reserve(
     order.firstOrder = standingVoucher.active && !seen;
     order.pickupDate = new Date(b.pickup_date).toISOString();
     assertSlot(input, town, order.pickupDate);
+    assertBarcelona(input, town, order.pickupDate, subtotal, rules);
     order.pickupWindow = town
       ? slotWindow(input.slot ?? 'midday', order.pickupDate)
       : b.pickup_window || brand.pickupWindow;
@@ -678,6 +710,13 @@ export async function editOrder(
     if (!items.length) throw new AppError('empty');
     const town = input.delivery === 'home' ? townById(input.town) : undefined;
     assertSlot(input, town, pickupDate);
+    // The fee follows the edited order, except on orders that never paid one:
+    // a pa fix, or an order made before delivery had a fee.
+    const subtotal = subtotalOf(items);
+    const shipping =
+      town && o.shipping !== undefined
+        ? shippingFor(town.id, subtotal, { standing: !!o.subscription })
+        : 0;
     const kept: Order = { ...o };
     delete kept.delivery;
     return {
@@ -688,7 +727,8 @@ export async function editOrder(
       quantity: loavesOf(input),
       product: items[0]!.product,
       productName: items[0]!.name,
-      total: items.reduce((n, i) => n + i.unitPrice * i.quantity, 0),
+      total: subtotal + shipping,
+      ...(o.shipping !== undefined ? { shipping } : {}),
       items,
       pickupAddress: town
         ? ui[lang].reserve.deliveryLabel(town.name)

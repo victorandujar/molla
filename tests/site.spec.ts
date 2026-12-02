@@ -107,12 +107,16 @@ test('reservation, validation and waitlist journey', async ({ page }) => {
   );
   await moreLoaves.click();
   await moreLoaves.click();
-  await expect(page.locator('#total')).toContainText('10,00');
+  // Sant Just is zone 3: 10 € of bread + 1,50 € of delivery.
+  await expect(page.locator('#total')).toContainText('11,50');
+  await expect(page.locator('[data-shipping-note]')).toContainText(
+    'Envío a Sant Just Desvern: 1,50',
+  );
   await page
     .locator('#reservation-form [data-target=banana][data-step="1"]')
     .click();
   await expect(page.locator('#banana-view')).toHaveText('½');
-  await expect(page.locator('#total')).toContainText('18,00');
+  await expect(page.locator('#total')).toContainText('19,50');
   await page.locator('#reservation-form button[type=submit]').click();
   await expect(page.locator('#confirmation')).toBeVisible();
   await expect(page.locator('#confirmation')).toContainText(
@@ -120,6 +124,9 @@ test('reservation, validation and waitlist journey', async ({ page }) => {
   );
   await expect(page.locator('#confirmation')).toContainText(
     'Entrega a domicilio en Sant Just Desvern · Carrer Major 1, 2n 1a',
+  );
+  await expect(page.locator('#confirmation')).toContainText(
+    /Total: 19,50\s€ \(envío 1,50\s€\)/,
   );
   // With the bake open the page has no notice form: the closed-bake test
   // covers it. Here the sign-up goes through the API, for the double opt-in.
@@ -133,7 +140,8 @@ test('reservation, validation and waitlist journey', async ({ page }) => {
   ).toBe(200);
   const d = await readData();
   expect(d.orders).toHaveLength(1);
-  expect(d.orders[0].total).toBe(1800);
+  expect(d.orders[0].total).toBe(1950);
+  expect(d.orders[0].shipping).toBe(150);
   expect(d.orders[0].quantity).toBe(2);
   expect(d.orders[0].lang).toBe('es');
   expect(d.orders[0].delivery).toEqual({
@@ -173,7 +181,76 @@ test('croissants alone can be booked from the form', async ({ page }) => {
   await expect(page.locator('#confirmation')).toContainText('2 × Croissant');
   const d = await readData();
   expect(d.orders).toHaveLength(1);
-  expect(d.orders[0].total).toBe(440);
+  // 4,40 € of croissants + 1 € of delivery to Sant Boi (zone 1).
+  expect(d.orders[0].total).toBe(540);
+  expect(d.orders[0].shipping).toBe(100);
+});
+test('delivery fee: pickup is free, 20 € makes it free, Barcelona only on Saturdays from 15 €', async ({
+  page,
+}) => {
+  // A Wednesday bake: Barcelona shows, but cannot be chosen.
+  await writeFile(
+    dataPath,
+    JSON.stringify({ orders: [], waitlist: [], limits: {}, bakeDay: 3 }),
+  );
+  await page.goto('/es/');
+  const barcelona = page.locator('#town option[value=barcelona]');
+  await expect(barcelona).toBeDisabled();
+  await expect(barcelona).toHaveText('Barcelona (solo sábados)');
+  await writeFile(
+    dataPath,
+    JSON.stringify({ orders: [], waitlist: [], limits: {}, bakeDay: 6 }),
+  );
+  await page.goto('/es/');
+  await showLines(page);
+  const note = page.locator('[data-shipping-note]');
+  const more = page.locator(
+    '#reservation-form [data-target=quantity][data-step="1"]',
+  );
+  await more.click();
+  // No town yet: the note says what delivery costs.
+  await expect(note).toContainText('Envío a domicilio desde 1');
+  await expect(page.locator('#total')).toContainText('5,00');
+  await page.locator('#town').selectOption('gava');
+  await expect(page.locator('#total')).toContainText('6,50');
+  await page.locator('input[name=delivery][value=pickup]').check({
+    force: true,
+  });
+  await expect(note).toContainText('Recogida en Sant Boi: sin coste de envío');
+  await expect(page.locator('#total')).toContainText('5,00');
+  await page.locator('input[name=delivery][value=home]').check({
+    force: true,
+  });
+  for (let i = 0; i < 3; i++) await more.click();
+  // 4 loaves = 20 €: free delivery.
+  await expect(page.locator('#total')).toContainText('20,00');
+  await expect(note).toContainText('Envío a Gavà: gratis');
+  await expect(barcelona).toBeEnabled();
+  await page.locator('#town').selectOption('barcelona');
+  // 20 € in Barcelona: 3,50 € of delivery (free from 35 €).
+  await expect(page.locator('#total')).toContainText('23,50');
+  await expect(note).toContainText('Envío a Barcelona: 3,50');
+  const fewer = page.locator(
+    '#reservation-form [data-target=quantity][data-step="-1"]',
+  );
+  await fewer.click();
+  await fewer.click();
+  // 10 € is below the Barcelona minimum: the form says so and stops.
+  await expect(note).toContainText('te faltan 5,00');
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
+  await page.locator('#phone').fill('612345678');
+  await page.locator('#address').fill('Carrer de Sants 1');
+  await page.locator('input[name=pickup]').check();
+  await page.locator('#reservation-form button[type=submit]').click();
+  await expect(page.locator('#reservation-form .form-error')).toContainText(
+    'A Barcelona reparto a partir de 15',
+  );
+  await more.click();
+  await page.locator('#reservation-form button[type=submit]').click();
+  await expect(page.locator('#confirmation')).toBeVisible();
+  const d = await readData();
+  expect(d.orders.at(-1).total).toBe(1850);
+  expect(d.orders.at(-1).shipping).toBe(350);
 });
 test('an English visitor books in English and the order keeps the language', async ({
   page,
@@ -1262,7 +1339,7 @@ test('no banana bread gift anywhere; the first order still gets the pa fix vouch
 }) => {
   await page.goto('/es/');
   await expect(page.locator('.order-lede')).toContainText(
-    'Envío gratis y pagas al recibirlo.',
+    'Envío desde 1 €, gratis desde 20 €, y pagas al recibirlo.',
   );
   // The banana bread welcome gift is over: not in the hero nor by the ticket.
   await expect(page.locator('.hero-gift')).toHaveCount(0);

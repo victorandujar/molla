@@ -53,13 +53,14 @@ test('an order defaults to midday and accepts the evening slot', () => {
   );
 });
 
-test('delivery zones: 22 towns in three zones, ids unique, old ids kept', () => {
+test('delivery zones: 22 Baix Llobregat towns in three zones plus Barcelona', () => {
   const ids = deliveryTowns.map((t) => t.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual(
     deliveryZones.map((z) => townsInZone(z).length),
-    [7, 8, 7],
+    [7, 8, 7, 1],
   );
+  assert.equal(townById('barcelona')?.zone, 4);
   for (const id of [
     'sant-boi',
     'sant-just',

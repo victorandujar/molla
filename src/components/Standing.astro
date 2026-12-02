@@ -9,7 +9,14 @@ import {
   productById,
   standingVoucher,
 } from '../lib/config';
-import { deliveryArea, deliveryTowns, deliveryWindow } from '../lib/delivery';
+import {
+  BARCELONA_MINIMUM,
+  deliveryArea,
+  deliveryTowns,
+  deliveryWindow,
+  euros,
+  shippingRates,
+} from '../lib/delivery';
 import { routes, type Lang } from '../lib/i18n';
 interface Props {
   lang: Lang;
@@ -44,7 +51,7 @@ const text = {
       'Puedes volver a apuntarte cuando quieras.',
     ],
     priceH: 'Qué cuesta',
-    price: `La hogaza de poolish cuesta ${money(loaf)}; el banana bread, ${money(bananaWhole)} entero o ${money(bananaHalf)} la mitad. Sin coste de envío. Si algún día cambian los precios te aviso con 14 días de antelación y puedes darte de baja.`,
+    price: `La hogaza de poolish cuesta ${money(loaf)}; el banana bread, ${money(bananaWhole)} entero o ${money(bananaHalf)} la mitad. Con el Pan fijo el envío es siempre gratis (en un pedido suelto cuesta desde ${euros(shippingRates[1], 'es')}). En Barcelona reparto solo los sábados, desde ${euros(BARCELONA_MINIMUM, 'es')} por entrega. Si algún día cambian los precios te aviso con 14 días de antelación y puedes darte de baja.`,
     voucherH: 'El vale del Pan fijo',
     voucher:
       'Tu primer pedido llega con una tarjeta con este vale. Solo para el Pan fijo: cuando te haya entregado 3 panes, el 4.º corre de mi cuenta. Cuentan los panes, no las entregas: con 2 panes por entrega, el 4.º llega en la segunda.',
@@ -74,6 +81,7 @@ const text = {
       'Fuera de la zona de reparto. Delante del Mercat de la Muntanyeta.',
     town: 'Municipio',
     townPick: 'Elige tu municipio',
+    barcelona: `Barcelona (solo sábados, desde ${euros(BARCELONA_MINIMUM, 'es')})`,
     address: 'Dirección de entrega',
     addressPlaceholder: 'Calle, número, piso y puerta',
     name: 'Tu nombre',
@@ -119,7 +127,7 @@ const text = {
       'Pots tornar a apuntar-t’hi quan vulguis.',
     ],
     priceH: 'Què costa',
-    price: `El pa de poolish costa ${money(loaf)}; el banana bread, ${money(bananaWhole)} sencer o ${money(bananaHalf)} la meitat. Sense cost d’enviament. Si algun dia canvien els preus t’aviso amb 14 dies d’antelació i pots donar-te de baixa.`,
+    price: `El pa de poolish costa ${money(loaf)}; el banana bread, ${money(bananaWhole)} sencer o ${money(bananaHalf)} la meitat. Amb el Pa fix l’enviament és sempre gratis (en una comanda solta costa des de ${euros(shippingRates[1], 'ca')}). A Barcelona reparteixo només els dissabtes, des de ${euros(BARCELONA_MINIMUM, 'ca')} per entrega. Si algun dia canvien els preus t’aviso amb 14 dies d’antelació i pots donar-te de baixa.`,
     voucherH: 'El val del Pa fix',
     voucher:
       'La teva primera comanda arriba amb una targeta amb aquest val. Només per al Pa fix: quan t’hagi entregat 3 pans, el 4t va de part meva. Compten els pans, no les entregues: amb 2 pans per entrega, el 4t arriba a la segona.',
@@ -149,6 +157,7 @@ const text = {
       'Fora de la zona de repartiment. Davant del Mercat de la Muntanyeta.',
     town: 'Municipi',
     townPick: 'Tria el teu municipi',
+    barcelona: `Barcelona (només dissabtes, des de ${euros(BARCELONA_MINIMUM, 'ca')})`,
     address: 'Adreça d’entrega',
     addressPlaceholder: 'Carrer, número, pis i porta',
     name: 'El teu nom',
@@ -194,7 +203,7 @@ const text = {
       'You can sign up again whenever you like.',
     ],
     priceH: 'What it costs',
-    price: `The poolish loaf costs ${money(loaf)}; the banana bread, ${money(bananaWhole)} whole or ${money(bananaHalf)} for half. No delivery fee. If prices ever change I’ll give you 14 days’ notice and you can cancel.`,
+    price: `The poolish loaf costs ${money(loaf)}; the banana bread, ${money(bananaWhole)} whole or ${money(bananaHalf)} for half. With a standing order delivery is always free (a one-off order pays from ${euros(shippingRates[1], 'en')}). In Barcelona I deliver on Saturdays only, from ${euros(BARCELONA_MINIMUM, 'en')} per delivery. If prices ever change I’ll give you 14 days’ notice and you can cancel.`,
     voucherH: 'The Weekly bread voucher',
     voucher:
       'Your first order comes with a card with this voucher. Weekly bread only: once I’ve delivered 3 loaves, the 4th is on me. It counts loaves, not deliveries: with 2 loaves per delivery, the 4th comes on the second.',
@@ -224,6 +233,7 @@ const text = {
       'Outside the delivery area. In front of the Mercat de la Muntanyeta.',
     town: 'Town',
     townPick: 'Choose your town',
+    barcelona: `Barcelona (Saturdays only, from ${euros(BARCELONA_MINIMUM, 'en')})`,
     address: 'Delivery address',
     addressPlaceholder: 'Street, number, floor and door',
     name: 'Your name',
@@ -423,7 +433,9 @@ const service = {
             <select id="sub-town" name="town" required>
               <option value="">{text.townPick}</option>
               {deliveryTowns.map((town) => (
-                <option value={town.id}>{town.name}</option>
+                <option value={town.id} data-zone={town.zone}>
+                  {town.zone === 4 ? text.barcelona : town.name}
+                </option>
               ))}
             </select>
           </div>

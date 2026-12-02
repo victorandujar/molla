@@ -4,6 +4,7 @@
 import { brand, googleReviews, money, productById } from './config';
 import {
   deliveryArea,
+  shippingShort,
   deliveryWindow,
   eveningWindow,
   isWednesday,
@@ -120,7 +121,7 @@ const broadcastCopy = {
     pastries: 'Croissant · Pain au chocolat',
     delivery: 'Entrega',
     deliveryText: (day: string, window: string) =>
-      `${day}, ${window}, a domicilio en ${deliveryArea.es}, sin coste de envío. O recogida en Sant Boi si vives fuera de la zona.`,
+      `${day}, ${window}, a domicilio en ${deliveryArea.es} (${shippingShort('es')}) y, los sábados, en Barcelona. O recogida en Sant Boi, gratis, si vives fuera de la zona.`,
     pay: 'Pago',
     payText: 'Al recibirlo. Cancelas con un clic hasta el cierre.',
     button: 'Hacer mi pedido →',
@@ -149,7 +150,7 @@ const broadcastCopy = {
     pastries: 'Croissant · Pain au chocolat',
     delivery: 'Entrega',
     deliveryText: (day: string, window: string) =>
-      `${day}, ${window}, a domicili a ${deliveryArea.ca}, sense cost d’enviament. O recollida a Sant Boi si vius fora de la zona.`,
+      `${day}, ${window}, a domicili a ${deliveryArea.ca} (${shippingShort('ca')}) i, els dissabtes, a Barcelona. O recollida a Sant Boi, gratis, si vius fora de la zona.`,
     pay: 'Pagament',
     payText: 'En rebre-la. Cancel·les amb un clic fins al tancament.',
     button: 'Fer la meva comanda →',
@@ -177,7 +178,7 @@ const broadcastCopy = {
     pastries: 'Croissant · Pain au chocolat',
     delivery: 'Delivery',
     deliveryText: (day: string, window: string) =>
-      `${day}, ${window}, delivered in ${deliveryArea.en}, free of charge. Or pickup in Sant Boi if you live outside the area.`,
+      `${day}, ${window}, delivered in ${deliveryArea.en} (${shippingShort('en')}) and, on Saturdays, in Barcelona. Or free pickup in Sant Boi if you live outside the area.`,
     pay: 'Payment',
     payText: 'On delivery. Cancel with one click until orders close.',
     button: 'Place my order →',
