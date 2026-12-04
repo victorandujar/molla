@@ -47,7 +47,29 @@ const csp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join('; ');
+// Astro's cross-site form check (security.checkOrigin, off in
+// astro.config.mjs), kept for every route but Mollie's webhook, which posts
+// a form from Mollie's servers and reads nothing from it but an id.
+const formTypes = [
+  'application/x-www-form-urlencoded',
+  'multipart/form-data',
+  'text/plain',
+];
+const crossSite = (request: Request, url: URL) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return false;
+  if (url.pathname === '/api/payments/webhook') return false;
+  const same = request.headers.get('origin') === url.origin;
+  const type = request.headers.get('content-type');
+  if (type !== null)
+    return formTypes.some((t) => type.toLowerCase().includes(t)) && !same;
+  return !same;
+};
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  if (!ctx.isPrerendered && crossSite(ctx.request, ctx.url))
+    return new Response(
+      `Cross-site ${ctx.request.method} form submissions are forbidden`,
+      { status: 403 },
+    );
   const response = await next();
   const shared =
     !import.meta.env.DEV &&

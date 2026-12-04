@@ -301,3 +301,39 @@ export const sendFunnel = (
   message: BatchMessage | Omit<BatchMessage, 'to'>,
   key: string,
 ) => sendTo(to, message, key, brand.contact || undefined);
+
+// ---- Card payments -------------------------------------------------------
+
+// Money matters the owner must know about: a refund Mollie took (or did not
+// take, so it is refunded by hand), or a payment that arrived after its hold
+// ran out on a full bake.
+export async function notifyOwnerPayment(
+  o: Order,
+  what: 'refunded' | 'refundFailed' | 'lateRefunded',
+) {
+  if (!brand.contact) return;
+  const title = {
+    refunded: `Reembolso hecho ${o.code}: ${o.name}`,
+    refundFailed: `REEMBOLSO PENDIENTE ${o.code}: ${o.name}`,
+    lateRefunded: `Pago fuera de plazo reembolsado ${o.code}: ${o.name}`,
+  }[what];
+  const note = {
+    refunded:
+      'El pedido pagado con tarjeta se ha cancelado y Mollie ha devuelto el importe.',
+    refundFailed:
+      'El pedido pagado con tarjeta se ha cancelado, pero Mollie no ha aceptado el reembolso. Hazlo a mano desde el panel de Mollie.',
+    lateRefunded:
+      'Pagó cuando la reserva ya había caducado y la hornada estaba llena: Mollie le ha devuelto el importe. Avísale.',
+  }[what];
+  await sendTo(
+    brand.contact,
+    ownerNotice(title, [
+      ['Qué pasa', note],
+      ['Pedido', orderSummary(o)],
+      ['Pago Mollie', o.payment?.id || '—'],
+      ['Teléfono', o.phone],
+    ]),
+    `owner-payment-${o.id}-${what}`,
+    o.email,
+  );
+}

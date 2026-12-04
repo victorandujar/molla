@@ -22,6 +22,22 @@ import {
 } from './config';
 export type { Lang };
 const lang = z.enum(['es', 'ca', 'en']).default('es');
+// Card is paid when ordering (Mollie); Bizum and cash on delivery.
+export const paymentMethods = ['card', 'bizum', 'cash'] as const;
+export type PaymentMethod = (typeof paymentMethods)[number];
+export type OrderPayment = {
+  method: PaymentMethod;
+  // DUE: paid on delivery. PENDING: at Mollie. PAID: Mollie confirmed it.
+  // FAILED: not paid in time (the order was cancelled). REFUNDED: the order
+  // was cancelled after paying and Mollie took the refund; REFUND_FAILED: it
+  // did not, and the owner refunds it by hand.
+  status: 'DUE' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'REFUND_FAILED';
+  // Mollie's payment id (tr_…).
+  id?: string;
+  paidAt?: string;
+};
+export const paidOnline = (o: Pick<Order, 'payment'>) =>
+  o.payment?.method === 'card' && o.payment.status === 'PAID';
 // A one-off order may come without an email: the customer is then keyed by
 // phone under this reserved domain (RFC 2606), which can never receive mail.
 // Every sender checks `hasMailbox` first.
@@ -129,6 +145,8 @@ export const reservationSchema = z
       .transform((v) => (referralPattern.test(v) ? v : '')),
     website: z.string().max(0).default(''),
     source: z.enum(sources).default('direct'),
+    // Older pages (and the owner's panel) send nothing: paid on delivery.
+    payment: z.enum(paymentMethods).default('cash'),
     ...deliveryFields,
     lang,
   })
@@ -300,10 +318,12 @@ export const waitlistSchema = z.object({
 // other breads out.
 export type ReservationInput = Omit<
   z.infer<typeof reservationSchema>,
-  'notes' | 'sourdough' | 'wholegrain' | 'slot' | ExtraBreadId
+  'notes' | 'sourdough' | 'wholegrain' | 'slot' | 'payment' | ExtraBreadId
 > &
   ExtraBreadCounts & {
     notes?: string;
+    // Absent: paid on delivery.
+    payment?: PaymentMethod;
     sourdough?: number;
     wholegrain?: number;
     // Absent means midday (the "pa fix" and every Saturday).
@@ -527,8 +547,12 @@ export type Order = {
   pickupAddress: string;
   pickupWindow: string;
   source: string;
-  status: 'CONFIRMED' | 'COLLECTED' | 'CANCELLED';
+  // PENDING_PAYMENT: paying by card, the loaves held until Mollie says paid.
+  status: 'PENDING_PAYMENT' | 'CONFIRMED' | 'COLLECTED' | 'CANCELLED';
   createdAt: string;
+  // How it is paid. Absent on orders made before the choice existed: those
+  // are paid on delivery (cash or Bizum).
+  payment?: OrderPayment;
   emailStatus: 'PENDING' | 'SENT' | 'FAILED' | 'DISABLED';
   // Absent on orders created before emails were translated.
   lang?: Lang;
