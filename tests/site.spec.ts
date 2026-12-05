@@ -1556,7 +1556,7 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
     .replace(/\u00a0/g, ' ')
     .split('\n');
   expect(lines.slice(0, -1)).toEqual([
-    '¡Hola, Clara! Aquí tienes tu pedido de Molla:',
+    'Aquí tienes tu pedido de Molla:',
     '',
     `Pedido - ${orders[0].code}`,
     '',
