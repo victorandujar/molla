@@ -677,7 +677,8 @@ export const ui = {
       addressPlaceholder: 'Calle, número, piso y puerta (casa o trabajo)',
       deliveryLabel: (town: string) => `Entrega a domicilio en ${town}`,
       pay: 'Pago',
-      payValue: 'Al recibirlo o recogerlo. Sin tarjeta ni cuenta.',
+      payValue:
+        'Al recibirlo o recogerlo, en efectivo o con Bizum. Sin cuenta.',
       question: 'Tengo una pregunta ↗',
       yourOrder: 'Tu pedido',
       step1: '1 · Qué quieres',
@@ -1343,7 +1344,8 @@ export const ui = {
       addressPlaceholder: 'Carrer, número, pis i porta (casa o feina)',
       deliveryLabel: (town: string) => `Entrega a domicili a ${town}`,
       pay: 'Pagament',
-      payValue: 'En rebre o recollir la comanda. Sense targeta ni compte.',
+      payValue:
+        'En rebre o recollir la comanda, en efectiu o amb Bizum. Sense compte.',
       question: 'Tinc una pregunta ↗',
       yourOrder: 'La teva comanda',
       step1: '1 · Què vols',
@@ -2009,7 +2011,8 @@ export const ui = {
       addressPlaceholder: 'Street, number, floor and door (home or work)',
       deliveryLabel: (town: string) => `Home delivery in ${town}`,
       pay: 'Payment',
-      payValue: 'When you receive or pick it up. No card, no account.',
+      payValue:
+        'When you receive or pick it up, in cash or with Bizum. No account.',
       question: 'I have a question ↗',
       yourOrder: 'Your order',
       step1: '1 · What you want',

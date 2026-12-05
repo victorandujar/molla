@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   claimReminders,
   cleanup,
+  expireUnpaid,
   currentBake,
   releaseReminder,
   runWeeklyBakeCycle,
@@ -80,6 +81,13 @@ export async function runSubscriptionJob() {
 // Runs once a day (vercel.json): pickup reminders, confirmation retries and
 // housekeeping. Sends one email at a time to stay within provider limits.
 export async function runDailyJobs() {
+  // Unpaid card orders give their loaves back before anything counts them.
+  await expireUnpaid().catch((e) =>
+    console.error(
+      'Expiring unpaid orders failed',
+      e instanceof Error ? e.message : e,
+    ),
+  );
   const result = {
     reminders: 0,
     reminderFailures: 0,

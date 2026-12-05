@@ -7,6 +7,7 @@ import { cancelOrder, orderByCancelToken } from '../lib/subscriptions';
 import { notifyOwnerCancellation } from '../lib/email';
 import { manageUrl } from '../lib/email-templates';
 import { after } from '../lib/http';
+import { refundIfPaid } from '../lib/checkout';
 import { isLang, type Lang } from '../lib/messages';
 
 // Private link from the confirmation email. The GET only shows the order: the
@@ -27,7 +28,13 @@ try {
     ) {
       const { result, order } = await cancelOrder(token);
       if (result === 'cancelled' && order)
-        after(notifyOwnerCancellation(order));
+        after(
+          Promise.all([
+            notifyOwnerCancellation(order),
+            // Paid by card: the money goes back through Mollie.
+            refundIfPaid(order),
+          ]),
+        );
       view = result === 'cancelled' ? 'done' : result;
     }
     link = await orderByCancelToken(token);

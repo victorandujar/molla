@@ -23,7 +23,10 @@ type EventName =
   | 'form_start'
   | 'click_channel'
   | 'subscription_completed'
-  | 'pickup_info_view';
+  | 'pickup_info_view'
+  | 'payment_started'
+  | 'payment_completed'
+  | 'payment_failed';
 // "Convida un veí": a friend's invite code from the link (?ref=K7QMRT), kept
 // for this tab only so it survives moving between pages.
 const refPattern = /^[A-HJKMNP-Z2-9]{6}$/;
@@ -610,11 +613,17 @@ function render(origin?: Element | null) {
   const submitButton = form.querySelector<HTMLButtonElement>(
     'button[type=submit][data-label]',
   );
+  // Paying by card the button says so: the next step is Mollie's page.
+  const byCard =
+    form.querySelector<HTMLInputElement>('input[name=payment]:checked')
+      ?.value === 'card';
+  const word =
+    (byCard && submitButton?.dataset.labelCard) || submitButton?.dataset.label;
   if (submitButton && !submitButton.disabled)
-    submitButton.textContent =
-      count > 0
-        ? `${submitButton.dataset.label} · ${money(pay)}`
-        : submitButton.dataset.label!;
+    submitButton.textContent = count > 0 ? `${word} · ${money(pay)}` : word!;
+  form
+    .querySelectorAll<HTMLElement>('[data-card-note]')
+    .forEach((el) => (el.hidden = !byCard));
   window.dispatchEvent(
     new CustomEvent('molla:cart', { detail: { ...c, origin } }),
   );
@@ -905,6 +914,348 @@ window.addEventListener('molla:cart', () => {
   if (!checkoutBegun && box && box.top < innerHeight && box.bottom > 0)
     beginCheckout();
 });
+// The confirmation on the page: right after ordering, or when the buyer
+// comes back from paying by card.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function showConfirmation(order: any, gaItems = cartItems()) {
+  form!.hidden = true;
+  const result = document.querySelector<HTMLElement>('#confirmation')!;
+  const heading = document.createElement('h3');
+  heading.textContent = order.demo
+    ? isCa
+      ? 'Així serà la teva confirmació.'
+      : isEn
+        ? 'This is what your confirmation will look like.'
+        : 'Así será tu confirmación.'
+    : isCa
+      ? 'La teva comanda ja té el teu nom.'
+      : isEn
+        ? 'Your order has your name on it.'
+        : 'Tu pedido ya tiene tu nombre.';
+  const intro = document.createElement('p');
+  intro.textContent = order.demo
+    ? isCa
+      ? 'Reserva de prova completada. No has encarregat res ni rebràs cap correu.'
+      : isEn
+        ? 'Test order completed. You haven’t ordered anything and you won’t receive an email.'
+        : 'Reserva de prueba completada. No has encargado nada ni recibirás un email.'
+    : isCa
+      ? 'Reserva confirmada. Guarda aquestes dades per a la recollida.'
+      : isEn
+        ? 'Order confirmed. Keep these details for pickup.'
+        : 'Reserva confirmada. Guarda estos datos para la recogida.';
+  const details = document.createElement('div');
+  details.className = 'confirmation-details';
+  const date = new Intl.DateTimeFormat(
+    isCa ? 'ca-ES' : isEn ? 'en-GB' : 'es-ES',
+    {
+      timeZone: 'Europe/Madrid',
+      dateStyle: 'full',
+    },
+  ).format(new Date(order.pickupDate));
+  const lines = (order.items as { quantity: number; name: string }[]).map(
+    (i) => `${i.quantity} × ${i.name}`,
+  );
+  const home = order.delivery as { address: string } | undefined;
+  // «(envío 1,50 €)»: the fee inside the total, when there is one.
+  const fee = Number(order.shipping || 0);
+  const feeNote = fee
+    ? ` (${isCa ? 'enviament' : isEn ? 'delivery' : 'envío'} ${money(fee)})`
+    : '';
+  // How it is paid: already by card, or Bizum or cash when it arrives.
+  const bizum = order.payment === 'bizum' ? ' · Bizum' : '';
+  const payNote = order.paid
+    ? isCa
+      ? 'Pagat amb targeta'
+      : isEn
+        ? 'Paid by card'
+        : 'Pagado con tarjeta'
+    : home
+      ? isCa
+        ? `Pagament en rebre-la${bizum}`
+        : isEn
+          ? `Pay on delivery${bizum}`
+          : `Pago al recibirlo${bizum}`
+      : isCa
+        ? `Pagament en recollir${bizum}`
+        : isEn
+          ? `Pay on pickup${bizum}`
+          : `Pago al recoger${bizum}`;
+  for (const line of [
+    lines.join(' · '),
+    `Total: ${money(order.total)}${home ? feeNote : ''} · ${payNote}`,
+    date,
+    order.pickupWindow ||
+      (isCa
+        ? 'Horari de recollida confirmat amb la comanda'
+        : isEn
+          ? 'Pickup time confirmed with the order'
+          : 'Horario de recogida confirmado con el pedido'),
+    home
+      ? `${order.pickupAddress} · ${home.address}`
+      : order.pickupAddress ||
+        (isCa
+          ? 'Davant del Mercat de la Muntanyeta, Sant Boi de Llobregat'
+          : isEn
+            ? 'In front of the Mercat de la Muntanyeta, Sant Boi de Llobregat'
+            : 'Delante del Mercat de la Muntanyeta, Sant Boi de Llobregat'),
+    home
+      ? isCa
+        ? 'Te la porto a casa dins de la franja.'
+        : isEn
+          ? 'I’ll bring it to your home within the slot.'
+          : 'Te lo llevo a casa dentro de la franja.'
+      : isCa
+        ? 'T’espero davant del Mercat de la Muntanyeta.'
+        : isEn
+          ? 'I’ll be in front of the Mercat de la Muntanyeta.'
+          : 'Te espero delante del Mercat de la Muntanyeta.',
+  ].filter(Boolean)) {
+    const row = document.createElement('div');
+    row.textContent = line;
+    details.append(row);
+  }
+  const ref = document.createElement('p');
+  ref.className = 'confirmation-ref';
+  // Home delivery has nothing to pick up: it is the order's code.
+  const codeLabel = home
+    ? isCa
+      ? 'Codi de comanda'
+      : isEn
+        ? 'Order code'
+        : 'Código de pedido'
+    : isCa
+      ? 'Codi de recollida'
+      : isEn
+        ? 'Pickup code'
+        : 'Código de recogida';
+  ref.textContent = `${codeLabel}: ${order.code}`;
+  const save = document.createElement('button');
+  save.className = 'button';
+  save.type = 'button';
+  save.textContent = isCa
+    ? 'Desar o imprimir la confirmació'
+    : isEn
+      ? 'Save or print the confirmation'
+      : 'Guardar o imprimir confirmación';
+  save.addEventListener('click', () => window.print());
+  result.replaceChildren(heading, intro, details, ref, save);
+  // The confirmation by WhatsApp, without a paid API: the buyer sends the
+  // baker a message with the order already written and gets the reply in
+  // the same chat. It is the only confirmation when no email was given.
+  if (result.dataset.whatsapp && !order.demo) {
+    const name = String(
+      order.name || new FormData(form!).get('name') || '',
+    ).trim();
+    const text = isCa
+      ? `Hola! Sóc ${name}. He reservat ${lines.join(', ')} per a ${date}. Codi ${order.code}.`
+      : isEn
+        ? `Hi! I’m ${name}. I’ve ordered ${lines.join(', ')} for ${date}. Code ${order.code}.`
+        : `¡Hola! Soy ${name}. He reservado ${lines.join(', ')} para el ${date}. Código ${order.code}.`;
+    const chat = document.createElement('a');
+    chat.className = 'button button-ghost confirmation-whatsapp';
+    chat.href = `https://wa.me/${result.dataset.whatsapp}?text=${encodeURIComponent(text)}`;
+    chat.target = '_blank';
+    chat.rel = 'noopener noreferrer';
+    chat.dataset.event = 'click_whatsapp';
+    chat.textContent = isCa
+      ? 'Rebre la confirmació per WhatsApp ↗'
+      : isEn
+        ? 'Get the confirmation on WhatsApp ↗'
+        : 'Recibir la confirmación por WhatsApp ↗';
+    chat.addEventListener('click', () =>
+      track('click_whatsapp', { placement: 'confirmation' }),
+    );
+    result.append(chat);
+  }
+  if (order.contact) {
+    const support = document.createElement('a');
+    support.className = 'text-link';
+    support.href = `mailto:${order.contact}?subject=${encodeURIComponent((isEn ? 'Order ' : 'Reserva ') + order.code)}`;
+    support.textContent = isCa
+      ? 'Consultar o canviar la reserva ↗'
+      : isEn
+        ? 'Ask about or change my order ↗'
+        : 'Consultar o cambiar mi reserva ↗';
+    result.append(support);
+  }
+  // "Convida un veí": gifts this order carries and the buyer's own link.
+  const gifts = [
+    order.invited
+      ? isCa
+        ? '🎁 Amb aquesta comanda tens un croissant de regal.'
+        : isEn
+          ? '🎁 This order comes with a free croissant.'
+          : '🎁 Con este pedido tienes un croissant de regalo.'
+      : '',
+    order.referralGifts
+      ? isCa
+        ? `🎁 Inclou ${order.referralGifts} croissant${order.referralGifts > 1 ? 's' : ''} de regal per haver convidat.`
+        : isEn
+          ? `🎁 Includes ${order.referralGifts} free croissant${order.referralGifts > 1 ? 's' : ''} for inviting someone.`
+          : `🎁 Incluye ${order.referralGifts} croissant${order.referralGifts > 1 ? 's' : ''} de regalo por haber invitado.`
+      : '',
+  ].filter(Boolean);
+  for (const line of gifts) {
+    const row = document.createElement('p');
+    row.className = 'confirmation-gift';
+    row.textContent = line;
+    result.append(row);
+  }
+  if (order.referralCode) {
+    const invite = new URL(location.origin + location.pathname);
+    invite.searchParams.set('ref', order.referralCode);
+    invite.searchParams.set('utm_source', 'referral');
+    invite.searchParams.set('utm_campaign', 'convida');
+    // A card like the one in the emails: the moment right after ordering
+    // is when people share most.
+    const card = document.createElement('div');
+    card.className = 'invite-card';
+    const kicker = document.createElement('p');
+    kicker.className = 'invite-kicker';
+    kicker.textContent = isCa
+      ? 'Convida un veí · Un croissant per a cadascú'
+      : isEn
+        ? 'Invite a neighbour · A croissant for each of you'
+        : 'Invita a un vecino · Un croissant para cada uno';
+    const title = document.createElement('p');
+    title.className = 'invite-title';
+    const strong = document.createElement('strong');
+    strong.textContent = isCa
+      ? 'Un veí, '
+      : isEn
+        ? 'One neighbour, '
+        : 'Un vecino, ';
+    const em = document.createElement('em');
+    em.textContent = isEn ? 'two croissants.' : 'dos croissants.';
+    title.append(strong, em);
+    const pitch = document.createElement('p');
+    pitch.className = 'invite-text';
+    pitch.textContent = isCa
+      ? 'Amb la seva primera comanda pel teu enllaç tindrà un croissant de regal, i tu un altre a la teva propera comanda quan l’hi entregui.'
+      : isEn
+        ? 'With their first order through your link they get a free croissant, and you get another with your next order once I deliver theirs.'
+        : 'Con su primer pedido por tu enlace tendrá un croissant de regalo, y tú otro en tu siguiente pedido cuando se lo entregue.';
+    const share = document.createElement('a');
+    share.className = 'button button-orange';
+    share.target = '_blank';
+    share.rel = 'noopener noreferrer';
+    share.href = `https://wa.me/?text=${encodeURIComponent(
+      (isCa
+        ? 'Et convido a provar el pa de Molla, un obrador de Sant Boi: fermentació lenta i te’l porten a casa. Amb la primera comanda tens un croissant de regal: '
+        : isEn
+          ? 'Try the bread from Molla, a small bakery in Sant Boi: slow fermentation and they bring it to your door. Your first order comes with a free croissant: '
+          : 'Te invito a probar el pan de Molla, un obrador de Sant Boi: fermentación lenta y te lo llevan a casa. Con tu primer pedido tienes un croissant de regalo: ') +
+        invite.href,
+    )}`;
+    share.textContent = isCa
+      ? 'Enviar la invitació per WhatsApp ↗'
+      : isEn
+        ? 'Send the invitation on WhatsApp ↗'
+        : 'Enviar la invitación por WhatsApp ↗';
+    share.dataset.invite = invite.href;
+    const copyRow = document.createElement('div');
+    copyRow.className = 'invite-copy';
+    const field = document.createElement('input');
+    field.readOnly = true;
+    // Short to read; the copy button copies the full, tagged link.
+    field.value = `${location.host.replace(/^www\./, '')}/?ref=${order.referralCode}`;
+    field.setAttribute(
+      'aria-label',
+      isCa
+        ? 'El teu enllaç d’invitació'
+        : isEn
+          ? 'Your invitation link'
+          : 'Tu enlace de invitación',
+    );
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'invite-copy-button';
+    const copyLabel = isCa
+      ? 'Copiar l’enllaç'
+      : isEn
+        ? 'Copy the link'
+        : 'Copiar el enlace';
+    copy.textContent = copyLabel;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(invite.href);
+      } catch {
+        // Without clipboard access the link stays selected to copy by hand.
+        field.select();
+        return;
+      }
+      copy.textContent = isCa ? 'Copiat ✓' : isEn ? 'Copied ✓' : 'Copiado ✓';
+      setTimeout(() => (copy.textContent = copyLabel), 2500);
+    });
+    copyRow.append(field, copy);
+    card.append(kicker, title, pitch, share, copyRow);
+    result.append(card);
+  }
+  // Word of mouth: a ready-made message for a neighbour, tagged so the
+  // visits it brings show up as their own campaign.
+  else if (!order.demo) {
+    const invite = new URL(location.origin + location.pathname);
+    invite.searchParams.set('utm_source', 'whatsapp');
+    invite.searchParams.set('utm_campaign', 'vecino');
+    const share = document.createElement('a');
+    share.className = 'text-link';
+    share.target = '_blank';
+    share.rel = 'noopener noreferrer';
+    share.href = `https://wa.me/?text=${encodeURIComponent(
+      (isCa
+        ? 'Acabo de fer una comanda a Molla, un obrador de pa i brioixeria artesans de Sant Boi. Te la porten a casa dimecres o dissabte a 22 poblacions del Baix Llobregat: '
+        : isEn
+          ? 'I’ve just ordered from Molla, a small artisan bread and pastry bakery in Sant Boi. They deliver on Wednesday or Saturday in 22 towns across the Baix Llobregat: '
+          : 'Acabo de hacer un pedido en Molla, un obrador de pan y bollería artesanos de Sant Boi. Te lo llevan a casa el miércoles o el sábado en 22 poblaciones del Baix Llobregat: ') +
+        invite.href,
+    )}`;
+    share.textContent = isCa
+      ? 'Passa-ho a un veí per WhatsApp ↗'
+      : isEn
+        ? 'Pass it on to a neighbour on WhatsApp ↗'
+        : 'Pásaselo a un vecino por WhatsApp ↗';
+    result.append(share);
+  }
+  const fix = document.createElement('a');
+  fix.className = 'text-link';
+  fix.href = isCa ? '/pa-fix' : isEn ? '/en/weekly-bread' : '/es/pan-fijo';
+  fix.textContent = isCa
+    ? 'El vols cada setmana? Pa fix →'
+    : isEn
+      ? 'Want it every week? Weekly bread →'
+      : '¿Lo quieres cada semana? Pan fijo →';
+  result.append(fix);
+  result.hidden = false;
+  result.focus();
+  pill?.classList.remove('has-items', 'is-visible');
+  pill?.remove();
+  document
+    .querySelectorAll<HTMLElement>('[data-cart-count]')
+    .forEach((el) => (el.hidden = true));
+  window.dispatchEvent(new CustomEvent('molla:confirmed'));
+  track('reservation_completed', {
+    quantity: order.quantity,
+    total: order.total,
+  });
+  // GA4's conversion: a confirmed booking saved in the database (paid on
+  // delivery). Never sent for demo orders or for a code already counted.
+  if (!order.demo && purchaseOnce(order.code)) {
+    beginCheckout();
+    ga4('purchase', {
+      delivery_type: order.delivery ? 'home' : 'pickup',
+      first_order: order.firstOrder ? 'yes' : 'no',
+      ecommerce: {
+        transaction_id: order.code,
+        currency: 'EUR',
+        // GA4 keeps the delivery fee out of the value.
+        value: (order.total - Number(order.shipping || 0)) / 100,
+        shipping: Number(order.shipping || 0) / 100,
+        items: gaItems,
+      },
+    });
+  }
+}
 // One purchase per order code, even if the confirmation is shown again.
 function purchaseOnce(code: string) {
   try {
@@ -1036,332 +1387,25 @@ form?.addEventListener('submit', async (event) => {
   form.querySelector<HTMLElement>('.form-error')!.hidden = true;
   try {
     const order = await submit(form);
-    form.hidden = true;
-    const result = document.querySelector<HTMLElement>('#confirmation')!;
-    const heading = document.createElement('h3');
-    heading.textContent = order.demo
-      ? isCa
-        ? 'Així serà la teva confirmació.'
+    // Paying by card: off to Mollie's checkout. The order waits there, and
+    // this page shows the confirmation when Mollie sends the buyer back.
+    if (order.payment?.checkoutUrl) {
+      try {
+        sessionStorage.setItem(
+          `molla-pay-${order.id}`,
+          JSON.stringify(cartItems()),
+        );
+      } catch {}
+      button.textContent = isCa
+        ? 'Obrint el pagament…'
         : isEn
-          ? 'This is what your confirmation will look like.'
-          : 'Así será tu confirmación.'
-      : isCa
-        ? 'La teva comanda ja té el teu nom.'
-        : isEn
-          ? 'Your order has your name on it.'
-          : 'Tu pedido ya tiene tu nombre.';
-    const intro = document.createElement('p');
-    intro.textContent = order.demo
-      ? isCa
-        ? 'Reserva de prova completada. No has encarregat res ni rebràs cap correu.'
-        : isEn
-          ? 'Test order completed. You haven’t ordered anything and you won’t receive an email.'
-          : 'Reserva de prueba completada. No has encargado nada ni recibirás un email.'
-      : isCa
-        ? 'Reserva confirmada. Guarda aquestes dades per a la recollida.'
-        : isEn
-          ? 'Order confirmed. Keep these details for pickup.'
-          : 'Reserva confirmada. Guarda estos datos para la recogida.';
-    const details = document.createElement('div');
-    details.className = 'confirmation-details';
-    const date = new Intl.DateTimeFormat(
-      isCa ? 'ca-ES' : isEn ? 'en-GB' : 'es-ES',
-      {
-        timeZone: 'Europe/Madrid',
-        dateStyle: 'full',
-      },
-    ).format(new Date(order.pickupDate));
-    const lines = (order.items as { quantity: number; name: string }[]).map(
-      (i) => `${i.quantity} × ${i.name}`,
-    );
-    const home = order.delivery as { address: string } | undefined;
-    // «(envío 1,50 €)»: the fee inside the total, when there is one.
-    const fee = Number(order.shipping || 0);
-    const feeNote = fee
-      ? ` (${isCa ? 'enviament' : isEn ? 'delivery' : 'envío'} ${money(fee)})`
-      : '';
-    for (const line of [
-      lines.join(' · '),
-      home
-        ? isCa
-          ? `Total: ${money(order.total)}${feeNote} · Pagament en rebre-la`
-          : isEn
-            ? `Total: ${money(order.total)}${feeNote} · Pay on delivery`
-            : `Total: ${money(order.total)}${feeNote} · Pago al recibirlo`
-        : isCa
-          ? `Total: ${money(order.total)} · Pagament en recollir`
-          : isEn
-            ? `Total: ${money(order.total)} · Pay on pickup`
-            : `Total: ${money(order.total)} · Pago al recoger`,
-      date,
-      order.pickupWindow ||
-        (isCa
-          ? 'Horari de recollida confirmat amb la comanda'
-          : isEn
-            ? 'Pickup time confirmed with the order'
-            : 'Horario de recogida confirmado con el pedido'),
-      home
-        ? `${order.pickupAddress} · ${home.address}`
-        : order.pickupAddress ||
-          (isCa
-            ? 'Davant del Mercat de la Muntanyeta, Sant Boi de Llobregat'
-            : isEn
-              ? 'In front of the Mercat de la Muntanyeta, Sant Boi de Llobregat'
-              : 'Delante del Mercat de la Muntanyeta, Sant Boi de Llobregat'),
-      home
-        ? isCa
-          ? 'Te la porto a casa dins de la franja.'
-          : isEn
-            ? 'I’ll bring it to your home within the slot.'
-            : 'Te lo llevo a casa dentro de la franja.'
-        : isCa
-          ? 'T’espero davant del Mercat de la Muntanyeta.'
-          : isEn
-            ? 'I’ll be in front of the Mercat de la Muntanyeta.'
-            : 'Te espero delante del Mercat de la Muntanyeta.',
-    ].filter(Boolean)) {
-      const row = document.createElement('div');
-      row.textContent = line;
-      details.append(row);
+          ? 'Opening the payment…'
+          : 'Abriendo el pago…';
+      track('payment_started');
+      location.assign(order.payment.checkoutUrl);
+      return;
     }
-    const ref = document.createElement('p');
-    ref.className = 'confirmation-ref';
-    // Home delivery has nothing to pick up: it is the order's code.
-    const codeLabel = home
-      ? isCa
-        ? 'Codi de comanda'
-        : isEn
-          ? 'Order code'
-          : 'Código de pedido'
-      : isCa
-        ? 'Codi de recollida'
-        : isEn
-          ? 'Pickup code'
-          : 'Código de recogida';
-    ref.textContent = `${codeLabel}: ${order.code}`;
-    const save = document.createElement('button');
-    save.className = 'button';
-    save.type = 'button';
-    save.textContent = isCa
-      ? 'Desar o imprimir la confirmació'
-      : isEn
-        ? 'Save or print the confirmation'
-        : 'Guardar o imprimir confirmación';
-    save.addEventListener('click', () => window.print());
-    result.replaceChildren(heading, intro, details, ref, save);
-    // The confirmation by WhatsApp, without a paid API: the buyer sends the
-    // baker a message with the order already written and gets the reply in
-    // the same chat. It is the only confirmation when no email was given.
-    if (result.dataset.whatsapp && !order.demo) {
-      const name = String(new FormData(form).get('name') || '').trim();
-      const text = isCa
-        ? `Hola! Sóc ${name}. He reservat ${lines.join(', ')} per a ${date}. Codi ${order.code}.`
-        : isEn
-          ? `Hi! I’m ${name}. I’ve ordered ${lines.join(', ')} for ${date}. Code ${order.code}.`
-          : `¡Hola! Soy ${name}. He reservado ${lines.join(', ')} para el ${date}. Código ${order.code}.`;
-      const chat = document.createElement('a');
-      chat.className = 'button button-ghost confirmation-whatsapp';
-      chat.href = `https://wa.me/${result.dataset.whatsapp}?text=${encodeURIComponent(text)}`;
-      chat.target = '_blank';
-      chat.rel = 'noopener noreferrer';
-      chat.dataset.event = 'click_whatsapp';
-      chat.textContent = isCa
-        ? 'Rebre la confirmació per WhatsApp ↗'
-        : isEn
-          ? 'Get the confirmation on WhatsApp ↗'
-          : 'Recibir la confirmación por WhatsApp ↗';
-      chat.addEventListener('click', () =>
-        track('click_whatsapp', { placement: 'confirmation' }),
-      );
-      result.append(chat);
-    }
-    if (order.contact) {
-      const support = document.createElement('a');
-      support.className = 'text-link';
-      support.href = `mailto:${order.contact}?subject=${encodeURIComponent((isEn ? 'Order ' : 'Reserva ') + order.code)}`;
-      support.textContent = isCa
-        ? 'Consultar o canviar la reserva ↗'
-        : isEn
-          ? 'Ask about or change my order ↗'
-          : 'Consultar o cambiar mi reserva ↗';
-      result.append(support);
-    }
-    // "Convida un veí": gifts this order carries and the buyer's own link.
-    const gifts = [
-      order.invited
-        ? isCa
-          ? '🎁 Amb aquesta comanda tens un croissant de regal.'
-          : isEn
-            ? '🎁 This order comes with a free croissant.'
-            : '🎁 Con este pedido tienes un croissant de regalo.'
-        : '',
-      order.referralGifts
-        ? isCa
-          ? `🎁 Inclou ${order.referralGifts} croissant${order.referralGifts > 1 ? 's' : ''} de regal per haver convidat.`
-          : isEn
-            ? `🎁 Includes ${order.referralGifts} free croissant${order.referralGifts > 1 ? 's' : ''} for inviting someone.`
-            : `🎁 Incluye ${order.referralGifts} croissant${order.referralGifts > 1 ? 's' : ''} de regalo por haber invitado.`
-        : '',
-    ].filter(Boolean);
-    for (const line of gifts) {
-      const row = document.createElement('p');
-      row.className = 'confirmation-gift';
-      row.textContent = line;
-      result.append(row);
-    }
-    if (order.referralCode) {
-      const invite = new URL(location.origin + location.pathname);
-      invite.searchParams.set('ref', order.referralCode);
-      invite.searchParams.set('utm_source', 'referral');
-      invite.searchParams.set('utm_campaign', 'convida');
-      // A card like the one in the emails: the moment right after ordering
-      // is when people share most.
-      const card = document.createElement('div');
-      card.className = 'invite-card';
-      const kicker = document.createElement('p');
-      kicker.className = 'invite-kicker';
-      kicker.textContent = isCa
-        ? 'Convida un veí · Un croissant per a cadascú'
-        : isEn
-          ? 'Invite a neighbour · A croissant for each of you'
-          : 'Invita a un vecino · Un croissant para cada uno';
-      const title = document.createElement('p');
-      title.className = 'invite-title';
-      const strong = document.createElement('strong');
-      strong.textContent = isCa
-        ? 'Un veí, '
-        : isEn
-          ? 'One neighbour, '
-          : 'Un vecino, ';
-      const em = document.createElement('em');
-      em.textContent = isEn ? 'two croissants.' : 'dos croissants.';
-      title.append(strong, em);
-      const pitch = document.createElement('p');
-      pitch.className = 'invite-text';
-      pitch.textContent = isCa
-        ? 'Amb la seva primera comanda pel teu enllaç tindrà un croissant de regal, i tu un altre a la teva propera comanda quan l’hi entregui.'
-        : isEn
-          ? 'With their first order through your link they get a free croissant, and you get another with your next order once I deliver theirs.'
-          : 'Con su primer pedido por tu enlace tendrá un croissant de regalo, y tú otro en tu siguiente pedido cuando se lo entregue.';
-      const share = document.createElement('a');
-      share.className = 'button button-orange';
-      share.target = '_blank';
-      share.rel = 'noopener noreferrer';
-      share.href = `https://wa.me/?text=${encodeURIComponent(
-        (isCa
-          ? 'Et convido a provar el pa de Molla, un obrador de Sant Boi: fermentació lenta i te’l porten a casa. Amb la primera comanda tens un croissant de regal: '
-          : isEn
-            ? 'Try the bread from Molla, a small bakery in Sant Boi: slow fermentation and they bring it to your door. Your first order comes with a free croissant: '
-            : 'Te invito a probar el pan de Molla, un obrador de Sant Boi: fermentación lenta y te lo llevan a casa. Con tu primer pedido tienes un croissant de regalo: ') +
-          invite.href,
-      )}`;
-      share.textContent = isCa
-        ? 'Enviar la invitació per WhatsApp ↗'
-        : isEn
-          ? 'Send the invitation on WhatsApp ↗'
-          : 'Enviar la invitación por WhatsApp ↗';
-      share.dataset.invite = invite.href;
-      const copyRow = document.createElement('div');
-      copyRow.className = 'invite-copy';
-      const field = document.createElement('input');
-      field.readOnly = true;
-      // Short to read; the copy button copies the full, tagged link.
-      field.value = `${location.host.replace(/^www\./, '')}/?ref=${order.referralCode}`;
-      field.setAttribute(
-        'aria-label',
-        isCa
-          ? 'El teu enllaç d’invitació'
-          : isEn
-            ? 'Your invitation link'
-            : 'Tu enlace de invitación',
-      );
-      const copy = document.createElement('button');
-      copy.type = 'button';
-      copy.className = 'invite-copy-button';
-      const copyLabel = isCa
-        ? 'Copiar l’enllaç'
-        : isEn
-          ? 'Copy the link'
-          : 'Copiar el enlace';
-      copy.textContent = copyLabel;
-      copy.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(invite.href);
-        } catch {
-          // Without clipboard access the link stays selected to copy by hand.
-          field.select();
-          return;
-        }
-        copy.textContent = isCa ? 'Copiat ✓' : isEn ? 'Copied ✓' : 'Copiado ✓';
-        setTimeout(() => (copy.textContent = copyLabel), 2500);
-      });
-      copyRow.append(field, copy);
-      card.append(kicker, title, pitch, share, copyRow);
-      result.append(card);
-    }
-    // Word of mouth: a ready-made message for a neighbour, tagged so the
-    // visits it brings show up as their own campaign.
-    else if (!order.demo) {
-      const invite = new URL(location.origin + location.pathname);
-      invite.searchParams.set('utm_source', 'whatsapp');
-      invite.searchParams.set('utm_campaign', 'vecino');
-      const share = document.createElement('a');
-      share.className = 'text-link';
-      share.target = '_blank';
-      share.rel = 'noopener noreferrer';
-      share.href = `https://wa.me/?text=${encodeURIComponent(
-        (isCa
-          ? 'Acabo de fer una comanda a Molla, un obrador de pa i brioixeria artesans de Sant Boi. Te la porten a casa dimecres o dissabte a 22 poblacions del Baix Llobregat: '
-          : isEn
-            ? 'I’ve just ordered from Molla, a small artisan bread and pastry bakery in Sant Boi. They deliver on Wednesday or Saturday in 22 towns across the Baix Llobregat: '
-            : 'Acabo de hacer un pedido en Molla, un obrador de pan y bollería artesanos de Sant Boi. Te lo llevan a casa el miércoles o el sábado en 22 poblaciones del Baix Llobregat: ') +
-          invite.href,
-      )}`;
-      share.textContent = isCa
-        ? 'Passa-ho a un veí per WhatsApp ↗'
-        : isEn
-          ? 'Pass it on to a neighbour on WhatsApp ↗'
-          : 'Pásaselo a un vecino por WhatsApp ↗';
-      result.append(share);
-    }
-    const fix = document.createElement('a');
-    fix.className = 'text-link';
-    fix.href = isCa ? '/pa-fix' : isEn ? '/en/weekly-bread' : '/es/pan-fijo';
-    fix.textContent = isCa
-      ? 'El vols cada setmana? Pa fix →'
-      : isEn
-        ? 'Want it every week? Weekly bread →'
-        : '¿Lo quieres cada semana? Pan fijo →';
-    result.append(fix);
-    result.hidden = false;
-    result.focus();
-    pill?.classList.remove('has-items', 'is-visible');
-    pill?.remove();
-    document
-      .querySelectorAll<HTMLElement>('[data-cart-count]')
-      .forEach((el) => (el.hidden = true));
-    window.dispatchEvent(new CustomEvent('molla:confirmed'));
-    track('reservation_completed', {
-      quantity: order.quantity,
-      total: order.total,
-    });
-    // GA4's conversion: a confirmed booking saved in the database (paid on
-    // delivery). Never sent for demo orders or for a code already counted.
-    if (!order.demo && purchaseOnce(order.code)) {
-      beginCheckout();
-      ga4('purchase', {
-        delivery_type: order.delivery ? 'home' : 'pickup',
-        first_order: order.firstOrder ? 'yes' : 'no',
-        ecommerce: {
-          transaction_id: order.code,
-          currency: 'EUR',
-          // GA4 keeps the delivery fee out of the value.
-          value: (order.total - Number(order.shipping || 0)) / 100,
-          shipping: Number(order.shipping || 0) / 100,
-          items: cartItems(),
-        },
-      });
-    }
+    showConfirmation(order);
     void refreshBake();
   } catch (error) {
     track('reservation_error');
@@ -1370,6 +1414,88 @@ form?.addEventListener('submit', async (event) => {
     button.textContent = label;
   }
 });
+// How the order is paid. Card goes to Mollie when ordering, so the button
+// says so; Bizum and cash are paid on delivery.
+const returnPath = form?.querySelector<HTMLInputElement>(
+  'input[name=returnPath]',
+);
+if (returnPath) returnPath.value = location.pathname;
+form
+  ?.querySelectorAll('input[name=payment]')
+  .forEach((el) => el.addEventListener('change', () => render()));
+// Back from Mollie: `?pago=<order>&t=<token>`. The page asks the server,
+// which asks Mollie, until the payment is settled (a few seconds at most).
+async function paymentReturn() {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('pago');
+  const token = params.get('t');
+  if (!form || !id || !token) return;
+  // The link is private: it leaves the address bar (and the history).
+  params.delete('pago');
+  params.delete('t');
+  const rest = params.toString();
+  history.replaceState(
+    null,
+    '',
+    location.pathname + (rest ? `?${rest}` : '') + '#reservar',
+  );
+  const error = form.querySelector<HTMLElement>('.form-error');
+  const say = (text: string) => {
+    if (!error) return;
+    error.textContent = text;
+    error.hidden = false;
+    error.focus();
+  };
+  form.scrollIntoView({ block: 'start' });
+  const waiting = isCa
+    ? 'Comprovant el pagament…'
+    : isEn
+      ? 'Checking the payment…'
+      : 'Comprobando el pago…';
+  say(waiting);
+  let state = 'pending';
+  let order: unknown = null;
+  for (let i = 0; i < 12 && state === 'pending'; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 2500));
+    try {
+      const r = await fetch(
+        `/api/payments/status?order=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`,
+        { cache: 'no-store' },
+      );
+      const data = await r.json();
+      state = data.state || 'pending';
+      order = data.order;
+      if (state === 'missing') break;
+    } catch {}
+  }
+  if (state === 'paid' && order) {
+    if (error) error.hidden = true;
+    let items;
+    try {
+      items = JSON.parse(sessionStorage.getItem(`molla-pay-${id}`) || 'null');
+      sessionStorage.removeItem(`molla-pay-${id}`);
+    } catch {}
+    track('payment_completed');
+    showConfirmation(order, items || []);
+    void refreshBake();
+    return;
+  }
+  track('payment_failed', { state });
+  say(
+    state === 'pending'
+      ? isCa
+        ? 'El pagament encara no s’ha confirmat. Si s’ha cobrat, rebràs la confirmació per correu en uns minuts; si no, torna a fer la comanda.'
+        : isEn
+          ? 'The payment is not confirmed yet. If it was charged, the confirmation will reach your email in a few minutes; if not, place the order again.'
+          : 'El pago todavía no se ha confirmado. Si se ha cobrado, recibirás la confirmación por email en unos minutos; si no, vuelve a hacer el pedido.'
+      : isCa
+        ? 'El pagament no s’ha completat i no s’ha cobrat res. Pots tornar-ho a provar o triar pagar en rebre-la.'
+        : isEn
+          ? 'The payment was not completed and nothing was charged. Try again or choose to pay on delivery.'
+          : 'El pago no se ha completado y no se ha cobrado nada. Puedes volver a intentarlo o elegir pagar al recibirlo.',
+  );
+}
+void paymentReturn();
 const waitlist = document.querySelector<HTMLFormElement>('#waitlist-form');
 waitlist?.addEventListener('submit', async (event) => {
   event.preventDefault();

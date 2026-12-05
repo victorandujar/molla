@@ -8,6 +8,7 @@ import {
   type StandingDay,
   orderSummary,
   type Lang,
+  paidOnline,
   type Order,
   type Subscription,
 } from './domain';
@@ -89,6 +90,14 @@ const copy = {
     total: 'Total',
     payLater: 'pago al recoger',
     payOnDelivery: 'pago al recibirlo',
+    paidCard: 'pagado con tarjeta',
+    bizumLater: 'pago con Bizum al recoger',
+    bizumOnDelivery: 'pago con Bizum al recibirlo',
+    reminderPaidPickup:
+      'Ven dentro de la franja con tu código. Ya está pagado.',
+    reminderPaidDelivery:
+      'Te lo llevo a casa dentro de la franja. Ya está pagado.',
+    refunded: 'Te devuelvo el importe a la tarjeta (tarda unos días en verse).',
     shipping: 'envío',
     freeShipping: 'envío gratis',
     when: 'Cuándo',
@@ -192,6 +201,14 @@ const copy = {
     total: 'Total',
     payLater: 'pagament en recollir',
     payOnDelivery: 'pagament en rebre-la',
+    paidCard: 'pagat amb targeta',
+    bizumLater: 'pagament amb Bizum en recollir',
+    bizumOnDelivery: 'pagament amb Bizum en rebre-la',
+    reminderPaidPickup:
+      'Vine dins de la franja amb el teu codi. Ja està pagada.',
+    reminderPaidDelivery:
+      'Te la porto a casa dins de la franja. Ja està pagada.',
+    refunded: 'Et retorno l’import a la targeta (triga uns dies a veure’s).',
     shipping: 'enviament',
     freeShipping: 'enviament gratis',
     when: 'Quan',
@@ -297,6 +314,15 @@ const copy = {
     total: 'Total',
     payLater: 'pay on pickup',
     payOnDelivery: 'pay on delivery',
+    paidCard: 'paid by card',
+    bizumLater: 'pay with Bizum on pickup',
+    bizumOnDelivery: 'pay with Bizum on delivery',
+    reminderPaidPickup:
+      'Come within the slot with your code. It’s already paid.',
+    reminderPaidDelivery:
+      'I’ll bring it to your home within the slot. It’s already paid.',
+    refunded:
+      'I’m refunding the amount to your card (it takes a few days to show).',
     shipping: 'delivery',
     freeShipping: 'free delivery',
     when: 'When',
@@ -523,7 +549,7 @@ export function confirmationText(o: Order) {
 ${o.subscription ? t.standingHeading(firstName(o.name)) : `${t.heading}. ${t.confirmed}.`}
 
 ${t.code}: ${o.code}
-${orderSummary(o)} — ${money(o.total)}${shippingNote(o)} (${o.delivery ? t.payOnDelivery : t.payLater})
+${orderSummary(o)} — ${money(o.total)}${shippingNote(o)} (${payWord(o)})
 
 ${t.when}: ${pickupDay(o.pickupDate, langOf(o))}, ${o.pickupWindow}
 ${t.where}: ${where(o)}
@@ -543,6 +569,28 @@ ${brand.name}`;
 }
 
 // Code, order details and map: shared by the confirmation and the reminder.
+// How the order is paid, for the owner.
+export function ownerPay(o: Order) {
+  if (paidOnline(o)) return 'PAGADO con tarjeta';
+  const when = o.delivery ? 'en la entrega' : 'al recoger';
+  return o.payment?.method === 'bizum'
+    ? `a cobrar por Bizum ${when}`
+    : `a cobrar ${when}`;
+}
+// How the order is paid, in the customer's words.
+function payWord(o: Order) {
+  const t = copy[langOf(o)];
+  if (paidOnline(o)) return t.paidCard;
+  if (o.payment?.method === 'bizum')
+    return o.delivery ? t.bizumOnDelivery : t.bizumLater;
+  return o.delivery ? t.payOnDelivery : t.payLater;
+}
+function reminderLine(o: Order) {
+  const t = copy[langOf(o)];
+  if (paidOnline(o))
+    return o.delivery ? t.reminderPaidDelivery : t.reminderPaidPickup;
+  return o.delivery ? t.reminderDelivery : t.reminderIntro;
+}
 function pickupBlock(o: Order, totalLabel: string) {
   const lang = langOf(o);
   const t = copy[lang];
@@ -597,7 +645,7 @@ export function closing(button: string, note: string) {
 export function confirmationHtml(o: Order) {
   const lang = langOf(o);
   const t = copy[lang];
-  const pay = o.delivery ? t.payOnDelivery : t.payLater;
+  const pay = payWord(o);
   const link = (href: string, label: string) =>
     `<a href="${esc(href)}" style="color:${c.tile};font-weight:600;">${esc(label)}</a>`;
   const channel = brand.whatsappChannel
@@ -647,10 +695,10 @@ export function reminderText(o: Order) {
   const t = copy[lang];
   return `${t.hello} ${firstName(o.name)},
 
-${o.delivery ? t.reminderDelivery : t.reminderIntro}
+${reminderLine(o)}
 
 ${t.code}: ${o.code}
-${orderSummary(o)} — ${money(o.total)}${shippingNote(o)} (${o.delivery ? t.payOnDelivery : t.payLater})
+${orderSummary(o)} — ${money(o.total)}${shippingNote(o)} (${payWord(o)})
 ${t.when}: ${pickupDay(o.pickupDate, lang)}, ${o.pickupWindow}
 ${t.where}: ${where(o)}
 ${o.delivery ? t.deliveryNote : t.pickupNote}
@@ -664,12 +712,8 @@ export function reminderHtml(o: Order) {
   const lang = langOf(o);
   const t = copy[lang];
   const content =
-    intro(
-      t.reminderKicker,
-      esc(t.reminderHeading(o)),
-      o.delivery ? t.reminderDelivery : t.reminderIntro,
-    ) +
-    pickupBlock(o, t.toPay.toLowerCase()) +
+    intro(t.reminderKicker, esc(t.reminderHeading(o)), reminderLine(o)) +
+    pickupBlock(o, paidOnline(o) ? t.paidCard : t.toPay.toLowerCase()) +
     closing('', t.reminderCancel);
   return layout(
     lang,
@@ -689,6 +733,10 @@ export function cancelledByOwner(o: Order) {
   const rows: [string, string][] = [
     [t.order, esc(orderSummary(o))],
     [t.when, esc(`${pickupDay(o.pickupDate, lang)}, ${o.pickupWindow}`)],
+    // Paid by card: the refund goes out with the cancellation.
+    ...(paidOnline(o)
+      ? ([[t.total, esc(t.refunded)]] as [string, string][])
+      : []),
   ];
   const content =
     intro(
@@ -758,7 +806,7 @@ export function ownerSubject(o: Order) {
 export function ownerText(o: Order) {
   return `Nueva reserva ${o.code}
 
-${orderSummary(o)} — ${money(o.total)}${ownerShipping(o)}
+${orderSummary(o)} — ${money(o.total)}${ownerShipping(o)} · ${ownerPay(o)}
 Nombre: ${o.name}
 Email: ${hasMailbox(o.email) ? o.email : 'sin email (avísale por WhatsApp)'}
 Teléfono: ${o.phone}
@@ -800,7 +848,7 @@ export function ownerHtml(o: Order) {
 <tr><td class="pad" style="padding:40px 40px 8px;">
   <p style="margin:0 0 10px;font-family:${body};font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:${c.tile};">Nueva reserva · ${esc(o.code)}</p>
   <h1 class="h1" style="margin:0;font-family:${display};font-size:38px;line-height:1.05;font-weight:800;color:${c.ink};">${esc(orderSummary(o, '\n')).replaceAll('\n', '<br>')}</h1>
-  <p style="margin:12px 0 0;font-family:${body};font-size:16px;color:${c.muted};">${money(o.total)}${esc(ownerShipping(o))} a cobrar ${o.delivery ? 'en la entrega' : 'al recoger'} · ${esc(pickupDay(o.pickupDate))}</p>
+  <p style="margin:12px 0 0;font-family:${body};font-size:16px;color:${c.muted};">${money(o.total)}${esc(ownerShipping(o))} ${esc(ownerPay(o))} · ${esc(pickupDay(o.pickupDate))}</p>
 </td></tr>
 <tr><td class="pad" style="padding:20px 40px 40px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">

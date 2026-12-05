@@ -8,6 +8,9 @@ export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'http://localhost:4321',
   vite: { plugins: [tailwindcss()] },
   devToolbar: { enabled: false },
+  // The same check runs in src/middleware.ts, which lets Mollie's payment
+  // webhook (a cross-site form POST) through and nothing else.
+  security: { checkOrigin: false },
   // Catalan became the main language: old Catalan URLs and the Spanish-only
   // pickup URL move permanently. `/` and `/poolish` are now Catalan pages.
   redirects: {

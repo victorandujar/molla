@@ -53,6 +53,12 @@ export const messages = {
       'No se ha podido procesar la reserva. Conservamos tus datos en el formulario; vuelve a intentarlo.',
     waitlistInvalid: 'Revisa el email y acepta recibir el aviso.',
     waitlistFailed: 'No se ha podido guardar tu aviso. Inténtalo de nuevo.',
+    prepayRequired:
+      'Como la última vez no se pudo entregar el pedido, esta vez se paga con tarjeta al reservar. Elige «Con tarjeta».',
+    cardUnavailable:
+      'Ahora mismo no se puede pagar con tarjeta. Elige Bizum o efectivo al recibirlo.',
+    paymentFailed:
+      'No hemos podido abrir el pago con tarjeta. No se ha cobrado nada; vuelve a intentarlo o elige pagar al recibirlo.',
     unavailable: 'No podemos consultar la disponibilidad.',
   },
   ca: {
@@ -91,6 +97,12 @@ export const messages = {
       'No s’ha pogut processar la reserva. Conservem les teves dades al formulari; torna-ho a provar.',
     waitlistInvalid: 'Revisa el correu i accepta rebre l’avís.',
     waitlistFailed: 'No s’ha pogut desar el teu avís. Torna-ho a provar.',
+    prepayRequired:
+      'Com que l’última vegada no es va poder entregar la comanda, aquest cop es paga amb targeta en reservar. Tria «Amb targeta».',
+    cardUnavailable:
+      'Ara mateix no es pot pagar amb targeta. Tria Bizum o efectiu en rebre-la.',
+    paymentFailed:
+      'No hem pogut obrir el pagament amb targeta. No s’ha cobrat res; torna-ho a provar o tria pagar en rebre-la.',
     unavailable: 'No podem consultar la disponibilitat.',
   },
   en: {
@@ -129,6 +141,12 @@ export const messages = {
       'We could not process the order. Your details are still in the form; please try again.',
     waitlistInvalid: 'Check the email and agree to receive the notice.',
     waitlistFailed: 'We could not save your notice. Please try again.',
+    prepayRequired:
+      'As your last order could not be handed over, this time it is paid by card when ordering. Choose «By card».',
+    cardUnavailable:
+      'Card payment is not available right now. Choose Bizum or cash on delivery.',
+    paymentFailed:
+      'We could not open the card payment. Nothing was charged; try again or choose to pay on delivery.',
     unavailable: 'We cannot check availability.',
   },
 } satisfies Record<Lang, Record<string, string>>;

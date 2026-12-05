@@ -25,6 +25,10 @@ export const events = [
   'click_channel',
   'subscription_completed',
   'pickup_info_view',
+  // Paying by card: off to Mollie, back paid, back without paying.
+  'payment_started',
+  'payment_completed',
+  'payment_failed',
 ] as const;
 const schema = z.object({
   event: z.enum(events),

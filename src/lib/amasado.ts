@@ -150,7 +150,12 @@ export async function production(bake: BakeRow): Promise<Production> {
   if (useDemo())
     orders = await demo((d) =>
       d.orders
-        .filter((o) => o.bakeId === bake.id && o.status !== 'CANCELLED')
+        .filter(
+          (o) =>
+            o.bakeId === bake.id &&
+            o.status !== 'CANCELLED' &&
+            o.status !== 'PENDING_PAYMENT',
+        )
         .map((o) => ({
           id: o.id,
           code: o.code,
@@ -168,7 +173,7 @@ export async function production(bake: BakeRow): Promise<Production> {
       FROM orders o
       LEFT JOIN order_items i ON i.order_id = o.id
       LEFT JOIN products p ON p.id = i.product_id
-      WHERE o.bake_id = ${bake.id} AND o.status != 'CANCELLED'
+      WHERE o.bake_id = ${bake.id} AND o.status NOT IN ('CANCELLED','PENDING_PAYMENT')
       ORDER BY o.created_at, i.product_id`;
     const byId = new Map<string, Row>();
     for (const r of rows) {

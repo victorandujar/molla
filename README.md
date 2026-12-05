@@ -36,7 +36,7 @@ npm run test:e2e
 5. Configurar las variables de ese entorno en Vercel y conectar el repositorio. Build: `npm run build`; salida gestionada por `@astrojs/vercel`. Poner `PUBLIC_SITE_URL` al dominio HTTPS real. Mantener `LIVE_ORDERS=false` hasta probar la reserva, la confirmación y las exportaciones con PostgreSQL y verificar los datos operativos.
 6. Activar LIVE_ORDERS y desplegar. La disponibilidad y cada reserva se validan en servidor. Si falta configuración, no se admiten pedidos ni se recogen emails reales.
 
-No requiere credenciales de pago para arrancar. El email transaccional es opcional: RESEND_API_KEY y EMAIL_FROM. Instagram y WhatsApp se muestran solo si sus contactos están configurados. Antes de vender, el titular debe confirmar que la actividad y la recogida pueden realizarse en las condiciones descritas.
+No requiere credenciales de pago para arrancar. El pago con tarjeta (Mollie) se activa con `MOLLIE_API_KEY`; sin ella solo se ofrece efectivo o Bizum al recibir (ver `docs/operacion.md`). El email transaccional es opcional: RESEND_API_KEY y EMAIL_FROM. Instagram y WhatsApp se muestran solo si sus contactos están configurados. Antes de vender, el titular debe confirmar que la actividad y la recogida pueden realizarse en las condiciones descritas.
 
 ## Git y despliegue
 
