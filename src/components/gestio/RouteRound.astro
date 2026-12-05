@@ -1,0 +1,54 @@
+---
+// One delivery round: its stops in order and Google Maps through them.
+import { mapsLegs, placeOf, type Round } from '../../lib/gestio/route';
+import { plural } from '../../lib/gestio/format';
+import RouteStop from './RouteStop.astro';
+import type { AdminOrder } from '../../lib/store';
+interface Props {
+  round: Round<AdminOrder>;
+  bake: string;
+}
+const { round, bake } = Astro.props;
+const left = round.stops.filter((s) => s.status === 'CONFIRMED');
+// Maps only for the stops still to do, in order.
+const legs = mapsLegs(left.filter((s) => s.delivery?.address).map(placeOf));
+const manual = round.stops.some((s) => s.routeStop !== undefined);
+---
+
+<section class="route-round" aria-label={`Reparto ${round.window}`}>
+  <h3>
+    {round.window || 'Sin franja'} ·{' '}
+    {plural(round.stops.length, 'parada', 'paradas')}
+  </h3>
+  {legs.length > 0 && (
+    <p class="route-maps">
+      {legs.map((href, i) => (
+        <a class="button" href={href} target="_blank" rel="noopener noreferrer">
+          {legs.length === 1
+            ? 'Abrir ruta en Google Maps ↗'
+            : `Ruta en Google Maps · tramo ${i + 1} de ${legs.length} ↗`}
+        </a>
+      ))}
+    </p>
+  )}
+  <ol class="route-stops">
+    {round.stops.map((o, i) => (
+      <RouteStop
+        order={o}
+        bake={bake}
+        n={i + 1}
+        first={i === 0}
+        last={i === round.stops.length - 1}
+      />
+    ))}
+  </ol>
+  {manual && (
+    <form method="post">
+      <input type="hidden" name="action" value="route-reset" />
+      <input type="hidden" name="bake" value={bake} />
+      <button class="text-link" type="submit">
+        Volver a ordenar por pueblos
+      </button>
+    </form>
+  )}
+</section>

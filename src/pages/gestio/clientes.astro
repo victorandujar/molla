@@ -1,0 +1,47 @@
+---
+// Clientes: everyone who ever ordered, by phone, with their history; the
+// pa fix and whom to offer it to; who must pay by card.
+import PanelLayout from '../../components/gestio/PanelLayout.astro';
+import CustomerList from '../../components/gestio/CustomerList.astro';
+import StandingList from '../../components/gestio/StandingList.astro';
+import StandingOffers from '../../components/gestio/StandingOffers.astro';
+import PrepayList from '../../components/gestio/PrepayList.astro';
+import { panelRequest } from '../../lib/gestio/request';
+import { loadCustomers } from '../../lib/gestio/load';
+import { customersFrom } from '../../lib/gestio/customers';
+import { notices } from '../../lib/gestio/notices';
+
+const panel = await panelRequest(Astro);
+if (panel instanceof Response) return panel;
+let data: Awaited<ReturnType<typeof loadCustomers>> | undefined;
+let error = '';
+if (panel.signedIn)
+  try {
+    data = await loadCustomers();
+  } catch (e) {
+    console.error(
+      'Customers screen failed',
+      e instanceof Error ? e.message : e,
+    );
+    error = 'No se han podido cargar los datos. Recarga en unos segundos.';
+  }
+const query = (Astro.url.searchParams.get('q') || '').trim().slice(0, 80);
+const n = notices(Astro.url.searchParams);
+---
+
+<PanelLayout title="Clientes" tab="clientes" panel={panel} error={error}>
+  {data && (
+    <>
+      <CustomerList
+        customers={customersFrom(data.orders, {
+          prepay: data.prepayPhones,
+          standingPhones: data.standingPhones,
+        })}
+        query={query}
+      />
+      <StandingList subs={data.subs} standing={data.standing} notice={n.sub} />
+      <StandingOffers candidates={data.candidates} />
+      <PrepayList prepay={data.prepay} notice={n.orders} />
+    </>
+  )}
+</PanelLayout>

@@ -1,0 +1,38 @@
+---
+// One order of the bake, with everything to handle it.
+import { orderSummary, phoneKey } from '../../lib/domain';
+import { money } from '../../lib/config';
+import OrderBadges from './OrderBadges.astro';
+import OrderContact from './OrderContact.astro';
+import OrderActions from './OrderActions.astro';
+import type { AdminOrder, ActiveBake } from '../../lib/store';
+interface Props {
+  order: AdminOrder;
+  bake: ActiveBake;
+  bakes: ActiveBake[];
+  prepayPhones: Set<string>;
+  editedOrder: string | null;
+  editNotice: string;
+}
+const { order: o, prepayPhones, editedOrder, ...rest } = Astro.props;
+const prepay = prepayPhones.has(phoneKey(o.phone));
+---
+
+<li data-status={o.status} id={`pedido-${o.id}`}>
+  <OrderBadges order={o} prepay={prepay} />
+  <p class="admin-name">
+    {o.name} · {orderSummary(o)} = <strong>{money(o.total)}</strong>
+    {o.delivery && !!o.shipping && <> (envío {money(o.shipping)} incluido)</>}
+  </p>
+  <OrderContact order={o} />
+  <p class="admin-meta">
+    Email {o.emailStatus.toLowerCase()} · Recordatorio{' '}
+    {o.reminderSentAt ? 'enviado' : 'no enviado'} · {o.source}
+  </p>
+  <OrderActions
+    order={o}
+    prepay={prepay}
+    editing={editedOrder === o.id}
+    {...rest}
+  />
+</li>

@@ -1,0 +1,37 @@
+---
+// What to bake: pieces of each product, and how full the oven is.
+import { bakeCounts } from '../../lib/gestio/production';
+import type { AdminOrder, ActiveBake } from '../../lib/store';
+interface Props {
+  bake: ActiveBake;
+  orders: AdminOrder[];
+}
+const { bake, orders } = Astro.props;
+const { breads, others } = bakeCounts(orders, bake);
+---
+
+<section aria-labelledby="bake-title">
+  <h2 id="bake-title">Qué hornear</h2>
+  <dl class="admin-stats">
+    <div>
+      <dt>Pan reservado (todos)</dt>
+      <dd>
+        {bake.reserved} / {bake.capacity}
+      </dd>
+    </div>
+    {[...breads, ...others].map((c) => (
+      <div data-zero={c.zero ? '' : undefined}>
+        <dt>{c.label}</dt>
+        <dd>{c.value}</dd>
+      </div>
+    ))}
+  </dl>
+  <p>
+    <a
+      class="text-link"
+      href={`/gestio/amasado?bake=${encodeURIComponent(bake.id)}`}
+    >
+      Hoja de amasado de esta hornada →
+    </a>
+  </p>
+</section>

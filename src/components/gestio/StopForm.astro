@@ -1,0 +1,40 @@
+---
+// One button that posts an action of the round. With JavaScript it runs
+// without leaving the page (data-live); without, it posts and comes back to
+// the same stop.
+interface Props {
+  action: string;
+  bake: string;
+  id: string;
+  fields?: Record<string, string>;
+  label: string;
+  variant?: 'button' | 'text-link' | 'icon';
+  title?: string;
+}
+const {
+  action,
+  bake,
+  id,
+  fields = {},
+  label,
+  variant = 'button',
+  title,
+} = Astro.props;
+---
+
+<form method="post" data-live>
+  <input type="hidden" name="action" value={action} />
+  <input type="hidden" name="bake" value={bake} />
+  <input type="hidden" name="id" value={id} />
+  <input type="hidden" name="back" value={`parada-${id}`} />
+  {Object.entries(fields).map(([name, value]) => (
+    <input type="hidden" name={name} value={value} />
+  ))}
+  <button
+    class={variant === 'icon' ? 'button route-icon' : variant}
+    type="submit"
+    aria-label={title}
+  >
+    {label}
+  </button>
+</form>

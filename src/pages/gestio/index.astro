@@ -1,0 +1,73 @@
+---
+// Hornada: the bake from taking orders to the cash-up. Where it stands, what
+// needs attention, what to bake, the money and every order.
+import PanelLayout from '../../components/gestio/PanelLayout.astro';
+import PhaseBar from '../../components/gestio/PhaseBar.astro';
+import Attention from '../../components/gestio/Attention.astro';
+import CloseBake from '../../components/gestio/CloseBake.astro';
+import BakeCounts from '../../components/gestio/BakeCounts.astro';
+import MoneySummary from '../../components/gestio/MoneySummary.astro';
+import OrderList from '../../components/gestio/OrderList.astro';
+import ManualOrder from '../../components/gestio/ManualOrder.astro';
+import Notice from '../../components/gestio/Notice.astro';
+import { panelRequest } from '../../lib/gestio/request';
+import { loadBake, type BakeData } from '../../lib/gestio/load';
+import { bakePhase } from '../../lib/gestio/phase';
+import { attention } from '../../lib/gestio/attention';
+import { notices } from '../../lib/gestio/notices';
+
+const panel = await panelRequest(Astro);
+if (panel instanceof Response) return panel;
+let data: BakeData | undefined;
+let error = '';
+if (panel.signedIn)
+  try {
+    data = await loadBake(Astro.url.searchParams.get('bake'));
+  } catch (e) {
+    console.error('Admin panel failed', e instanceof Error ? e.message : e);
+    error = 'No se han podido cargar los datos. Recarga en unos segundos.';
+  }
+const n = notices(Astro.url.searchParams);
+const phase = data && bakePhase(data.bake);
+---
+
+<PanelLayout
+  title="Hornada"
+  tab="hoy"
+  panel={panel}
+  bake={data?.bake}
+  bakes={data?.bakes}
+  error={error}
+>
+  {data && phase && (
+    <>
+      <PhaseBar phase={phase} />
+      <Notice text={n.close} />
+      <CloseBake bake={data.bake} />
+      <Attention alerts={attention(data.orders, data.prepayPhones, phase)} />
+      <BakeCounts bake={data.bake} orders={data.orders} />
+      <MoneySummary orders={data.orders} />
+      <p>
+        <a
+          class="button"
+          href={`/gestio/reparto?bake=${encodeURIComponent(data.bake.id)}`}
+        >
+          Ir al reparto →
+        </a>
+      </p>
+      <OrderList
+        orders={data.orders}
+        bake={data.bake}
+        bakes={data.bakes}
+        prepayPhones={data.prepayPhones}
+        notices={n}
+      />
+      <ManualOrder
+        active={data.active}
+        bakes={data.bakes}
+        orders={data.orders}
+        notices={n}
+      />
+    </>
+  )}
+</PanelLayout>

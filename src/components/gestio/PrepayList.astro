@@ -1,0 +1,43 @@
+---
+// Phones that did not collect an order: on the web they can only pay by card.
+import { dayMonth } from '../../lib/gestio/format';
+import Notice from './Notice.astro';
+import type { prepayList } from '../../lib/store';
+interface Props {
+  prepay: Awaited<ReturnType<typeof prepayList>>;
+  notice: string;
+}
+const { prepay, notice } = Astro.props;
+const phoneOf = (key: string) =>
+  key.replace(/@.*$/, '').replace(/^34(\d{9})$/, '$1');
+---
+
+<section id="tarjeta" aria-labelledby="prepay-title">
+  <h2 id="prepay-title">Pagan con tarjeta</h2>
+  <p class="admin-meta">
+    Teléfonos que no recogieron un pedido: en la web solo pueden pagar con
+    tarjeta al reservar. Tú puedes apuntarles pedidos desde Hornada.
+  </p>
+  <Notice text={notice} />
+  {prepay.length === 0 ? (
+    <p>Nadie en la lista.</p>
+  ) : (
+    <ul class="admin-orders">
+      {prepay.map((p) => (
+        <li>
+          <p class="admin-name">
+            {phoneOf(p.phone)}
+            {p.orderCode && <> · pedido {p.orderCode}</>} · {dayMonth(p.at)}
+          </p>
+          <form method="post">
+            <input type="hidden" name="action" value="prepay-clear" />
+            <input type="hidden" name="phone" value={p.phone} />
+            <button class="text-link" type="submit">
+              Quitar de la lista
+            </button>
+          </form>
+        </li>
+      ))}
+    </ul>
+  )}
+</section>

@@ -1,0 +1,151 @@
+---
+// One stop of the round, made for the phone in the car: who, where, whether
+// to collect money, and big buttons.
+import { orderSummary } from '../../lib/domain';
+import {
+  doorPayment,
+  mapsHref,
+  telHref,
+  whatsappHref,
+} from '../../lib/gestio/format';
+import { onTheWay } from '../../lib/gestio/messages';
+import { townName } from '../../lib/gestio/route';
+import StopForm from './StopForm.astro';
+import type { AdminOrder } from '../../lib/store';
+interface Props {
+  order: AdminOrder;
+  bake: string;
+  n?: number;
+  first?: boolean;
+  last?: boolean;
+}
+const { order: o, bake, n, first = false, last = false } = Astro.props;
+const done = o.status === 'COLLECTED';
+const pay = doorPayment(o);
+const town = townName(o);
+const movable = n !== undefined;
+---
+
+<li class="route-stop" id={`parada-${o.id}`} data-done={done ? '' : undefined}>
+  <div class="route-stop-head">
+    {n !== undefined && <span class="route-n">{n}</span>}
+    <div>
+      <strong class="route-name">{o.name}</strong>
+      <span class="admin-meta">
+        {o.code} · {orderSummary(o)}
+      </span>
+    </div>
+    {movable && !done && (
+      <div class="route-move">
+        {!first && (
+          <StopForm
+            action="route-move"
+            bake={bake}
+            id={o.id}
+            fields={{ dir: 'up' }}
+            label="↑"
+            variant="icon"
+            title={`Subir a ${o.name}`}
+          />
+        )}
+        {!last && (
+          <StopForm
+            action="route-move"
+            bake={bake}
+            id={o.id}
+            fields={{ dir: 'down' }}
+            label="↓"
+            variant="icon"
+            title={`Bajar a ${o.name}`}
+          />
+        )}
+      </div>
+    )}
+  </div>
+  <p class="route-pay" data-paid={pay.paid ? '' : undefined}>
+    {done
+      ? 'Entregado ✓'
+      : pay.paid
+        ? 'YA PAGADO · no cobrar'
+        : pay.text.toUpperCase()}
+  </p>
+  {o.delivery && (
+    <p class="route-where">
+      {o.delivery.address ? (
+        <a
+          href={mapsHref(o.delivery.address, town)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {o.delivery.address}, {town} ↗
+        </a>
+      ) : (
+        <strong>Sin dirección · {town}</strong>
+      )}
+      {o.delivery.notes && <span>Si no está: {o.delivery.notes}</span>}
+    </p>
+  )}
+  {!done && (
+    <p class="route-links">
+      <a class="button" href={telHref(o.phone)}>
+        Llamar
+      </a>
+      <a
+        class="button"
+        href={whatsappHref(o.phone, onTheWay(o))}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {o.delivery ? '«Salgo ahora» ↗' : '«Ya está listo» ↗'}
+      </a>
+    </p>
+  )}
+  <div class="route-actions">
+    {done ? (
+      <StopForm
+        action="status"
+        bake={bake}
+        id={o.id}
+        fields={{ to: 'CONFIRMED' }}
+        label="Deshacer"
+        variant="text-link"
+      />
+    ) : (
+      <>
+        <StopForm
+          action="status"
+          bake={bake}
+          id={o.id}
+          fields={{ to: 'COLLECTED' }}
+          label="Entregado ✓"
+        />
+        <StopForm
+          action="pack"
+          bake={bake}
+          id={o.id}
+          fields={{ packed: o.packed ? 'no' : 'yes' }}
+          label={o.packed ? 'Bolsa lista ✓' : 'Bolsa por preparar'}
+          variant="text-link"
+        />
+        <details class="route-missed">
+          <summary>No estaba…</summary>
+          <p>
+            Si no estaba ni avisó: llámale o escríbele. Si al final no lo
+            recoge, desde ahora {o.phone} solo podrá pedir pagando con tarjeta
+            (el pedido no cambia y no se le avisa).
+          </p>
+          <form method="post">
+            <input type="hidden" name="action" value="noshow" />
+            <input type="hidden" name="phone" value={o.phone} />
+            <input type="hidden" name="code" value={o.code} />
+            <input type="hidden" name="bake" value={bake} />
+            <input type="hidden" name="back" value={`parada-${o.id}`} />
+            <button class="button admin-danger" type="submit">
+              Que pague con tarjeta
+            </button>
+          </form>
+        </details>
+      </>
+    )}
+  </div>
+</li>

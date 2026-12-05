@@ -1,0 +1,33 @@
+---
+// Every order of the bake: pending first, then delivered, unpaid and
+// cancelled.
+import OrderCard from './OrderCard.astro';
+import Notice from './Notice.astro';
+import type { AdminOrder, ActiveBake } from '../../lib/store';
+import type { Notices } from '../../lib/gestio/notices';
+interface Props {
+  orders: AdminOrder[];
+  bake: ActiveBake;
+  bakes: ActiveBake[];
+  prepayPhones: Set<string>;
+  notices: Notices;
+}
+const { orders, notices: n, ...rest } = Astro.props;
+---
+
+<section id="pedidos" aria-labelledby="orders-title">
+  <h2 id="orders-title">Pedidos ({orders.length})</h2>
+  <Notice text={n.orders} />
+  {!n.editedOrder && <Notice text={n.edit} />}
+  {orders.length === 0 && <p>Todavía no hay pedidos en esta hornada.</p>}
+  <ul class="admin-orders">
+    {orders.map((o) => (
+      <OrderCard
+        order={o}
+        editedOrder={n.editedOrder}
+        editNotice={n.edit}
+        {...rest}
+      />
+    ))}
+  </ul>
+</section>

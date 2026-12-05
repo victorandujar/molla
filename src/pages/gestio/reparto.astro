@@ -1,0 +1,63 @@
+---
+// Reparto: the delivery round on the phone, stop by stop, in the order the
+// baker drives it; then the pickups at the shop.
+import PanelLayout from '../../components/gestio/PanelLayout.astro';
+import RouteRound from '../../components/gestio/RouteRound.astro';
+import RouteStop from '../../components/gestio/RouteStop.astro';
+import RouteBar from '../../components/gestio/RouteBar.astro';
+import Notice from '../../components/gestio/Notice.astro';
+import { panelRequest } from '../../lib/gestio/request';
+import { loadBake, type BakeData } from '../../lib/gestio/load';
+import { planRoute } from '../../lib/gestio/route';
+import { notices } from '../../lib/gestio/notices';
+
+const panel = await panelRequest(Astro);
+if (panel instanceof Response) return panel;
+let data: BakeData | undefined;
+let error = '';
+if (panel.signedIn)
+  try {
+    data = await loadBake(Astro.url.searchParams.get('bake'));
+  } catch (e) {
+    console.error('Delivery screen failed', e instanceof Error ? e.message : e);
+    error = 'No se han podido cargar los datos. Recarga en unos segundos.';
+  }
+const plan = data && planRoute(data.orders);
+const n = notices(Astro.url.searchParams);
+---
+
+<PanelLayout
+  title="Reparto"
+  tab="reparto"
+  panel={panel}
+  bake={data?.bake}
+  bakes={data?.bakes}
+  error={error}
+>
+  {data && plan && (
+    <div data-live-region>
+      <section id="ruta" aria-labelledby="route-title">
+        <h2 id="route-title">A domicilio</h2>
+        <Notice text={n.orders} />
+        <p class="admin-meta">
+          Empieza ordenada por pueblos. Muévela con ↑ ↓ si hoy te va mejor otro
+          orden: se guarda para esta hornada.
+        </p>
+        {plan.rounds.length === 0 && <p>No hay entregas a domicilio.</p>}
+        {plan.rounds.map((round) => (
+          <RouteRound round={round} bake={data!.bake.id} />
+        ))}
+      </section>
+      <section id="recogidas" aria-labelledby="pickups-title">
+        <h2 id="pickups-title">Recogen en Sant Boi ({plan.pickups.length})</h2>
+        {plan.pickups.length === 0 && <p>Nadie recoge en esta hornada.</p>}
+        <ul class="route-stops">
+          {plan.pickups.map((o) => (
+            <RouteStop order={o} bake={data!.bake.id} />
+          ))}
+        </ul>
+      </section>
+      <RouteBar orders={data.orders} />
+    </div>
+  )}
+</PanelLayout>

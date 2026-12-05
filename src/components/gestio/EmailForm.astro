@@ -1,0 +1,20 @@
+---
+// One email with a button: stop it, or allow it again.
+interface Props {
+  email: string;
+  stop: boolean;
+}
+const { email, stop } = Astro.props;
+---
+
+<form method="post">
+  <input
+    type="hidden"
+    name="action"
+    value={stop ? 'email-stop' : 'email-allow'}
+  />
+  <input type="hidden" name="email" value={email} />
+  <button class="text-link" type="submit">
+    {stop ? 'Dar de baja' : 'Volver a permitir'}
+  </button>
+</form>

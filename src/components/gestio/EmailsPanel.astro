@@ -1,0 +1,87 @@
+---
+// Who gets which emails: stop someone who asked, see what went out, the
+// notice list and who is stopped.
+import EmailKinds from './EmailKinds.astro';
+import EmailForm from './EmailForm.astro';
+import Notice from './Notice.astro';
+import { shortDate } from '../../lib/gestio/format';
+import type { EmailOverview } from '../../lib/email-admin';
+interface Props {
+  emails: EmailOverview;
+  notice: string;
+}
+const { emails, notice } = Astro.props;
+const confirmed = emails.list.filter((s) => s.confirmed).length;
+---
+
+<section id="emails" aria-labelledby="emails-title">
+  <h2 id="emails-title">Emails</h2>
+  <Notice text={notice} />
+  <p class="admin-meta">
+    Si alguien te pide que no le escribas más, dale de baja aquí: sale de la
+    lista de avisos y deja de recibir todos los emails automáticos. Solo le
+    seguirán llegando la confirmación y el recordatorio de un pedido que haga él
+    mismo.
+  </p>
+  <form method="post" class="admin-mail-stop">
+    <input type="hidden" name="action" value="email-stop" />
+    <div class="field">
+      <label for="stop-email">Email</label>
+      <input
+        id="stop-email"
+        name="email"
+        type="email"
+        maxlength="254"
+        required
+        autocomplete="off"
+      />
+    </div>
+    <button class="button admin-danger" type="submit">
+      Dar de baja
+    </button>
+  </form>
+  <EmailKinds sent={emails.sent} />
+  <h3>
+    Lista de avisos ({confirmed} confirmados, {emails.list.length - confirmed}{' '}
+    sin confirmar)
+  </h3>
+  <p class="admin-meta">
+    Reciben «hornada abierta», «último aviso» y las campañas. Los que no han
+    confirmado no reciben nada.
+  </p>
+  <details class="admin-mail">
+    <summary>Ver la lista</summary>
+    {emails.list.length === 0 ? (
+      <p class="admin-meta">Todavía no hay nadie.</p>
+    ) : (
+      <ul class="admin-mail-list">
+        {emails.list.map((s) => (
+          <li>
+            <span>
+              {s.email}
+              {!s.confirmed && <span class="admin-meta"> · sin confirmar</span>}
+            </span>
+            <span class="admin-meta">
+              desde {shortDate(s.since)} · {s.source}
+            </span>
+            <EmailForm email={s.email} stop />
+          </li>
+        ))}
+      </ul>
+    )}
+  </details>
+  <h3>Dados de baja ({emails.stopped.length})</h3>
+  {emails.stopped.length === 0 ? (
+    <p class="admin-meta">Nadie por ahora.</p>
+  ) : (
+    <ul class="admin-mail-list">
+      {emails.stopped.map((s) => (
+        <li>
+          <span>{s.email}</span>
+          <span class="admin-meta">desde {shortDate(s.at)}</span>
+          <EmailForm email={s.email} stop={false} />
+        </li>
+      ))}
+    </ul>
+  )}
+</section>

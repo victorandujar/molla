@@ -1,0 +1,122 @@
+/* Gestión: pestañas, fases de la hornada, avisos, dinero y clientes. */
+.panel-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 20px calc(-1 * var(--gutter)) 0;
+  padding: 0 var(--gutter);
+  background: var(--paper);
+  border-bottom: 1.5px solid var(--line-strong);
+}
+.panel-tabs a {
+  padding: 14px 4px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.panel-tabs a[aria-current='page'] {
+  color: var(--ink);
+  border-bottom-color: var(--orange);
+}
+.panel-phases {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 24px 0 0;
+  padding: 0;
+  counter-reset: phase;
+}
+.panel-phases li {
+  counter-increment: phase;
+  padding: 10px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  background: var(--paper-2);
+  color: var(--muted);
+}
+.panel-phases li::before {
+  content: counter(phase) '. ';
+}
+.panel-phases li[data-state='past'] {
+  background: var(--card);
+}
+.panel-phases li[data-state='now'] {
+  background: var(--cobalt);
+  color: var(--card);
+}
+.panel-attention {
+  margin-top: 24px;
+  padding: 16px;
+  border: 2px solid var(--orange);
+  background: var(--card);
+}
+.panel-attention h2 {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+.panel-attention ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.panel-attention li + li {
+  margin-top: 6px;
+}
+.panel-attention li[data-tone='urgent'] {
+  color: var(--rust);
+  font-weight: 700;
+}
+.panel-attention a {
+  color: inherit;
+}
+.admin-stats div[data-zero] dd {
+  color: var(--muted);
+  font-weight: 600;
+}
+.admin-money {
+  margin: 0;
+  background: var(--card);
+}
+.admin-money div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-money dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.admin-money div[data-strong] {
+  background: var(--cobalt);
+  color: var(--card);
+  font-size: 1.15rem;
+}
+.admin-money div[data-strong] dd {
+  font-weight: 800;
+}
+.panel-search label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.panel-search div {
+  display: flex;
+  gap: 8px;
+}
+.panel-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}

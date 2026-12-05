@@ -1,0 +1,24 @@
+---
+// Find a customer by name, phone or email.
+interface Props {
+  query: string;
+}
+const { query } = Astro.props;
+---
+
+<form method="get" class="panel-search" role="search">
+  <label for="q">Buscar cliente</label>
+  <div>
+    <input
+      id="q"
+      name="q"
+      type="search"
+      value={query}
+      placeholder="Nombre, teléfono o email"
+      autocomplete="off"
+    />
+    <button class="button" type="submit">
+      Buscar
+    </button>
+  </div>
+</form>

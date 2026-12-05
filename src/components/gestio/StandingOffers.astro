@@ -1,0 +1,46 @@
+---
+// Customers who already bought and have no pa fix yet: one tap opens
+// WhatsApp with the offer in their language.
+import { pickupDay } from '../../lib/email-templates';
+import { plural, whatsappHref } from '../../lib/gestio/format';
+import { offerStanding } from '../../lib/gestio/messages';
+import type { StandingCandidate } from '../../lib/subscriptions';
+interface Props {
+  candidates: StandingCandidate[];
+}
+const { candidates } = Astro.props;
+const language = { ca: 'catalán', es: 'castellano', en: 'inglés' };
+---
+
+<section id="ofrecer" aria-labelledby="ofrecer-title">
+  <h2 id="ofrecer-title">Ofrecer pan fijo ({candidates.length})</h2>
+  <p>
+    Ya te han comprado y todavía no tienen pan fijo. El botón abre WhatsApp con
+    la propuesta escrita en su idioma.
+  </p>
+  {candidates.length === 0 && <p>Nadie pendiente por ahora.</p>}
+  <ul class="admin-orders">
+    {candidates.map((c) => (
+      <li data-status="CONFIRMED">
+        <div class="admin-order-top">
+          <strong class="admin-code">{c.name}</strong>
+          <span class="admin-badge">
+            {plural(c.orders, 'pedido', 'pedidos')}
+          </span>
+        </div>
+        <p class="admin-meta">
+          Último: {pickupDay(c.lastDate)} · {language[c.lang]}
+        </p>
+        <p class="admin-contact">
+          <a
+            href={whatsappHref(c.phone, offerStanding(c, Astro.url.origin))}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ofrecer pan fijo por WhatsApp ↗
+          </a>
+        </p>
+      </li>
+    ))}
+  </ul>
+</section>

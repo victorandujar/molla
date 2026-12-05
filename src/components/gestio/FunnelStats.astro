@@ -1,0 +1,53 @@
+---
+// The last 28 days: visits to orders, the pa fix, the notice list and the
+// emails sent.
+import type { loadNumbers } from '../../lib/gestio/load';
+interface Props {
+  data: Awaited<ReturnType<typeof loadNumbers>>;
+}
+const { events, standing, waitlist, sends } = Astro.props.data;
+const steps = [
+  ['landing_view', 'Visitas'],
+  ['view_current_bake', 'Ven la hornada'],
+  ['click_reserve', 'Pulsan «Reservar» en una página'],
+  ['start_reservation', 'Empiezan a reservar'],
+  ['form_start', 'Empiezan a rellenar sus datos'],
+  ['reservation_submit', 'Pulsan «Confirmar la reserva»'],
+  ['reservation_error', 'Les sale un error al reservar'],
+  ['reservation_completed', 'Reservan'],
+  ['click_whatsapp_order', 'Pulsan «Reservar por WhatsApp»'],
+  ['click_whatsapp', 'Pulsan WhatsApp (dudas y otros)'],
+  ['waitlist_signup', 'Se apuntan al aviso'],
+] as const;
+const mails = [
+  ['open', 'Emails «hornada abierta»'],
+  ['last', 'Emails «último aviso»'],
+  ['thanks', 'Emails «¿qué tal el pan?»'],
+  ['pafix', 'Emails oferta pan fijo'],
+  ['reward', 'Emails regalo por invitar'],
+  ['campaign', 'Emails de campaña (Navidad…)'],
+] as const;
+const rows: [string, string | number][] = [
+  ...steps.map(([k, label]): [string, number] => [label, events[k] || 0]),
+  [
+    'Pan fijo activos',
+    `${standing.active} (${standing.loaves} hogazas/semana)`,
+  ],
+  ['Pan fijo en pausa', standing.paused],
+  ['Avisos confirmados', waitlist.confirmed],
+  ['Avisos sin confirmar', waitlist.pending],
+  ...mails.map(([k, label]): [string, number] => [label, sends[k] || 0]),
+];
+---
+
+<section aria-labelledby="funnel-title">
+  <h2 id="funnel-title">Últimos 28 días</h2>
+  <dl class="admin-stats">
+    {rows.map(([label, value]) => (
+      <div>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

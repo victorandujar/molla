@@ -1,0 +1,14 @@
+---
+// One line saying what the last action did, or nothing.
+interface Props {
+  text: string;
+  alert?: boolean;
+}
+const { text, alert = false } = Astro.props;
+---
+
+{text && (
+  <p class="admin-notice" role={alert ? 'alert' : 'status'}>
+    {text}
+  </p>
+)}

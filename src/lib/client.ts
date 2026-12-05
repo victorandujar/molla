@@ -1786,25 +1786,3 @@ if (reviewsSection) {
 if (matchMedia('(hover: none)').matches)
   for (const photo of document.querySelectorAll('[data-bread-photo].has-cut'))
     photo.addEventListener('click', () => photo.classList.toggle('show-cut'));
-
-// "Copiar mensaje" in /gestio: copies the text of the field it names. The
-// button shows only with JavaScript; without clipboard access the text is
-// left selected to copy by hand.
-for (const button of document.querySelectorAll<HTMLButtonElement>(
-  'button[data-copy]',
-)) {
-  const field = document.getElementById(button.dataset.copy || '');
-  if (!(field instanceof HTMLTextAreaElement)) continue;
-  const label = button.textContent || '';
-  button.hidden = false;
-  button.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(field.value);
-    } catch {
-      field.select();
-      return;
-    }
-    button.textContent = button.dataset.copied || label;
-    setTimeout(() => (button.textContent = label), 2500);
-  });
-}
