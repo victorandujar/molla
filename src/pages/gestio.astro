@@ -110,6 +110,7 @@ if (Astro.request.method === 'POST') {
     // talked to the baker.
     let why = '';
     let bakeId = '';
+    let created = '';
     try {
       const active = await currentBake();
       // The open bake, or the one that closed earlier today when the owner
@@ -131,10 +132,12 @@ if (Astro.request.method === 'POST') {
       });
       if (!parsed.success) why = issue(parsed.error, 'invalid');
       else
-        await reserve({ ...parsed.data, lang: 'es' }, undefined, {
-          late,
-          owner: true,
-        });
+        created = (
+          await reserve({ ...parsed.data, lang: 'es' }, undefined, {
+            late,
+            owner: true,
+          })
+        ).id;
     } catch (e) {
       why = e instanceof AppError ? e.key : 'reservationFailed';
       if (!(e instanceof AppError))
@@ -144,6 +147,8 @@ if (Astro.request.method === 'POST') {
         );
     }
     const query = new URLSearchParams({ bake: bakeId, manual: why || 'ok' });
+    // The order just noted, to show its message ready to copy.
+    if (created) query.set('pedido', created);
     return Astro.redirect(`/gestio?${query.toString()}#manual`, 303);
   } else if (
     signedIn &&
@@ -454,6 +459,26 @@ const manualNotice = !manual
   : manual === 'ok'
     ? 'Pedido apuntado. Ya cuenta en la hornada y en la lista de pedidos.'
     : `No se ha podido apuntar: ${isMessageKey(manual) ? messages.es[manual] : 'revisa los datos.'}`;
+// The order just noted by hand, and the message to paste back to whoever
+// asked for it on WhatsApp or Instagram: code, items and what to pay.
+const noted =
+  manual === 'ok'
+    ? data?.orders.find((o) => o.id === Astro.url.searchParams.get('pedido'))
+    : undefined;
+const notedMessage = noted
+  ? [
+      `Pedido - ${noted.code}`,
+      '',
+      ...orderItems(noted).map(
+        (i) => `${i.quantity} × ${i.name} · ${money(i.quantity * i.unitPrice)}`,
+      ),
+      ...(noted.delivery && noted.shipping
+        ? [`Envío · ${money(noted.shipping)}`]
+        : []),
+      '',
+      `Total a pagar: ${money(noted.total)}`,
+    ].join('\n')
+  : '';
 const bakeLabel = (b: { number: string; pickupDate: string }) =>
   `${b.number} · ${pickupDay(b.pickupDate)}`;
 // Where a manual order can go: the open bake, and the one that closed earlier
@@ -998,6 +1023,29 @@ import {
             <p class="admin-notice" role="status">
               {manualNotice}
             </p>
+          )}
+          {notedMessage && (
+            <div class="admin-copy">
+              <label for="m-message">
+                Mensaje para {noted!.name.split(' ')[0]}: cópialo y pégalo en
+                el chat
+              </label>
+              <textarea
+                id="m-message"
+                readonly
+                rows={notedMessage.split('\n').length}
+                set:text={notedMessage}
+              ></textarea>
+              <button
+                type="button"
+                class="button"
+                data-copy="m-message"
+                data-copied="Copiado ✓"
+                hidden
+              >
+                Copiar mensaje
+              </button>
+            </div>
           )}
           <details class="admin-manual" open={!!manual && manual !== 'ok'}>
             <summary class="button">+ Pedido manual</summary>

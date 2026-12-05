@@ -4307,6 +4307,25 @@ details[open] p {
 .admin-manual {
   margin-top: 16px;
 }
+/* El mensaje del pedido apuntado, listo para copiar y pegar en el chat. */
+.admin-copy {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.admin-copy textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--cobalt);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.admin-copy .button {
+  justify-self: start;
+}
 .admin-manual summary {
   display: inline-flex;
   cursor: pointer;

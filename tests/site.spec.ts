@@ -1550,6 +1550,25 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
   expect(orders[0].name).toBe('Clara Insta');
   expect(orders[0].source).toBe('instagram');
   expect(orders[0].total).toBe(1470);
+  // The message to paste back in the chat: code, items and what to pay.
+  const message = page.locator('#m-message');
+  expect((await message.inputValue()).replace(/\u00a0/g, ' ')).toBe(
+    [
+      `Pedido - ${orders[0].code}`,
+      '',
+      '2 × La de cada semana · 10,00 €',
+      '1 × Croissant · 2,20 €',
+      '1 × Pain au chocolat · 2,50 €',
+      '',
+      'Total a pagar: 14,70 €',
+    ].join('\n'),
+  );
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Copiar mensaje' }).click();
+  await expect(page.getByRole('button', { name: 'Copiado ✓' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    await message.inputValue(),
+  );
   // Home delivery without an address is refused with the reason.
   await manual.locator('summary').click();
   await manual.locator('#m-quantity').fill('1');
