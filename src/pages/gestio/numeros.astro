@@ -1,0 +1,54 @@
+---
+// Números: the cash-up of the bake on show, the emails and the last 28 days.
+import PanelLayout from '../../components/gestio/PanelLayout.astro';
+import CashUp from '../../components/gestio/CashUp.astro';
+import EmailsPanel from '../../components/gestio/EmailsPanel.astro';
+import FunnelStats from '../../components/gestio/FunnelStats.astro';
+import { panelRequest } from '../../lib/gestio/request';
+import {
+  loadBake,
+  loadNumbers,
+  previousOrders,
+  type BakeData,
+} from '../../lib/gestio/load';
+import { notices } from '../../lib/gestio/notices';
+import type { Order } from '../../lib/domain';
+
+const panel = await panelRequest(Astro);
+if (panel instanceof Response) return panel;
+let data: BakeData | undefined;
+let numbers: Awaited<ReturnType<typeof loadNumbers>> | undefined;
+let previous: Order[] | undefined;
+let error = '';
+if (panel.signedIn)
+  try {
+    [data, numbers] = await Promise.all([
+      loadBake(Astro.url.searchParams.get('bake')),
+      loadNumbers(),
+    ]);
+    previous = await previousOrders(data);
+  } catch (e) {
+    console.error('Numbers screen failed', e instanceof Error ? e.message : e);
+    error = 'No se han podido cargar los datos. Recarga en unos segundos.';
+  }
+const n = notices(Astro.url.searchParams);
+---
+
+<PanelLayout
+  title="Números"
+  tab="numeros"
+  panel={panel}
+  bake={data?.bake}
+  bakes={data?.bakes}
+  error={error}
+>
+  {data && numbers && (
+    <>
+      <CashUp orders={data.orders} previous={previous} />
+      {numbers.emails && (
+        <EmailsPanel emails={numbers.emails} notice={n.mail} />
+      )}
+      <FunnelStats data={numbers} />
+    </>
+  )}
+</PanelLayout>

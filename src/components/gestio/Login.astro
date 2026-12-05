@@ -1,0 +1,34 @@
+---
+// The panel's only door: one password, posted to the page asked for.
+interface Props {
+  error: string;
+}
+const { error } = Astro.props;
+---
+
+<form method="post" class="admin-login">
+  <p class="kicker">Gestión</p>
+  <h1>Entrar</h1>
+  <input type="hidden" name="action" value="login" />
+  <div class="field">
+    <label for="password">Contraseña</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      required
+    />
+  </div>
+  {error && (
+    <p class="form-error" role="alert">
+      {error}
+    </p>
+  )}
+  <button class="button full" type="submit">
+    Entrar
+  </button>
+</form>

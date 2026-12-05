@@ -1,0 +1,122 @@
+/* Reparto: hecho para el móvil en el coche, con botones grandes. */
+.route-round + .route-round {
+  margin-top: 32px;
+}
+.route-maps {
+  display: grid;
+  gap: 8px;
+}
+.route-stops {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.route-stop {
+  padding: 16px;
+  background: var(--card);
+  border-left: 6px solid var(--cobalt);
+  scroll-margin-top: 72px;
+}
+.route-stop[data-done] {
+  border-left-color: var(--line-strong);
+  opacity: 0.6;
+}
+.route-stop p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.route-stop-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.route-stop-head > div:not(.route-move) {
+  flex: 1;
+  display: grid;
+}
+.route-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--cobalt);
+  color: var(--card);
+  font-weight: 800;
+}
+.route-name {
+  font-size: 1.2rem;
+}
+.route-move {
+  display: flex;
+  gap: 4px;
+}
+.route-icon {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.route-pay {
+  padding: 10px 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: var(--orange);
+  color: var(--night);
+}
+.route-pay[data-paid] {
+  background: var(--cobalt);
+  color: var(--card);
+}
+.route-stop[data-done] .route-pay {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.route-where {
+  display: grid;
+  gap: 4px;
+}
+.route-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.route-links .button {
+  justify-content: center;
+  padding-inline: 8px;
+}
+.route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 12px;
+}
+.route-actions form:first-child {
+  flex: 1 0 100%;
+}
+.route-actions form:first-child .button {
+  width: 100%;
+  justify-content: center;
+  min-height: 56px;
+  font-size: 1.05rem;
+}
+.route-missed summary {
+  cursor: pointer;
+  font-size: 1rem;
+}
+.route-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 32px calc(-1 * var(--gutter)) 0;
+  padding: 14px var(--gutter);
+  background: var(--night);
+  color: var(--card);
+  font-size: 1.05rem;
+}
+[aria-busy='true'] {
+  opacity: 0.6;
+}

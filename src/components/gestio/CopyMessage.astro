@@ -1,0 +1,29 @@
+---
+// A message ready to paste in a chat, with a button to copy it (the button
+// appears only with JavaScript; without it, the text can be selected).
+interface Props {
+  id: string;
+  label: string;
+  text: string;
+}
+const { id, label, text } = Astro.props;
+---
+
+<div class="admin-copy">
+  <label for={id}>{label}</label>
+  <textarea
+    id={id}
+    readonly
+    rows={text.split('\n').length}
+    set:text={text}
+  ></textarea>
+  <button
+    type="button"
+    class="button"
+    data-copy={id}
+    data-copied="Copiado ✓"
+    hidden
+  >
+    Copiar mensaje
+  </button>
+</div>

@@ -1,0 +1,72 @@
+---
+// The automatic emails sent in the last 28 days, by kind.
+import { shortDate } from '../../lib/gestio/format';
+import type { EmailKind, EmailOverview } from '../../lib/email-admin';
+interface Props {
+  sent: EmailOverview['sent'];
+}
+const { sent } = Astro.props;
+const kinds: [EmailKind, string, string][] = [
+  [
+    'confirmation',
+    'Confirmación de pedido',
+    'Al reservar en la web. Es del pedido: sale aunque la persona esté dada de baja.',
+  ],
+  [
+    'reminder',
+    'Recordatorio de recogida',
+    'La víspera de la entrega. Es del pedido: sale aunque esté dada de baja.',
+  ],
+  [
+    'open',
+    '«Hornada abierta»',
+    'A la lista de avisos cuando abre la hornada del sábado.',
+  ],
+  ['last', '«Último aviso»', 'A la lista de avisos el día del cierre.'],
+  [
+    'campaign',
+    'Campañas (Navidad…)',
+    'A la lista de avisos, en las fechas de cada campaña.',
+  ],
+  [
+    'thanks',
+    '«¿Qué tal el pan?»',
+    'Al día siguiente del primer pedido, con la reseña de Google.',
+  ],
+  ['pafix', 'Oferta del pan fijo', 'Después del segundo pedido.'],
+  [
+    'reward',
+    'Croissant de regalo por invitar',
+    'A quien invitó a alguien que ya ha recibido su pedido.',
+  ],
+];
+---
+
+<h3>Enviados en los últimos 28 días</h3>
+<div class="admin-mail-kinds">
+  {kinds.map(([kind, label, when]) => (
+    <details class="admin-mail">
+      <summary>
+        {label} · <strong>{sent[kind].length}</strong>
+      </summary>
+      <p class="admin-meta">{when}</p>
+      {sent[kind].length === 0 ? (
+        <p class="admin-meta">Ninguno en estos 28 días.</p>
+      ) : (
+        <ul class="admin-mail-list">
+          {sent[kind].map((r) => (
+            <li>
+              <span>{r.email}</span>
+              <span class="admin-meta">
+                {shortDate(r.at)}
+                {kind === 'confirmation' || kind === 'reminder'
+                  ? ` · ${r.ref}`
+                  : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  ))}
+</div>

@@ -1,0 +1,42 @@
+---
+// Which bake this is, its state, and the other bakes to jump to.
+import { bakeState } from '../../lib/domain';
+import { ui } from '../../lib/i18n';
+import { pickupDay } from '../../lib/email-templates';
+import type { ActiveBake } from '../../lib/store';
+
+interface Props {
+  bake: ActiveBake;
+  bakes: ActiveBake[];
+}
+const { bake, bakes } = Astro.props;
+const path = Astro.url.pathname;
+---
+
+<div class="admin-head">
+  <div>
+    <p class="kicker">
+      Hornada {bake.number} · {ui.es.status[bakeState(bake, bake.reserved)]}
+    </p>
+    <h1>{pickupDay(bake.pickupDate)}</h1>
+    <p>{bake.pickupWindow || 'Franja sin definir'}</p>
+  </div>
+  <form method="post">
+    <input type="hidden" name="action" value="logout" />
+    <button class="text-link" type="submit">
+      Salir
+    </button>
+  </form>
+</div>
+{bakes.length > 1 && (
+  <nav class="admin-bakes" aria-label="Hornadas">
+    {bakes.map((b) => (
+      <a
+        href={`${path}?bake=${encodeURIComponent(b.id)}`}
+        aria-current={b.id === bake.id ? 'page' : undefined}
+      >
+        {b.number}
+      </a>
+    ))}
+  </nav>
+)}

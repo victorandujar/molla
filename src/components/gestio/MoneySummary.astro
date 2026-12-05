@@ -1,0 +1,32 @@
+---
+// The bake's money at a glance: what is already paid by card, and what is
+// still to collect at the door, split by cash and Bizum.
+import { bakeMoney } from '../../lib/gestio/money';
+import { money } from '../../lib/config';
+import type { Order } from '../../lib/domain';
+interface Props {
+  orders: Order[];
+}
+const m = bakeMoney(Astro.props.orders);
+const rows = [
+  { label: 'Por cobrar', value: m.due, strong: true },
+  { label: '· en efectivo', value: m.dueCash },
+  { label: '· por Bizum', value: m.dueBizum },
+  { label: 'Ya pagado con tarjeta', value: m.card },
+  { label: 'Cobrado al entregar', value: m.cash + m.bizum },
+  { label: 'Total de la hornada', value: m.total },
+  { label: 'Envíos', value: m.shipping },
+];
+---
+
+<section aria-labelledby="money-title">
+  <h2 id="money-title">Dinero</h2>
+  <dl class="admin-money">
+    {rows.map((r) => (
+      <div data-strong={r.strong ? '' : undefined}>
+        <dt>{r.label}</dt>
+        <dd>{money(r.value)}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

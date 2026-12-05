@@ -1,0 +1,81 @@
+---
+// One pa fix: what, how often, where, and pause, resume or end it.
+import { bananaSplit, standingDayOf } from '../../lib/domain';
+import { standingFrequency, ui } from '../../lib/i18n';
+import { townById } from '../../lib/delivery';
+import { telHref, whatsappHref } from '../../lib/gestio/format';
+import type { Subscription } from '../../lib/domain';
+interface Props {
+  sub: Subscription;
+}
+const { sub: s } = Astro.props;
+const names = ui.es.catalog;
+const { whole, half } = bananaSplit(s.banana);
+const items = [
+  s.quantity ? `${s.quantity} × ${names.loaf}` : '',
+  whole ? `${whole} × ${names.bananaWhole}` : '',
+  half ? `${half} × ${names.bananaHalf}` : '',
+]
+  .filter(Boolean)
+  .join(' · ');
+const label = { ACTIVE: 'Activo', PAUSED: 'En pausa', CANCELLED: 'De baja' };
+---
+
+<li data-status={s.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED'}>
+  <div class="admin-order-top">
+    <strong class="admin-code">{s.name}</strong>
+    <span class="admin-badge">{label[s.status]}</span>
+  </div>
+  <p class="admin-name">
+    {items} ·{' '}
+    {standingFrequency('es', s.frequency, standingDayOf(s)).toLowerCase()}
+    {s.skipRemaining > 0 && ' · salta la próxima entrega'}
+  </p>
+  <p class="admin-contact">
+    <a href={telHref(s.phone)}>{s.phone}</a>
+    <a href={whatsappHref(s.phone)} target="_blank" rel="noopener noreferrer">
+      WhatsApp ↗
+    </a>
+    <a href={`mailto:${s.email}`}>{s.email}</a>
+  </p>
+  <p class="admin-meta">
+    {s.delivery === 'home'
+      ? `A domicilio · ${townById(s.town)?.name ?? s.town} · ${s.address}`
+      : 'Recogida en Sant Boi'}
+  </p>
+  {s.status !== 'CANCELLED' && (
+    <div class="admin-actions">
+      <form method="post">
+        <input type="hidden" name="action" value="sub" />
+        <input type="hidden" name="sub" value={s.id} />
+        <button
+          class="button"
+          name="to"
+          value={s.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'}
+          type="submit"
+        >
+          {s.status === 'ACTIVE' ? 'Pausar' : 'Reanudar'}
+        </button>
+      </form>
+      <details>
+        <summary>Dar de baja…</summary>
+        <form method="post">
+          <input type="hidden" name="action" value="sub" />
+          <input type="hidden" name="sub" value={s.id} />
+          <p>
+            Deja de prepararle pedidos y cancela el de esta semana si aún está
+            abierto. No se puede deshacer: tendría que volver a apuntarse.
+          </p>
+          <button
+            class="button admin-danger"
+            name="to"
+            value="CANCELLED"
+            type="submit"
+          >
+            Sí, dar de baja a {s.name}
+          </button>
+        </form>
+      </details>
+    </div>
+  )}
+</li>

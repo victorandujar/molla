@@ -378,7 +378,7 @@ test('the panel shows the pa fix goal and whom to offer it to', async ({
       ],
     }),
   );
-  await page.goto('/gestio');
+  await page.goto('/gestio/clientes');
   await page.locator('input[name=password]').fill('e2e-password-local');
   await page.locator('form button[type=submit]').first().click();
   // 1 weekly + 2 every other week = 2 loaves a week.
@@ -510,7 +510,7 @@ test('owner panel needs the password and marks orders at pickup', async ({
   await expect(card).toContainText('Marta');
   await card.getByRole('button', { name: 'Marcar recogido' }).click();
   await expect(page.locator('.admin-notice')).toHaveText(
-    'Pedido marcado como recogido.',
+    'Pedido marcado como entregado.',
   );
   expect((await readData()).orders[0].status).toBe('COLLECTED');
   await page
@@ -1297,7 +1297,7 @@ test('owner panel lists pa fix subscribers and can pause, resume and cancel them
     },
   });
   expect(joined.status()).toBe(201);
-  await page.goto('/gestio');
+  await page.goto('/gestio/clientes');
   await page.getByLabel('Contraseña').fill('e2e-password-local');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.locator('#panfijo-title')).toContainText('1 activos');
@@ -1550,6 +1550,25 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
   expect(orders[0].name).toBe('Clara Insta');
   expect(orders[0].source).toBe('instagram');
   expect(orders[0].total).toBe(1470);
+  // The message to paste back in the chat: code, items and what to pay.
+  const message = page.locator('#m-message');
+  expect((await message.inputValue()).replace(/\u00a0/g, ' ')).toBe(
+    [
+      `Pedido - ${orders[0].code}`,
+      '',
+      '2 × La de cada semana · 10,00 €',
+      '1 × Croissant · 2,20 €',
+      '1 × Pain au chocolat · 2,50 €',
+      '',
+      'Total a pagar: 14,70 €',
+    ].join('\n'),
+  );
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Copiar mensaje' }).click();
+  await expect(page.getByRole('button', { name: 'Copiado ✓' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    await message.inputValue(),
+  );
   // Home delivery without an address is refused with the reason.
   await manual.locator('summary').click();
   await manual.locator('#m-quantity').fill('1');
@@ -1893,10 +1912,157 @@ test('not collected: that phone pays by card next time', async ({
   expect(refused.status()).toBe(409);
   expect((await refused.json()).error).toContain('Con tarjeta');
   expect((await book('card')).status()).toBe(201);
-  await page.goto('/gestio#tarjeta');
+  await page.goto('/gestio/clientes#tarjeta');
   await page
     .locator('#tarjeta')
     .getByRole('button', { name: 'Quitar de la lista' })
     .click();
   expect((await book('cash')).status()).toBe(201);
+});
+
+test('delivery round: stops by town, reorder, Maps, delivered without reloading, customers and cash-up', async ({
+  page,
+  request,
+}) => {
+  const bakeId = await bakeIdOf(request);
+  const book = (name: string, phone: string, town: string) =>
+    request.post('/api/reservations?lang=es', {
+      headers: origin,
+      data: {
+        requestId: crypto.randomUUID(),
+        bakeId,
+        name,
+        phone,
+        product: 'clasica',
+        quantity: 4,
+        delivery: 'home',
+        town,
+        address: `Carrer ${name} 1`,
+        privacy: 'yes',
+        payment: 'cash',
+      },
+    });
+  for (const [name, phone, town] of [
+    ['Boi Primer', '611000001', 'sant-boi'],
+    ['Coloma Segon', '611000002', 'santa-coloma'],
+    ['Cornella Tercer', '611000003', 'cornella'],
+  ])
+    expect((await book(name!, phone!, town!)).status()).toBe(201);
+  await page.goto('/gestio/reparto');
+  await page.getByLabel('Contraseña').fill('e2e-password-local');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.locator('#ruta .route-stop')).toHaveCount(3);
+  const names = () => page.locator('#ruta .route-name').allTextContents();
+  // The default way round: Santa Coloma, Cornellà, Sant Boi.
+  expect(await names()).toEqual([
+    'Coloma Segon',
+    'Cornella Tercer',
+    'Boi Primer',
+  ]);
+  const maps = page.getByRole('link', { name: /Abrir ruta en Google Maps/ });
+  const url = new URL((await maps.getAttribute('href'))!);
+  expect(url.searchParams.get('destination')).toContain('Carrer Boi Primer 1');
+  expect(url.searchParams.get('waypoints')!.split('|')).toHaveLength(2);
+  await expect(page.locator('.route-bar')).toContainText('Quedan 3 entregas');
+  // Sant Boi first today.
+  await page.getByRole('button', { name: 'Subir a Boi Primer' }).click();
+  await expect
+    .poll(names)
+    .toEqual(['Coloma Segon', 'Boi Primer', 'Cornella Tercer']);
+  await page.getByRole('button', { name: 'Subir a Boi Primer' }).click();
+  await expect
+    .poll(names)
+    .toEqual(['Boi Primer', 'Coloma Segon', 'Cornella Tercer']);
+  // The order is kept for the bake.
+  await page.reload();
+  expect(await names()).toEqual([
+    'Boi Primer',
+    'Coloma Segon',
+    'Cornella Tercer',
+  ]);
+  const first = page.locator('.route-stop', { hasText: 'Boi Primer' });
+  await expect(first.locator('.route-pay')).toHaveText(
+    /COBRAR 20,00\s€ · EFECTIVO/,
+  );
+  await first.getByRole('button', { name: 'Bolsa por preparar' }).click();
+  await expect(
+    first.getByRole('button', { name: 'Bolsa lista ✓' }),
+  ).toBeVisible();
+  // Delivered: the page stays where it is, the stop is done.
+  const before = page.url();
+  await first.getByRole('button', { name: 'Entregado ✓' }).click();
+  await expect(first.locator('.route-pay')).toHaveText('Entregado ✓');
+  expect(page.url()).toBe(before);
+  await expect(page.locator('.route-bar')).toContainText('Quedan 2 entregas');
+  const orders = (await readData()).orders;
+  const boi = orders.find((o: { name: string }) => o.name === 'Boi Primer');
+  expect(boi.status).toBe('COLLECTED');
+  expect(boi.packed).toBe(true);
+  // Maps now goes only through the stops left.
+  const left = new URL(
+    (await page
+      .getByRole('link', { name: /Abrir ruta en Google Maps/ })
+      .getAttribute('href'))!,
+  );
+  expect(left.searchParams.get('waypoints')).toContain('Coloma');
+  expect(left.searchParams.get('destination')).toContain('Cornella');
+  await page
+    .getByRole('button', { name: 'Volver a ordenar por pueblos' })
+    .click();
+  await expect
+    .poll(names)
+    .toEqual(['Coloma Segon', 'Cornella Tercer', 'Boi Primer']);
+  // Customers: one card per phone, found by name or phone.
+  await page.getByRole('link', { name: 'Clientes' }).click();
+  await page.getByLabel('Buscar cliente').fill('611 000 002');
+  await page.getByRole('button', { name: 'Buscar' }).click();
+  const found = page.locator('#clientes .panel-customer');
+  await expect(found).toHaveCount(1);
+  await expect(found).toContainText('Coloma Segon');
+  await expect(found).toContainText('Santa Coloma de Cervelló');
+  // Cash-up: the delivered order counts as cash collected.
+  await page.getByRole('link', { name: 'Números' }).click();
+  const cash = page.locator('#caja');
+  await expect(cash).toContainText(/Cobrado en efectivo\s*20,00\s€/);
+  await expect(cash).toContainText(/Falta por cobrar\s*40,00\s€/);
+  await expect(cash).toContainText('Quedan 2 sin marcar');
+  const result = await new AxeBuilder({ page }).analyze();
+  expect(result.violations).toEqual([]);
+});
+
+test('the bake screen leads with the phase, what needs attention and money apart from card payments', async ({
+  page,
+  request,
+}) => {
+  const bakeId = await bakeIdOf(request);
+  const created = await request.post('/api/reservations?lang=es', {
+    headers: origin,
+    data: {
+      requestId: crypto.randomUUID(),
+      bakeId,
+      name: 'Pau Bizum',
+      phone: '611000009',
+      product: 'clasica',
+      quantity: 1,
+      pickup: 'yes',
+      privacy: 'yes',
+      payment: 'bizum',
+    },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto('/gestio');
+  await page.getByLabel('Contraseña').fill('e2e-password-local');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.locator('.panel-phases [aria-current=step]')).toHaveText(
+    'Pedidos abiertos',
+  );
+  const money = page.locator('.admin-money');
+  await expect(money).toContainText(/Por cobrar\s*5,00\s€/);
+  await expect(money).toContainText(/por Bizum\s*5,00\s€/);
+  await expect(money).toContainText(/Ya pagado con tarjeta\s*0,00\s€/);
+  await expect(
+    page.getByRole('link', { name: 'Hornada', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
+  const result = await new AxeBuilder({ page }).analyze();
+  expect(result.violations).toEqual([]);
 });

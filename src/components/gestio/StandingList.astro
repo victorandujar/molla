@@ -1,0 +1,29 @@
+---
+// Everyone with a pa fix, and the goal.
+import StandingGoal from './StandingGoal.astro';
+import StandingCard from './StandingCard.astro';
+import Notice from './Notice.astro';
+import type { subscriptionStats } from '../../lib/subscriptions';
+import type { Subscription } from '../../lib/domain';
+interface Props {
+  subs: Subscription[];
+  standing: Awaited<ReturnType<typeof subscriptionStats>>;
+  notice: string;
+}
+const { subs, standing, notice } = Astro.props;
+---
+
+<section id="panfijo" aria-labelledby="panfijo-title">
+  <h2 id="panfijo-title">
+    Pan fijo ({standing.active} activos
+    {standing.paused > 0 && `, ${standing.paused} en pausa`})
+  </h2>
+  <StandingGoal subs={subs} />
+  <Notice text={notice} />
+  {subs.length === 0 && <p>Todavía no hay nadie con pan fijo.</p>}
+  <ul class="admin-orders">
+    {subs.map((s) => (
+      <StandingCard sub={s} />
+    ))}
+  </ul>
+</section>

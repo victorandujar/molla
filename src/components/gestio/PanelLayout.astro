@@ -1,0 +1,51 @@
+---
+// Every screen of the owner's panel: the login when signed out, otherwise
+// the bake's header, the tabs and the screen itself. Spanish only; never
+// indexed.
+import Base from '../../layouts/Base.astro';
+import Login from './Login.astro';
+import Tabs, { type Tab } from './Tabs.astro';
+import BakeHeader from './BakeHeader.astro';
+import type { ActiveBake } from '../../lib/store';
+import type { Panel } from '../../lib/gestio/request';
+import '../../styles/gestio/base.css';
+import '../../styles/gestio/panel.css';
+import '../../styles/gestio/route.css';
+
+interface Props {
+  title: string;
+  tab: Tab;
+  panel: Panel;
+  bake?: ActiveBake;
+  bakes?: ActiveBake[];
+  error?: string;
+}
+const { title, tab, panel, bake, bakes = [], error } = Astro.props;
+---
+
+<Base lang="es" title={`${title} · Gestión · Molla`} noindex>
+  <main id="contenido" class="admin wrap">
+    {!panel.signedIn ? (
+      <Login error={panel.loginError} />
+    ) : (
+      <>
+        {bake ? (
+          <BakeHeader bake={bake} bakes={bakes} />
+        ) : (
+          <div class="admin-head">
+            <h1>{title}</h1>
+            <form method="post">
+              <input type="hidden" name="action" value="logout" />
+              <button class="text-link" type="submit">
+                Salir
+              </button>
+            </form>
+          </div>
+        )}
+        <Tabs current={tab} bakeId={bake?.id} />
+        {error ? <p role="alert">{error}</p> : <slot />}
+      </>
+    )}
+  </main>
+</Base>
+<script src="../../lib/gestio/client.ts"></script>

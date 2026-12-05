@@ -1,0 +1,25 @@
+---
+// Stays at the bottom of the screen while delivering: how much is left.
+import { bakeMoney } from '../../lib/gestio/money';
+import { money } from '../../lib/config';
+import { plural } from '../../lib/gestio/format';
+import type { AdminOrder } from '../../lib/store';
+interface Props {
+  orders: AdminOrder[];
+}
+const { orders } = Astro.props;
+const left = orders.filter((o) => o.status === 'CONFIRMED').length;
+const m = bakeMoney(orders);
+---
+
+<p class="route-bar" role="status">
+  {left === 0 ? (
+    'Todo entregado ✓'
+  ) : (
+    <>
+      {left === 1 ? 'Queda' : 'Quedan'}{' '}
+      <strong>{plural(left, 'entrega', 'entregas')}</strong> · por cobrar{' '}
+      <strong>{money(m.due)}</strong>
+    </>
+  )}
+</p>

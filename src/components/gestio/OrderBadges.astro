@@ -1,0 +1,30 @@
+---
+// The labels on top of an order: code, state, how it is paid and why it
+// stands out.
+import { giftCroissants } from '../../lib/domain';
+import { payBadge, statusLabels } from '../../lib/gestio/format';
+import type { AdminOrder } from '../../lib/store';
+interface Props {
+  order: AdminOrder;
+  prepay: boolean;
+}
+const { order: o, prepay } = Astro.props;
+const gifts = giftCroissants(o);
+---
+
+<div class="admin-order-top">
+  <strong class="admin-code">{o.code}</strong>
+  <span class="admin-badge">{statusLabels[o.status]}</span>
+  <span class="admin-badge" data-pay={o.payment?.status}>
+    {payBadge(o)}
+  </span>
+  {prepay && <span class="admin-badge">Paga con tarjeta (no recogió)</span>}
+  {o.subscription && <span class="admin-badge">Pan fijo</span>}
+  {o.firstOrder && <span class="admin-badge">Primera · vale pan fijo</span>}
+  {gifts > 0 && (
+    <span class="admin-badge">
+      🎁 {gifts} croissant{gifts > 1 ? 's' : ''} de regalo
+      {o.invited ? ' · invitado' : ''}
+    </span>
+  )}
+</div>

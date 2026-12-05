@@ -1,0 +1,126 @@
+---
+// What can be done with one order: delivered or back, cancel, not
+// collected, edit, move to another bake.
+import { paidOnline, orderSummary } from '../../lib/domain';
+import { bakeLabel } from '../../lib/gestio/format';
+import { money } from '../../lib/config';
+import OrderFields from './OrderFields.astro';
+import Notice from './Notice.astro';
+import type { AdminOrder, ActiveBake } from '../../lib/store';
+interface Props {
+  order: AdminOrder;
+  bake: ActiveBake;
+  bakes: ActiveBake[];
+  prepay: boolean;
+  editing: boolean;
+  editNotice: string;
+}
+const { order: o, bake, bakes, prepay, editing, editNotice } = Astro.props;
+const pending = o.status === 'CONFIRMED';
+const live = pending || o.status === 'COLLECTED';
+const others = bakes.filter((b) => b.id !== bake.id);
+---
+
+<div class="admin-actions">
+  {live && (
+    <form method="post">
+      <input type="hidden" name="action" value="status" />
+      <input type="hidden" name="id" value={o.id} />
+      <input type="hidden" name="bake" value={bake.id} />
+      {pending ? (
+        <button class="button" name="to" value="COLLECTED" type="submit">
+          Marcar recogido
+        </button>
+      ) : (
+        <button class="text-link" name="to" value="CONFIRMED" type="submit">
+          Deshacer
+        </button>
+      )}
+    </form>
+  )}
+  {pending && (
+    <details>
+      <summary>Cancelar…</summary>
+      <form method="post">
+        <input type="hidden" name="action" value="status" />
+        <input type="hidden" name="id" value={o.id} />
+        <input type="hidden" name="bake" value={bake.id} />
+        <p>
+          Libera {orderSummary(o)} y avisa al cliente por email.
+          {paidOnline(o) &&
+            ` Está pagado con tarjeta: Mollie le devuelve ${money(o.total)}.`}{' '}
+          No se puede deshacer.
+        </p>
+        <button
+          class="button admin-danger"
+          name="to"
+          value="CANCELLED"
+          type="submit"
+        >
+          Sí, cancelar {o.code}
+        </button>
+      </form>
+    </details>
+  )}
+  {pending && !prepay && (
+    <details>
+      <summary>No lo ha recogido…</summary>
+      <form method="post">
+        <input type="hidden" name="action" value="noshow" />
+        <input type="hidden" name="phone" value={o.phone} />
+        <input type="hidden" name="code" value={o.code} />
+        <input type="hidden" name="bake" value={bake.id} />
+        <p>
+          Si no lo recogió ni avisó: a partir de ahora {o.phone} solo podrá
+          pedir pagando con tarjeta. El pedido no cambia y no se le avisa. Se
+          puede quitar de la lista en Clientes.
+        </p>
+        <button class="button admin-danger" type="submit">
+          Sí, que pague con tarjeta
+        </button>
+      </form>
+    </details>
+  )}
+  {live && (
+    <details open={editing}>
+      <summary>Editar pedido…</summary>
+      <form method="post" class="admin-manual-form">
+        <input type="hidden" name="action" value="edit" />
+        <input type="hidden" name="id" value={o.id} />
+        <input type="hidden" name="bake" value={bake.id} />
+        <p>
+          Cambia lo que haga falta y guarda. El pedido conserva su código; el
+          cupo, los totales y la hoja de amasado se actualizan. No avisa al
+          cliente.
+        </p>
+        {editing && <Notice text={editNotice} alert />}
+        <OrderFields prefix={`e-${o.id}`} order={o} />
+        <button class="button full" type="submit">
+          Guardar cambios en {o.code}
+        </button>
+      </form>
+    </details>
+  )}
+  {live && others.length > 0 && (
+    <details>
+      <summary>Cambiar de hornada…</summary>
+      <form method="post">
+        <input type="hidden" name="action" value="move" />
+        <input type="hidden" name="id" value={o.id} />
+        <input type="hidden" name="bake" value={bake.id} />
+        <p>
+          Para un pedido apuntado en la hornada equivocada. Deja libre su sitio
+          en esta y no avisa al cliente.
+        </p>
+        <select name="to" aria-label="Hornada de destino">
+          {others.map((b) => (
+            <option value={b.id}>{bakeLabel(b)}</option>
+          ))}
+        </select>
+        <button class="button" type="submit">
+          Mover {o.code}
+        </button>
+      </form>
+    </details>
+  )}
+</div>

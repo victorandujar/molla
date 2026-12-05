@@ -574,6 +574,10 @@ export type Order = {
   // Absent on orders created before banana bread could be ordered online:
   // those are `quantity` loaves of `productName`.
   items?: OrderItem[];
+  // Owner's panel only: the stop number the baker gave it in this bake's
+  // delivery round, and whether its bag is ready.
+  routeStop?: number;
+  packed?: boolean;
 };
 export const orderItems = (o: Order): OrderItem[] =>
   o.items?.length

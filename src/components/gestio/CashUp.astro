@@ -1,0 +1,45 @@
+---
+// The close of the bake: what came in and how, what is still out, and the
+// change against the bake before.
+import { cashUp } from '../../lib/gestio/money';
+import { money } from '../../lib/config';
+import type { Order } from '../../lib/domain';
+interface Props {
+  orders: Order[];
+  previous?: Order[];
+}
+const c = cashUp(Astro.props.orders, Astro.props.previous);
+const sign = (cents: number) => (cents > 0 ? '+' : cents < 0 ? '−' : '');
+const rows: [string, string][] = [
+  ['Pedidos', `${c.orders} (${c.delivered} entregados)`],
+  ['Total de la hornada', money(c.total)],
+  ['Pagado con tarjeta', money(c.card)],
+  ['Cobrado en efectivo', money(c.cash)],
+  ['Cobrado por Bizum', money(c.bizum)],
+  ['Falta por cobrar', money(c.due)],
+  ['Envíos', money(c.shipping)],
+];
+if (c.vsPrevious !== null)
+  rows.push([
+    'Frente a la hornada anterior',
+    `${sign(c.vsPrevious)}${money(Math.abs(c.vsPrevious))}`,
+  ]);
+---
+
+<section id="caja" aria-labelledby="cash-title">
+  <h2 id="cash-title">Cierre de caja</h2>
+  {c.notDelivered > 0 && (
+    <p class="admin-notice" role="status">
+      Quedan {c.notDelivered} sin marcar como entregados: el cierre aún puede
+      cambiar.
+    </p>
+  )}
+  <dl class="admin-money">
+    {rows.map(([label, value]) => (
+      <div>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

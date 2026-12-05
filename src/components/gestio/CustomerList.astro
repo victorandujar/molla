@@ -1,0 +1,29 @@
+---
+// The customers found, or the latest ones when nothing was searched.
+import CustomerSearch from './CustomerSearch.astro';
+import CustomerCard from './CustomerCard.astro';
+import { searchCustomers, type Customer } from '../../lib/gestio/customers';
+interface Props {
+  customers: Customer[];
+  query: string;
+}
+const { customers, query } = Astro.props;
+const LATEST = 20;
+const found = query ? searchCustomers(customers, query) : customers;
+const shown = query ? found : found.slice(0, LATEST);
+---
+
+<section id="clientes" aria-labelledby="customers-title">
+  <h2 id="customers-title">Clientes ({customers.length})</h2>
+  <CustomerSearch query={query} />
+  <p class="admin-meta">
+    {query
+      ? `${found.length === 1 ? '1 cliente' : `${found.length} clientes`} con «${query}».`
+      : `Los ${Math.min(LATEST, customers.length)} que pidieron más recientemente. Busca para ver a cualquiera.`}
+  </p>
+  <ul class="admin-orders">
+    {shown.map((c) => (
+      <CustomerCard customer={c} />
+    ))}
+  </ul>
+</section>

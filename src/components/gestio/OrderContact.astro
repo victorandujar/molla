@@ -1,0 +1,53 @@
+---
+// How to reach the customer and where the order goes.
+import { hasMailbox } from '../../lib/domain';
+import { onTheWay } from '../../lib/gestio/messages';
+import { mapsHref, telHref, whatsappHref } from '../../lib/gestio/format';
+import type { AdminOrder } from '../../lib/store';
+interface Props {
+  order: AdminOrder;
+}
+const { order: o } = Astro.props;
+---
+
+<p class="admin-contact">
+  <a href={telHref(o.phone)}>{o.phone}</a>
+  <a href={whatsappHref(o.phone)} target="_blank" rel="noopener noreferrer">
+    WhatsApp ↗
+  </a>
+  {o.status === 'CONFIRMED' && (
+    <a
+      href={whatsappHref(o.phone, onTheWay(o))}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {o.delivery ? 'Avisar «salgo ahora»' : 'Avisar «ya está listo»'} ↗
+    </a>
+  )}
+  {hasMailbox(o.email) ? (
+    <a
+      href={`mailto:${o.email}?subject=${encodeURIComponent(`Reserva ${o.code}`)}`}
+    >
+      {o.email}
+    </a>
+  ) : (
+    <span>Sin email</span>
+  )}
+</p>
+{o.delivery && (
+  <p class="admin-contact">
+    <strong>
+      A domicilio · {o.delivery.town} · {o.pickupWindow}
+    </strong>
+    {o.delivery.address && (
+      <a
+        href={mapsHref(o.delivery.address, o.delivery.town)}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {o.delivery.address} ↗
+      </a>
+    )}
+    {o.delivery.notes && <span>Si no está: {o.delivery.notes}</span>}
+  </p>
+)}

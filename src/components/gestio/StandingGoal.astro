@@ -1,0 +1,30 @@
+---
+// How far the pa fix is from the weekly goal.
+import { STANDING_GOAL_LOAVES } from '../../lib/config';
+import { weeklyLoaves } from '../../lib/subscriptions';
+import type { Subscription } from '../../lib/domain';
+interface Props {
+  subs: Subscription[];
+}
+const loaves = weeklyLoaves(Astro.props.subs);
+const shown = Number.isInteger(loaves)
+  ? String(loaves)
+  : loaves.toFixed(1).replace('.', ',');
+---
+
+<div class="admin-goal">
+  <p>
+    Objetivo:{' '}
+    <strong>
+      {shown} / {STANDING_GOAL_LOAVES}
+    </strong>{' '}
+    panes fijos por semana
+  </p>
+  <meter
+    min="0"
+    max={STANDING_GOAL_LOAVES}
+    value={Math.min(loaves, STANDING_GOAL_LOAVES)}
+    aria-label="Panes fijos por semana"
+  ></meter>
+  <p class="admin-meta">Un pan fijo cada dos semanas cuenta como medio.</p>
+</div>

@@ -1,0 +1,43 @@
+---
+// Stop the web taking orders before the usual close, or undo it.
+import { closable } from '../../lib/gestio/phase';
+import { closeTime, plural } from '../../lib/gestio/format';
+import type { ActiveBake } from '../../lib/store';
+interface Props {
+  bake: ActiveBake;
+}
+const { bake } = Astro.props;
+---
+
+{closable(bake) &&
+  (bake.status === 'OPEN' ? (
+    <details class="admin-close">
+      <summary class="button">Cerrar la hornada ya</summary>
+      <form method="post">
+        <input type="hidden" name="action" value="close-early" />
+        <input type="hidden" name="bake" value={bake.id} />
+        <p>
+          Llevas {plural(bake.reserved, 'pan', 'panes')}. Desde ahora la web la
+          muestra agotada y no acepta más pedidos. La siguiente hornada se abre
+          a la hora de siempre ({closeTime(bake.deadline)}). Tú puedes seguir
+          apuntando y editando pedidos aquí. Se puede deshacer hasta esa hora.
+        </p>
+        <button class="button admin-danger" type="submit">
+          Sí, no aceptar más pedidos
+        </button>
+      </form>
+    </details>
+  ) : (
+    <form method="post" class="admin-close">
+      <input type="hidden" name="action" value="close-early" />
+      <input type="hidden" name="bake" value={bake.id} />
+      <input type="hidden" name="open" value="yes" />
+      <p class="admin-meta">
+        Cerrada por ti: la web no acepta pedidos hasta que se abra la siguiente
+        ({closeTime(bake.deadline)}).
+      </p>
+      <button class="text-link" type="submit">
+        Volver a abrirla
+      </button>
+    </form>
+  ))}

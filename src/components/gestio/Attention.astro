@@ -1,0 +1,21 @@
+---
+// What needs the baker's hand, most urgent first. Nothing when all is well.
+import type { Alert } from '../../lib/gestio/attention';
+interface Props {
+  alerts: Alert[];
+}
+const { alerts } = Astro.props;
+---
+
+{alerts.length > 0 && (
+  <section class="panel-attention" aria-labelledby="attention-title">
+    <h2 id="attention-title">Necesita tu atención ({alerts.length})</h2>
+    <ul>
+      {alerts.map((a) => (
+        <li data-tone={a.tone}>
+          <a href={a.href}>{a.text}</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

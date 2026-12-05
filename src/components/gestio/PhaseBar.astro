@@ -1,0 +1,20 @@
+---
+// The four steps of a bake, with the one it is in now lit.
+import { phases, type Phase } from '../../lib/gestio/phase';
+interface Props {
+  phase: Phase;
+}
+const { phase } = Astro.props;
+const at = phases.findIndex((p) => p.id === phase);
+---
+
+<ol class="panel-phases" aria-label="Momento de la hornada">
+  {phases.map((p, i) => (
+    <li
+      data-state={i < at ? 'past' : i === at ? 'now' : 'next'}
+      aria-current={i === at ? 'step' : undefined}
+    >
+      {p.label}
+    </li>
+  ))}
+</ol>

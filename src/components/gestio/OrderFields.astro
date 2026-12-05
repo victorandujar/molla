@@ -3,14 +3,14 @@
 // delivered and who it is for. The manual order starts empty; editing an
 // order starts from what it has now. `prefix` keeps the ids unique when one
 // page holds several of these forms.
-import { hasMailbox, orderItems, type Order } from '../lib/domain';
+import { hasMailbox, orderItems, type Order } from '../../lib/domain';
 import {
   deliveryTowns,
   deliveryWindow,
   eveningWindow,
   slotWindow,
-} from '../lib/delivery';
-import { extraBreadIds, productById } from '../lib/config';
+} from '../../lib/delivery';
+import { extraBreadIds, productById } from '../../lib/config';
 
 interface Props {
   prefix: string;
@@ -51,44 +51,44 @@ const evening =
 ---
 
 <div class="form-columns">
-  {
-    loaves.map(([name, product, label]) => (
-      <div class="field">
-        <label for={id(name)}>{label}</label>
-        <input
-          id={id(name)}
-          name={name}
-          type="number"
-          inputmode="numeric"
-          min="0"
-          max="4"
-          value={count(product)}
-        />
-      </div>
-    ))
-  }
-  {
-    others.map(([name, value, label, max]) => (
-      <div class="field">
-        <label for={id(name)}>{label}</label>
-        <input
-          id={id(name)}
-          name={name}
-          type="number"
-          inputmode="numeric"
-          min="0"
-          max={max}
-          value={value}
-        />
-      </div>
-    ))
-  }
+  {loaves.map(([name, product, label]) => (
+    <div class="field">
+      <label for={id(name)}>{label}</label>
+      <input
+        id={id(name)}
+        name={name}
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="4"
+        value={count(product)}
+      />
+    </div>
+  ))}
+  {others.map(([name, value, label, max]) => (
+    <div class="field">
+      <label for={id(name)}>{label}</label>
+      <input
+        id={id(name)}
+        name={name}
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max={max}
+        value={value}
+      />
+    </div>
+  ))}
 </div>
 <div class="field">
   <label for={id('delivery')}>Entrega</label>
   <select id={id('delivery')} name="delivery">
-    <option value="home" selected={home}>A domicilio</option>
-    <option value="pickup" selected={!home}>Recoge en Sant Boi</option>
+    <option value="home" selected={home}>
+      A domicilio
+    </option>
+    <option value="pickup" selected={!home}>
+      Recoge en Sant Boi
+    </option>
   </select>
 </div>
 <div class="field">
@@ -107,13 +107,11 @@ const evening =
     <label for={id('town')}>Municipio (a domicilio)</label>
     <select id={id('town')} name="town">
       <option value="">—</option>
-      {
-        deliveryTowns.map((t) => (
-          <option value={t.id} selected={t.id === town}>
-            {t.name} · zona {t.zone === 4 ? 'BCN, solo sábados' : t.zone}
-          </option>
-        ))
-      }
+      {deliveryTowns.map((t) => (
+        <option value={t.id} selected={t.id === town}>
+          {t.name} · zona {t.zone === 4 ? 'BCN, solo sábados' : t.zone}
+        </option>
+      ))}
     </select>
   </div>
   <div class="field">

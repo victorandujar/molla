@@ -1,0 +1,56 @@
+---
+// One customer and every order they made, newest first.
+import { orderSummary } from '../../lib/domain';
+import { money } from '../../lib/config';
+import { pickupDay } from '../../lib/email-templates';
+import {
+  payBadge,
+  plural,
+  statusLabels,
+  telHref,
+  whatsappHref,
+} from '../../lib/gestio/format';
+import type { Customer } from '../../lib/gestio/customers';
+interface Props {
+  customer: Customer;
+}
+const { customer: c } = Astro.props;
+---
+
+<li class="panel-customer">
+  <div class="admin-order-top">
+    <strong class="admin-code">{c.name}</strong>
+    <span class="admin-badge">{plural(c.count, 'pedido', 'pedidos')}</span>
+    {c.standing && <span class="admin-badge">Pan fijo</span>}
+    {c.prepay && <span class="admin-badge">Paga con tarjeta (no recogió)</span>}
+  </div>
+  <p class="admin-name">
+    Ha gastado <strong>{money(c.spent)}</strong>
+    {c.lastDate && <> · último {pickupDay(c.lastDate)}</>}
+    {c.towns.length > 0 && <> · {c.towns.join(', ')}</>}
+  </p>
+  <p class="admin-contact">
+    <a href={telHref(c.phone)}>{c.phone}</a>
+    <a href={whatsappHref(c.phone)} target="_blank" rel="noopener noreferrer">
+      WhatsApp ↗
+    </a>
+    {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+  </p>
+  <details>
+    <summary>Ver sus pedidos</summary>
+    <ul class="admin-mail-list">
+      {c.orders.map((o) => (
+        <li>
+          <span>
+            {pickupDay(o.pickupDate)} · {o.code} · {orderSummary(o)} ·{' '}
+            {money(o.total)}
+          </span>
+          <span class="admin-meta">
+            {statusLabels[o.status]} · {payBadge(o)}
+            {o.delivery ? ` · ${o.delivery.town}` : ' · recogida'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </details>
+</li>
