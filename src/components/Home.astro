@@ -11,6 +11,8 @@ import {
   isDemo,
   launchReady,
   productById,
+  weightLabel,
+  type Weight,
   PASTRY_MAX_PER_ORDER,
   LOAF_MAX_PER_ORDER,
   standingVoucher,
@@ -212,6 +214,8 @@ const pickupWeekday = unavailable
 // Prices in the flyer's shorthand: "5€", "8€".
 const short = (cents: number) =>
   cents % 100 ? money(cents) : `${cents / 100}€`;
+// The bread's weight in this language, from the product's own field.
+const weightOf = (p: { weight: Weight }) => weightLabel(p.weight, lang);
 // "2,20€": the flyer's shorthand also for prices with cents.
 const tight = (cents: number) =>
   `${(cents / 100).toFixed(2).replace('.', ',')}€`;
@@ -480,6 +484,9 @@ const jsonLd = [
                       {money(b.product.price)} · {t.breads.unit}
                     </span>
                   </p>
+                  {weightOf(b.product) && (
+                    <p class="bread-weight">{weightOf(b.product)}</p>
+                  )}
                   <p class="bread-text">{b.text}</p>
                   {b.integral && (
                     <p class="bread-dough">{t.breads.dough.note}</p>
@@ -1009,7 +1016,10 @@ const jsonLd = [
                   >
                     <b aria-hidden="true">+</b>
                     {b.name}
-                    <small>{tight(b.product.price)}</small>
+                    <small>
+                      {tight(b.product.price)}
+                      {weightOf(b.product) && ` · ${weightOf(b.product)}`}
+                    </small>
                     <i class="chip-n" aria-hidden="true"></i>
                   </button>
                 ))}
@@ -1056,7 +1066,8 @@ const jsonLd = [
                   <label for="quantity">
                     <span class="line-name">{t.catalog.loaf}</span>
                     <small>
-                      {money(loaf.price)} · {t.reserve.qtyMax}
+                      {money(loaf.price)} · {weightOf(loaf)} ·{' '}
+                      {t.reserve.qtyMax}
                     </small>
                   </label>
                   <div class="stepper">
@@ -1097,7 +1108,8 @@ const jsonLd = [
                   <label for="sourdough-view">
                     <span class="line-name">{t.catalog.sourdough}</span>
                     <small>
-                      {money(sourdough.price)} · {t.reserve.qtyMax}
+                      {money(sourdough.price)} · {weightOf(sourdough)} ·{' '}
+                      {t.reserve.qtyMax}
                     </small>
                   </label>
                   <div class="stepper">
@@ -1139,7 +1151,8 @@ const jsonLd = [
                   <label for="wholegrain-view">
                     <span class="line-name">{t.catalog.wholegrain}</span>
                     <small>
-                      {money(wholegrain.price)} · {t.reserve.qtyMax}
+                      {money(wholegrain.price)} · {weightOf(wholegrain)} ·{' '}
+                      {t.reserve.qtyMax}
                     </small>
                   </label>
                   <div class="stepper">
@@ -1182,7 +1195,8 @@ const jsonLd = [
                     <label for={`${b.key}-view`}>
                       <span class="line-name">{b.name}</span>
                       <small>
-                        {money(b.product.price)} · {t.reserve.qtyMax}
+                        {money(b.product.price)} · {weightOf(b.product)} ·{' '}
+                        {t.reserve.qtyMax}
                       </small>
                     </label>
                     <div class="stepper">
@@ -1399,7 +1413,7 @@ const jsonLd = [
                     data-add="loaf"
                     disabled={stock.bread.max < 1}
                   >
-                    {t.reserve.quickLoaf(money(loaf.price))}
+                    {t.reserve.quickLoaf(`${money(loaf.price)} · ${weightOf(loaf)}`)}
                   </button>
                   {sourdough.available && (
                     <button
@@ -1409,7 +1423,7 @@ const jsonLd = [
                       disabled={stock.bread.max < 1}
                     >
                       1 {t.catalog.sourdough.toLowerCase()} ·{' '}
-                      {money(sourdough.price)}
+                      {money(sourdough.price)} · {weightOf(sourdough)}
                     </button>
                   )}
                 </div>

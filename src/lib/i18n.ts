@@ -428,7 +428,7 @@ export const ui = {
         },
         'pan-de-leche': {
           name: 'Pan de leche',
-          text: 'Con poolish. Miga tierna y esponjosa, y una pieza grande: casi 1 kg de masa.',
+          text: 'Con poolish. Miga tierna y esponjosa, y una pieza grande: aprox. 800 g.',
           alt: 'Dos mitades de pan de leche con la miga blanca y esponjosa',
           ingredients:
             'Harina de trigo, poolish, leche, mantequilla, azúcar, huevo y sal.',
@@ -1098,7 +1098,7 @@ export const ui = {
         },
         'pan-de-leche': {
           name: 'Pa de llet',
-          text: 'Amb poolish. Molla tendra i esponjosa, i una peça grossa: gairebé 1 kg de massa.',
+          text: 'Amb poolish. Molla tendra i esponjosa, i una peça grossa: aprox. 800 g.',
           alt: 'Dues meitats de pa de llet amb la molla blanca i esponjosa',
           ingredients:
             'Farina de blat, poolish, llet, mantega, sucre, ou i sal.',
@@ -1762,7 +1762,7 @@ export const ui = {
         },
         'pan-de-leche': {
           name: 'Milk bread',
-          text: 'With poolish. Soft, fluffy crumb, and a big one: almost 1 kg of dough.',
+          text: 'With poolish. Soft, fluffy crumb, and a big one: approx. 800 g.',
           alt: 'Two halves of milk bread with a white, fluffy crumb',
           ingredients:
             'Wheat flour, poolish, milk, butter, sugar, egg and salt.',

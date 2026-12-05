@@ -778,6 +778,14 @@
   color: transparent;
   -webkit-text-stroke: 1.5px var(--cobalt);
 }
+/* Pes del pa: dada secundària, petita, sota el preu. */
+.counter .bread-weight {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
 .counter .bread-text {
   margin: 0;
   max-width: 26ch;
