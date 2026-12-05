@@ -1552,20 +1552,33 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
   expect(orders[0].total).toBe(1470);
   // The message to paste back in the chat: code, items and what to pay.
   const message = page.locator('#m-message');
-  expect((await message.inputValue()).replace(/\u00a0/g, ' ')).toBe(
-    [
-      `Pedido - ${orders[0].code}`,
-      '',
-      '2 × La de cada semana · 10,00 €',
-      '1 × Croissant · 2,20 €',
-      '1 × Pain au chocolat · 2,50 €',
-      '',
-      'Total a pagar: 14,70 €',
-    ].join('\n'),
-  );
+  const lines = (await message.inputValue())
+    .replace(/\u00a0/g, ' ')
+    .split('\n');
+  expect(lines.slice(0, -1)).toEqual([
+    'Aquí tienes tu pedido de Molla:',
+    '',
+    `Pedido - ${orders[0].code}`,
+    '',
+    '2 × La de cada semana · 10,00 €',
+    '1 × Croissant · 2,20 €',
+    '1 × Pain au chocolat · 2,50 €',
+    '',
+    'Total a pagar: 14,70 € · en efectivo al recibirlo',
+  ]);
+  expect(lines.at(-1)).toMatch(/^Entrega: .+ · recogida en Sant Boi$/);
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.getByRole('button', { name: 'Copiar mensaje' }).click();
-  await expect(page.getByRole('button', { name: 'Copiado ✓' })).toBeVisible();
+  await manual.getByRole('button', { name: 'Copiar mensaje' }).click();
+  await expect(manual.getByRole('button', { name: 'Copiado ✓' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    await message.inputValue(),
+  );
+  // The same message stays on the order, to copy it again later.
+  const card = page.locator('#pedidos .admin-orders li', {
+    hasText: orders[0].code,
+  });
+  await card.getByText('Mensaje del pedido para WhatsApp o Instagram…').click();
+  await card.getByRole('button', { name: 'Copiar mensaje' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     await message.inputValue(),
   );
