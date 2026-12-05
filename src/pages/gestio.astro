@@ -22,7 +22,11 @@ import {
   waitlistCounts,
   funnel,
   rateLimit,
+  requirePrepay,
+  clearPrepay,
+  prepayList,
 } from '../lib/store';
+import { refundIfPaid } from '../lib/checkout';
 import {
   bakeState,
   bananaSplit,
@@ -34,6 +38,8 @@ import {
   lateBakeOpen,
   standingDayOf,
   reservationSchema,
+  paidOnline,
+  phoneKey,
 } from '../lib/domain';
 import { AppError, messages, isMessageKey } from '../lib/messages';
 import { townById } from '../lib/delivery';
@@ -208,6 +214,20 @@ if (Astro.request.method === 'POST') {
     const ok = !!to && !!(await moveOrder(id, to));
     const query = new URLSearchParams({ bake, done: ok ? 'MOVED' : 'none' });
     return Astro.redirect(`/gestio?${query.toString()}#pedidos`, 303);
+  } else if (signedIn && action === 'noshow') {
+    // Not collected and not warned: that phone pays by card from now on.
+    const bake = String(form.get('bake') || '');
+    const phone = String(form.get('phone') || '');
+    const code = String(form.get('code') || '');
+    const ok = phone.replace(/\D/g, '').length >= 9;
+    if (ok) await requirePrepay(phone, code);
+    const query = new URLSearchParams({ bake, done: ok ? 'NOSHOW' : 'none' });
+    return Astro.redirect(`/gestio?${query.toString()}#pedidos`, 303);
+  } else if (signedIn && action === 'prepay-clear') {
+    const bake = String(form.get('bake') || '');
+    await clearPrepay(String(form.get('phone') || ''));
+    const query = new URLSearchParams({ bake, done: 'PREPAY_CLEARED' });
+    return Astro.redirect(`/gestio?${query.toString()}#tarjeta`, 303);
   } else if (signedIn && action === 'status') {
     const to = String(form.get('to'));
     const id = String(form.get('id'));
@@ -217,18 +237,37 @@ if (Astro.request.method === 'POST') {
       const changed = await setOrderStatus(id, to);
       ok = !!changed;
       // The customer gets an apology email, sent after the redirect.
-      if (changed && to === 'CANCELLED') after(sendCancelledByOwner(changed));
+      // Paid by card: Mollie refunds it.
+      if (changed && to === 'CANCELLED')
+        after(
+          Promise.all([sendCancelledByOwner(changed), refundIfPaid(changed)]),
+        );
     }
     const query = new URLSearchParams({ bake, done: ok ? to : 'none' });
     return Astro.redirect(`/gestio?${query.toString()}#pedidos`, 303);
   }
 }
 const labels: Record<Order['status'], string> = {
+  PENDING_PAYMENT: 'Esperando pago',
   CONFIRMED: 'Pendiente',
   COLLECTED: 'Recogido',
   CANCELLED: 'Cancelado',
 };
-const order = { CONFIRMED: 0, COLLECTED: 1, CANCELLED: 2 };
+const order = { CONFIRMED: 0, COLLECTED: 1, PENDING_PAYMENT: 2, CANCELLED: 3 };
+// How each order is paid, at a glance.
+const payBadge = (o: Order) => {
+  const p = o.payment;
+  if (!p || p.method === 'cash') return 'Efectivo al entregar';
+  if (p.method === 'bizum') return 'Bizum al entregar';
+  return {
+    DUE: 'Tarjeta',
+    PENDING: 'Tarjeta · esperando pago',
+    PAID: '💳 PAGADO con tarjeta',
+    FAILED: 'Tarjeta · no pagado',
+    REFUNDED: 'Tarjeta · reembolsado',
+    REFUND_FAILED: '⚠️ Tarjeta · REEMBOLSO PENDIENTE (hazlo en Mollie)',
+  }[p.status];
+};
 let data: null | {
   bakes: Awaited<ReturnType<typeof listBakes>>;
   bake: Awaited<ReturnType<typeof currentBake>>;
@@ -241,6 +280,7 @@ let data: null | {
   sends: Record<string, number>;
   candidates: StandingCandidate[];
   emails: Awaited<ReturnType<typeof emailOverview>> | null;
+  prepay: Awaited<ReturnType<typeof prepayList>>;
 } = null;
 let loadError = '';
 if (signedIn) {
@@ -255,6 +295,7 @@ if (signedIn) {
       sends,
       candidates,
       emails,
+      prepay,
     ] = await Promise.all([
       listBakes(),
       currentBake(),
@@ -273,6 +314,8 @@ if (signedIn) {
         );
         return null;
       }),
+      // Before migration 019 the list does not exist: show it empty.
+      prepayList().catch(() => []),
     ]);
     // After Thursday's close the shop shows next week's bake, but the panel
     // keeps showing the one still to bake and deliver.
@@ -301,6 +344,7 @@ if (signedIn) {
       sends,
       candidates,
       emails,
+      prepay,
     };
   } catch (e) {
     console.error('Admin panel failed', e instanceof Error ? e.message : e);
@@ -313,11 +357,15 @@ const notice =
     ? 'Ese pedido ya había cambiado de estado. Revisa la lista.'
     : done === 'MOVED'
       ? 'Pedido movido de hornada. Ya no ocupa sitio en esta.'
-      : done
-        ? done === 'CANCELLED'
-          ? 'Pedido cancelado. El cliente recibirá un email avisándole.'
-          : `Pedido marcado como ${labels[done as Order['status']]?.toLowerCase() || 'actualizado'}.`
-        : '';
+      : done === 'NOSHOW'
+        ? 'Apuntado: a partir de ahora ese teléfono solo podrá pedir pagando con tarjeta.'
+        : done === 'PREPAY_CLEARED'
+          ? 'Quitado de la lista: vuelve a poder pagar al recibir.'
+          : done
+            ? done === 'CANCELLED'
+              ? 'Pedido cancelado. El cliente recibirá un email avisándole.'
+              : `Pedido marcado como ${labels[done as Order['status']]?.toLowerCase() || 'actualizado'}.`
+            : '';
 const mail = Astro.url.searchParams.get('mail');
 const who = Astro.url.searchParams.get('who') || '';
 const mailNotice =
@@ -443,7 +491,14 @@ const subStatus = {
   PAUSED: 'En pausa',
   CANCELLED: 'De baja',
 };
-const live = data?.orders.filter((o) => o.status !== 'CANCELLED') || [];
+// Unpaid card orders are not orders yet: they leave the counts.
+const live =
+  data?.orders.filter(
+    (o) => o.status !== 'CANCELLED' && o.status !== 'PENDING_PAYMENT',
+  ) || [];
+const prepayPhones = new Set(data?.prepay.map((p) => p.phone) || []);
+const phoneOf = (key: string) =>
+  key.replace(/@.*$/, '').replace(/^34(\d{9})$/, '$1');
 const pending = live.filter((o) => o.status === 'CONFIRMED');
 // Pieces of one product across the bake's live orders, to know what to bake.
 const pieces = (orders: Order[], product: string) =>
@@ -702,6 +757,14 @@ import {
                 <div class="admin-order-top">
                   <strong class="admin-code">{o.code}</strong>
                   <span class="admin-badge">{labels[o.status]}</span>
+                  <span class="admin-badge" data-pay={o.payment?.status}>
+                    {payBadge(o)}
+                  </span>
+                  {prepayPhones.has(phoneKey(o.phone)) && (
+                    <span class="admin-badge">
+                      Paga con tarjeta (no recogió)
+                    </span>
+                  )}
                   {o.subscription && <span class="admin-badge">Pan fijo</span>}
                   {o.firstOrder && (
                     <span class="admin-badge">Primera · vale pan fijo</span>
@@ -821,6 +884,8 @@ import {
                         />
                         <p>
                           Libera {orderSummary(o)} y avisa al cliente por email.
+                          {paidOnline(o) &&
+                            ` Está pagado con tarjeta: Mollie le devuelve ${money(o.total)}.`}{' '}
                           No se puede deshacer.
                         </p>
                         <button
@@ -834,7 +899,32 @@ import {
                       </form>
                     </details>
                   )}
-                  {o.status !== 'CANCELLED' && (
+                  {o.status === 'CONFIRMED' &&
+                    !prepayPhones.has(phoneKey(o.phone)) && (
+                      <details>
+                        <summary>No lo ha recogido…</summary>
+                        <form method="post">
+                          <input type="hidden" name="action" value="noshow" />
+                          <input type="hidden" name="phone" value={o.phone} />
+                          <input type="hidden" name="code" value={o.code} />
+                          <input
+                            type="hidden"
+                            name="bake"
+                            value={data!.bake.id}
+                          />
+                          <p>
+                            Si no lo recogió ni avisó: a partir de ahora{' '}
+                            {o.phone} solo podrá pedir pagando con tarjeta. El
+                            pedido no cambia y no se le avisa. Se puede quitar
+                            de la lista más abajo.
+                          </p>
+                          <button class="button admin-danger" type="submit">
+                            Sí, que pague con tarjeta
+                          </button>
+                        </form>
+                      </details>
+                    )}
+                  {(o.status === 'CONFIRMED' || o.status === 'COLLECTED') && (
                     <details open={editedOrder === o.id}>
                       <summary>Editar pedido…</summary>
                       <form method="post" class="admin-manual-form">
@@ -862,34 +952,35 @@ import {
                       </form>
                     </details>
                   )}
-                  {o.status !== 'CANCELLED' && data!.bakes.length > 1 && (
-                    <details>
-                      <summary>Cambiar de hornada…</summary>
-                      <form method="post">
-                        <input type="hidden" name="action" value="move" />
-                        <input type="hidden" name="id" value={o.id} />
-                        <input
-                          type="hidden"
-                          name="bake"
-                          value={data!.bake.id}
-                        />
-                        <p>
-                          Para un pedido apuntado en la hornada equivocada. Deja
-                          libre su sitio en esta y no avisa al cliente.
-                        </p>
-                        <select name="to" aria-label="Hornada de destino">
-                          {data!.bakes
-                            .filter((b) => b.id !== data!.bake.id)
-                            .map((b) => (
-                              <option value={b.id}>{bakeLabel(b)}</option>
-                            ))}
-                        </select>
-                        <button class="button" type="submit">
-                          Mover {o.code}
-                        </button>
-                      </form>
-                    </details>
-                  )}
+                  {(o.status === 'CONFIRMED' || o.status === 'COLLECTED') &&
+                    data!.bakes.length > 1 && (
+                      <details>
+                        <summary>Cambiar de hornada…</summary>
+                        <form method="post">
+                          <input type="hidden" name="action" value="move" />
+                          <input type="hidden" name="id" value={o.id} />
+                          <input
+                            type="hidden"
+                            name="bake"
+                            value={data!.bake.id}
+                          />
+                          <p>
+                            Para un pedido apuntado en la hornada equivocada.
+                            Deja libre su sitio en esta y no avisa al cliente.
+                          </p>
+                          <select name="to" aria-label="Hornada de destino">
+                            {data!.bakes
+                              .filter((b) => b.id !== data!.bake.id)
+                              .map((b) => (
+                                <option value={b.id}>{bakeLabel(b)}</option>
+                              ))}
+                          </select>
+                          <button class="button" type="submit">
+                            Mover {o.code}
+                          </button>
+                        </form>
+                      </details>
+                    )}
                 </div>
               </li>
             ))}
@@ -1098,6 +1189,38 @@ import {
               </li>
             ))}
           </ul>
+        </section>
+        <section id="tarjeta" aria-labelledby="prepay-title">
+          <h2 id="prepay-title">Pagan con tarjeta</h2>
+          <p class="admin-meta">
+            Teléfonos que no recogieron un pedido: en la web solo pueden pagar
+            con tarjeta al reservar. Tú puedes apuntarles pedidos desde aquí.
+          </p>
+          {data.prepay.length === 0 ? (
+            <p>Nadie en la lista.</p>
+          ) : (
+            <ul class="admin-orders">
+              {data.prepay.map((p) => (
+                <li>
+                  <p class="admin-name">
+                    {phoneOf(p.phone)}
+                    {p.orderCode && <> · pedido {p.orderCode}</>} ·{' '}
+                    {new Date(p.at).toLocaleDateString('es-ES', {
+                      timeZone: 'Europe/Madrid',
+                    })}
+                  </p>
+                  <form method="post">
+                    <input type="hidden" name="action" value="prepay-clear" />
+                    <input type="hidden" name="phone" value={p.phone} />
+                    <input type="hidden" name="bake" value={data!.bake.id} />
+                    <button class="text-link" type="submit">
+                      Quitar de la lista
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         {data.emails && (
           <section id="emails" aria-labelledby="emails-title">

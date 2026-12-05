@@ -1785,3 +1785,118 @@ test('search snippets fit: titles up to 60 characters, descriptions up to 160', 
   await page.goto('/es/');
   expect(await page.title()).toContain('Masa madre');
 });
+
+// ---- Paying by card (the demo stands in for Mollie) ---------------------
+const bakeIdOf = async (request: APIRequestContext) =>
+  /name="bakeId" value="([^"]+)"/.exec(
+    await (await request.get('/es/')).text(),
+  )![1]!;
+async function fillPickupOrder(page: import('@playwright/test').Page) {
+  await page.goto('/es/');
+  await showLines(page);
+  await page
+    .locator('#reservation-form [data-target=croissant][data-step="1"]')
+    .click();
+  await page
+    .locator('input[name=delivery][value=pickup]')
+    .check({ force: true });
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Pau Tarjeta');
+  await page.locator('#phone').fill('611222333');
+  await page.locator('input[name=pickup]').check();
+}
+test('paying by card: Mollie first, the confirmation after', async ({
+  page,
+}) => {
+  await fillPickupOrder(page);
+  const submit = page.locator('#reservation-form button[type=submit]');
+  await expect(page.locator('[data-card-note]')).toBeHidden();
+  await page.locator('input[name=payment][value=card]').check({ force: true });
+  await expect(submit).toContainText('Pagar y reservar');
+  await expect(page.locator('[data-card-note]')).toBeVisible();
+  await submit.click();
+  // Back from the (simulated) checkout: the page confirms the order. The
+  // first visit compiles the payment routes in dev, hence the wait.
+  await expect(page.locator('#confirmation')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#confirmation')).toContainText(
+    'Pagado con tarjeta',
+  );
+  expect(page.url()).not.toContain('pago=');
+  const d = await readData();
+  expect(d.orders).toHaveLength(1);
+  expect(d.orders[0].status).toBe('CONFIRMED');
+  expect(d.orders[0].payment.status).toBe('PAID');
+  expect(d.orders[0].payment.method).toBe('card');
+});
+test('a card payment not completed leaves no order', async ({
+  page,
+  request,
+}) => {
+  const created = await request.post('/api/reservations?lang=es', {
+    headers: origin,
+    data: {
+      requestId: crypto.randomUUID(),
+      bakeId: await bakeIdOf(request),
+      name: 'Pau Tarjeta',
+      phone: '611222333',
+      product: 'clasica',
+      quantity: 1,
+      pickup: 'yes',
+      privacy: 'yes',
+      payment: 'card',
+      returnPath: '/es/',
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { payment } = await created.json();
+  expect((await readData()).orders[0].status).toBe('PENDING_PAYMENT');
+  await page.goto(`${payment.checkoutUrl}&fail=1`);
+  await expect(page.locator('#reservation-form .form-error')).toContainText(
+    'no se ha cobrado nada',
+    { timeout: 20000 },
+  );
+  await expect(page.locator('#confirmation')).toBeHidden();
+  expect((await readData()).orders[0].status).toBe('CANCELLED');
+});
+test('not collected: that phone pays by card next time', async ({
+  page,
+  request,
+}) => {
+  const password = 'e2e-password-local';
+  const bakeId = await bakeIdOf(request);
+  const book = (payment: string) =>
+    request.post('/api/reservations?lang=es', {
+      headers: origin,
+      data: {
+        requestId: crypto.randomUUID(),
+        bakeId,
+        name: 'Nil Faltón',
+        phone: '622333444',
+        product: 'clasica',
+        quantity: 1,
+        pickup: 'yes',
+        privacy: 'yes',
+        payment,
+      },
+    });
+  const { code } = await (await book('bizum')).json();
+  await page.goto('/gestio');
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  const card = page.locator('.admin-orders li', { hasText: code });
+  await expect(card).toContainText('Bizum al entregar');
+  await card.getByText('No lo ha recogido…').click();
+  await card.getByRole('button', { name: 'Sí, que pague con tarjeta' }).click();
+  await expect(page.locator('.admin-notice').first()).toContainText(
+    'solo podrá pedir pagando con tarjeta',
+  );
+  const refused = await book('cash');
+  expect(refused.status()).toBe(409);
+  expect((await refused.json()).error).toContain('Con tarjeta');
+  expect((await book('card')).status()).toBe(201);
+  await page.goto('/gestio#tarjeta');
+  await page
+    .locator('#tarjeta')
+    .getByRole('button', { name: 'Quitar de la lista' })
+    .click();
+  expect((await book('cash')).status()).toBe(201);
+});

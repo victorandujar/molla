@@ -46,7 +46,10 @@ import {
   type ReservationInput,
   type Subscription,
   type BakeState,
+  type OrderPayment,
+  phoneKey,
 } from './domain';
+import { PAYMENT_HOLD_MINUTES, cardEnabled } from './payments';
 // Exported for subscriptions.ts, which shares this connection and the demo file.
 export const sql = process.env.DATABASE_URL
   ? postgres(process.env.DATABASE_URL, {
@@ -61,7 +64,10 @@ export type Demo = {
   // Tests only: the weekday of the demo bake (3 = Wednesday, 6 = Saturday)
   // instead of whichever is open now.
   bakeDay?: number;
-  orders: (Order & { reminderSentAt?: string | null })[];
+  orders: (Order & {
+    reminderSentAt?: string | null;
+    paymentExpiresAt?: string | null;
+  })[];
   waitlist: {
     email: string;
     token: string;
@@ -76,6 +82,7 @@ export type Demo = {
   subscriptions?: Subscription[];
   referralCodes?: Record<string, string>;
   optouts?: { email: string; at: string }[];
+  prepay?: { phone: string; orderCode: string; at: string }[];
   referrals?: {
     orderId: string;
     referrerEmail: string;
@@ -155,14 +162,28 @@ const demoDates = (d: Pick<Demo, 'bakeDay'>) => {
     opensAt: madridIso(weeklyCyclePlan().today, '00:00'),
   };
 };
-const demoBake = (d: Demo): ActiveBake => ({
-  ...bake,
-  ...demoDates(d),
-  status: d.bakeStatus || bake.status,
-  reserved: reservedIn(d, bake.id),
-  bananaReserved: bananaIn(d, bake.id),
-  pastryReserved: pastryIn(d, bake.id),
-});
+// A card order not paid in time gives its loaves back.
+const expireDemo = (d: Demo, now = Date.now()) => {
+  for (const o of d.orders)
+    if (
+      o.status === 'PENDING_PAYMENT' &&
+      Date.parse(o.paymentExpiresAt || '') < now
+    ) {
+      o.status = 'CANCELLED';
+      o.payment = { ...o.payment!, status: 'FAILED' };
+    }
+};
+const demoBake = (d: Demo): ActiveBake => (
+  expireDemo(d),
+  {
+    ...bake,
+    ...demoDates(d),
+    status: d.bakeStatus || bake.status,
+    reserved: reservedIn(d, bake.id),
+    bananaReserved: bananaIn(d, bake.id),
+    pastryReserved: pastryIn(d, bake.id),
+  }
+);
 const reservedSql = sql
   ? sql`COALESCE((SELECT SUM(i.quantity) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=b.id AND o.status!='CANCELLED' AND i.product_id IN ${sql(breadIds)}),0)::int AS reserved,
         COALESCE((SELECT SUM(CASE i.product_id WHEN 'banana' THEN i.quantity*2 WHEN 'banana-mitad' THEN i.quantity ELSE 0 END) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=b.id AND o.status!='CANCELLED'),0)::int AS banana_reserved,
@@ -190,8 +211,25 @@ const toBake = (b: postgres.Row): ActiveBake => ({
   bananaReserved: (b.banana_reserved as number) || 0,
   pastryReserved: (b.pastry_reserved as number) || 0,
 });
+// Card orders not paid in time give their loaves back. Cheap (a partial
+// index), so it runs wherever the stock is read; the payment is then marked
+// FAILED. Should Mollie still report it paid, settlePayment takes it back
+// if the oven has room, and refunds it if not.
+export async function expireUnpaid() {
+  if (useDemo()) return demo((d) => expireDemo(d));
+  await sql!`
+    UPDATE orders SET status='CANCELLED',
+      snapshot=jsonb_set(jsonb_set(snapshot,'{status}','"CANCELLED"'),'{payment,status}','"FAILED"')
+    WHERE status='PENDING_PAYMENT' AND payment_expires_at < now()`;
+}
 export async function currentBake(): Promise<ActiveBake> {
   if (useDemo()) return demo(demoBake);
+  await expireUnpaid().catch((e) =>
+    console.error(
+      'Expiring unpaid orders failed',
+      e instanceof Error ? e.message : e,
+    ),
+  );
   let [b] = await activeBakeRow(sql!);
   // Whenever the bake on show is not the one due, is not taking orders or
   // does not close when the calendar says (the cron has not run, or failed,
@@ -359,6 +397,19 @@ export async function reserve(
     ? shippingFor(town.id, subtotal, { standing: !!standing })
     : 0;
   const rules = { owner: opts.owner, standing: !!standing };
+  // The owner's panel and a pa fix are always paid on delivery.
+  const method = opts.owner || standing ? 'cash' : input.payment || 'cash';
+  const card = method === 'card';
+  const payment: OrderPayment = {
+    method,
+    status: card ? 'PENDING' : 'DUE',
+  };
+  const holdUntil = card
+    ? new Date(Date.now() + PAYMENT_HOLD_MINUTES * 60000).toISOString()
+    : null;
+  // Whoever did not collect an order (and did not warn) pays by card, when
+  // card payment is on.
+  const mustPrepay = !card && !opts.owner && !standing && cardEnabled();
   const order: Order = {
     id: randomUUID(),
     code: '',
@@ -391,8 +442,9 @@ export async function reserve(
     cancelToken: randomUUID(),
     subscription: standing ? { token: standing.token } : undefined,
     source: input.source,
-    status: 'CONFIRMED',
+    status: card ? 'PENDING_PAYMENT' : 'CONFIRMED',
     createdAt: new Date().toISOString(),
+    payment,
     emailStatus: 'PENDING',
     lang: input.lang,
   };
@@ -405,6 +457,12 @@ export async function reserve(
       }
       if (input.bakeId !== bake.id || opts.late)
         throw new AppError('bakeChanged');
+      expireDemo(d);
+      if (
+        mustPrepay &&
+        (d.prepay || []).some((p) => p.phone === phoneKey(input.phone))
+      )
+        throw new AppError('prepayRequired');
       order.pickupDate = demoDates(d).pickupDate;
       assertSlot(input, town, order.pickupDate);
       assertBarcelona(input, town, order.pickupDate, subtotal, rules);
@@ -464,7 +522,7 @@ export async function reserve(
         for (const r of earned) r.rewardOrderId = order.id;
         if (earned.length) order.referralGifts = earned.length;
       }
-      d.orders.push(order);
+      d.orders.push({ ...order, paymentExpiresAt: holdUntil });
       return order;
     });
   const result = await sql!.begin(async (tx) => {
@@ -487,6 +545,18 @@ export async function reserve(
         deadline: new Date(b.deadline).toISOString(),
       });
     if (opts.late && !late) throw new AppError('bakeChanged');
+    if (
+      mustPrepay &&
+      (
+        await tx`SELECT 1 FROM prepay_required WHERE phone=${phoneKey(input.phone)}`
+      ).length
+    )
+      throw new AppError('prepayRequired');
+    // Unpaid card orders of this bake give their loaves back before counting.
+    await tx`
+      UPDATE orders SET status='CANCELLED',
+        snapshot=jsonb_set(jsonb_set(snapshot,'{status}','"CANCELLED"'),'{payment,status}','"FAILED"')
+      WHERE bake_id=${input.bakeId} AND status='PENDING_PAYMENT' AND payment_expires_at < now()`;
     const [active] = await activeBakeRow(tx as unknown as postgres.Sql);
     if (
       !late &&
@@ -571,7 +641,7 @@ export async function reserve(
       earned = rows.map((r) => r.order_id as string);
       if (earned.length) order.referralGifts = earned.length;
     }
-    await tx`INSERT INTO orders (id,code,request_id,bake_id,customer_id,snapshot,status,subscription_id,cancel_token) VALUES (${order.id},${order.code},${order.requestId},${input.bakeId},${customer!.id},${tx.json(order)},'CONFIRMED',${standing?.id ?? null},${order.cancelToken!})`;
+    await tx`INSERT INTO orders (id,code,request_id,bake_id,customer_id,snapshot,status,subscription_id,cancel_token,payment_expires_at) VALUES (${order.id},${order.code},${order.requestId},${input.bakeId},${customer!.id},${tx.json(order)},${order.status},${standing?.id ?? null},${order.cancelToken!},${holdUntil})`;
     for (const item of items)
       await tx`INSERT INTO order_items (order_id,product_id,quantity,unit_price) VALUES (${order.id},${item.product},${item.quantity},${item.unitPrice})`;
     if (referrerId)
@@ -1135,4 +1205,176 @@ export async function runWeeklyBakeCycle(
       active: id,
     };
   }) as Promise<WeeklyCycleResult>;
+}
+
+// ---- Card payments (Mollie) --------------------------------------------
+
+export type PaymentOrder = Order & { paymentId: string | null };
+// The order a payment belongs to, by id. The return page also proves it
+// holds the order's private token.
+export async function orderForPayment(
+  id: string,
+  token?: string,
+): Promise<PaymentOrder | null> {
+  if (useDemo())
+    return demo((d) => {
+      expireDemo(d);
+      const o = d.orders.find(
+        (o) => o.id === id && (token === undefined || o.cancelToken === token),
+      );
+      return o ? { ...o, paymentId: o.payment?.id ?? null } : null;
+    });
+  const [row] = token
+    ? await sql!`SELECT snapshot, status, payment_id FROM orders WHERE id=${id} AND cancel_token=${token}`
+    : await sql!`SELECT snapshot, status, payment_id FROM orders WHERE id=${id}`;
+  return row
+    ? {
+        ...(row.snapshot as Order),
+        status: row.status,
+        paymentId: (row.payment_id as string | null) ?? null,
+      }
+    : null;
+}
+export async function attachPayment(orderId: string, paymentId: string) {
+  if (useDemo())
+    return demo((d) => {
+      const o = d.orders.find((o) => o.id === orderId);
+      if (o?.payment) o.payment = { ...o.payment, id: paymentId };
+    });
+  await sql!`UPDATE orders SET payment_id=${paymentId},
+    snapshot=jsonb_set(snapshot,'{payment,id}',${sql!.json(paymentId)})
+    WHERE id=${orderId}`;
+}
+export async function setPaymentStatus(
+  orderId: string,
+  status: OrderPayment['status'],
+) {
+  if (useDemo())
+    return demo((d) => {
+      const o = d.orders.find((o) => o.id === orderId);
+      if (o?.payment) o.payment = { ...o.payment, status };
+    });
+  await sql!`UPDATE orders SET snapshot=jsonb_set(snapshot,'{payment,status}',${sql!.json(status)})
+    WHERE id=${orderId} AND snapshot ? 'payment'`;
+}
+export type Settled = {
+  order: Order;
+  // confirmed: just paid. cancelled: not paid. refund: paid after its hold
+  // ran out and the oven is full, so the money goes back. none: nothing new.
+  change: 'confirmed' | 'cancelled' | 'refund' | 'none';
+};
+// Applies what Mollie says to the order. Repeating it is harmless.
+export async function settlePayment(
+  orderId: string,
+  result: 'paid' | 'failed',
+  paidAt?: string,
+): Promise<Settled | null> {
+  const paid = (o: Order): Order => ({
+    ...o,
+    status: 'CONFIRMED',
+    payment: {
+      ...o.payment!,
+      status: 'PAID',
+      paidAt: paidAt || new Date().toISOString(),
+    },
+  });
+  if (useDemo())
+    return demo((d): Settled | null => {
+      const i = d.orders.findIndex((o) => o.id === orderId);
+      if (i < 0) return null;
+      const o = d.orders[i]!;
+      if (o.payment?.status === 'PAID' || o.status === 'COLLECTED')
+        return { order: o, change: 'none' };
+      if (result === 'failed') {
+        if (o.status !== 'PENDING_PAYMENT') return { order: o, change: 'none' };
+        o.status = 'CANCELLED';
+        o.payment = { ...o.payment!, status: 'FAILED' };
+        return { order: o, change: 'cancelled' };
+      }
+      if (o.status === 'CANCELLED') {
+        // Paid after its hold ran out: back in if the oven still has room.
+        const rest = { ...d, orders: d.orders.filter((x) => x.id !== o.id) };
+        if (reservedIn(rest, o.bakeId) + o.quantity > bake.capacity) {
+          o.payment = { ...o.payment!, status: 'PAID', paidAt };
+          return { order: o, change: 'refund' };
+        }
+      }
+      d.orders[i] = { ...paid(o), paymentExpiresAt: null };
+      return { order: d.orders[i]!, change: 'confirmed' };
+    });
+  return sql!.begin(async (tx) => {
+    const [peek] = await tx`SELECT bake_id FROM orders WHERE id=${orderId}`;
+    if (!peek) return null;
+    // Lock the bake first, as a reservation does, then the order.
+    const [b] =
+      await tx`SELECT capacity FROM bakes WHERE id=${peek.bake_id as string} FOR UPDATE`;
+    const [row] =
+      await tx`SELECT snapshot, status FROM orders WHERE id=${orderId} FOR UPDATE`;
+    if (!row) return null;
+    const o = { ...(row.snapshot as Order), status: row.status } as Order;
+    if (o.payment?.status === 'PAID' || o.status === 'COLLECTED')
+      return { order: o, change: 'none' as const };
+    if (result === 'failed') {
+      if (o.status !== 'PENDING_PAYMENT')
+        return { order: o, change: 'none' as const };
+      const failed: Order = {
+        ...o,
+        status: 'CANCELLED',
+        payment: { ...o.payment!, status: 'FAILED' },
+      };
+      await tx`UPDATE orders SET status='CANCELLED', snapshot=${tx.json(failed)} WHERE id=${orderId}`;
+      return { order: failed, change: 'cancelled' as const };
+    }
+    if (o.status === 'CANCELLED') {
+      const [count] =
+        await tx`SELECT COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ${tx(breadIds)}),0)::int AS n
+          FROM orders x JOIN order_items i ON i.order_id=x.id
+          WHERE x.bake_id=${peek.bake_id as string} AND x.status!='CANCELLED' AND x.id!=${orderId}`;
+      if ((count?.n || 0) + o.quantity > (b?.capacity as number)) {
+        const refund: Order = {
+          ...o,
+          payment: { ...o.payment!, status: 'PAID', paidAt },
+        };
+        await tx`UPDATE orders SET snapshot=${tx.json(refund)} WHERE id=${orderId}`;
+        return { order: refund, change: 'refund' as const };
+      }
+    }
+    const confirmed = paid(o);
+    await tx`UPDATE orders SET status='CONFIRMED', payment_expires_at=NULL, snapshot=${tx.json(confirmed)} WHERE id=${orderId}`;
+    return { order: confirmed, change: 'confirmed' as const };
+  }) as Promise<Settled | null>;
+}
+
+// ---- Customers who pay by card from now on -------------------------------
+
+export type PrepayEntry = { phone: string; orderCode: string; at: string };
+// The owner notes that an order was not collected (nor warned about): that
+// phone can only order paying by card from then on.
+export async function requirePrepay(phone: string, orderCode: string) {
+  const key = phoneKey(phone);
+  if (useDemo())
+    return demo((d) => {
+      const list = (d.prepay ||= []);
+      if (!list.some((p) => p.phone === key))
+        list.push({ phone: key, orderCode, at: new Date().toISOString() });
+    });
+  await sql!`INSERT INTO prepay_required (phone, order_code) VALUES (${key}, ${orderCode}) ON CONFLICT (phone) DO NOTHING`;
+}
+export async function clearPrepay(phone: string) {
+  const key = phone.includes('@') ? phone : phoneKey(phone);
+  if (useDemo())
+    return demo((d) => {
+      d.prepay = (d.prepay || []).filter((p) => p.phone !== key);
+    });
+  await sql!`DELETE FROM prepay_required WHERE phone=${key}`;
+}
+export async function prepayList(): Promise<PrepayEntry[]> {
+  if (useDemo()) return demo((d) => [...(d.prepay || [])]);
+  const rows =
+    await sql!`SELECT phone, order_code, created_at FROM prepay_required ORDER BY created_at DESC`;
+  return rows.map((r) => ({
+    phone: r.phone as string,
+    orderCode: (r.order_code as string | null) || '',
+    at: new Date(r.created_at).toISOString(),
+  }));
 }

@@ -27,6 +27,7 @@ import {
   type Lang,
 } from '../lib/i18n';
 import { localeOf } from '../lib/messages';
+import { cardEnabled } from '../lib/payments';
 import { currentBake, type ActiveBake } from '../lib/store';
 import { bakeState, earlyBakesOpen, publicStock } from '../lib/domain';
 import {
@@ -45,6 +46,43 @@ interface Props {
 }
 const { lang, bake: chosen, noindex = false } = Astro.props;
 const t = ui[lang];
+// How to pay: cash or Bizum when it arrives, or by card (Mollie) now.
+const card = cardEnabled();
+const pay = {
+  ca: {
+    lead: 'Pagaré',
+    group: 'Forma de pagament',
+    cash: 'en efectiu',
+    bizum: 'amb Bizum',
+    later: 'en rebre-la',
+    card: 'amb targeta, ara',
+    submitCard: 'Pagar i reservar',
+    cardNote:
+      'Pagues a la pàgina segura de Mollie (targeta, Apple Pay, Google Pay o PayPal) i la comanda queda confirmada en pagar. Si la cancel·les abans del tancament, et retorno els diners.',
+  },
+  es: {
+    lead: 'Pagaré',
+    group: 'Forma de pago',
+    cash: 'en efectivo',
+    bizum: 'con Bizum',
+    later: 'al recibirlo',
+    card: 'con tarjeta, ahora',
+    submitCard: 'Pagar y reservar',
+    cardNote:
+      'Pagas en la página segura de Mollie (tarjeta, Apple Pay, Google Pay o PayPal) y el pedido queda confirmado al pagar. Si lo cancelas antes del cierre, te devuelvo el dinero.',
+  },
+  en: {
+    lead: 'I’ll pay',
+    group: 'Payment',
+    cash: 'in cash',
+    bizum: 'with Bizum',
+    later: 'on delivery',
+    card: 'by card, now',
+    submitCard: 'Pay and order',
+    cardNote:
+      'You pay on Mollie’s secure page (card, Apple Pay, Google Pay or PayPal) and the order is confirmed once paid. Cancel before orders close and I’ll refund you.',
+  },
+}[lang];
 let current = { ...bake, reserved: 0, bananaReserved: 0, pastryReserved: 0 };
 let unavailable = false;
 if (chosen) current = chosen;
@@ -1574,6 +1612,40 @@ const jsonLd = [
                 {t.reserve.pickupCheck(pickupDay, current.pickupWindow, wed)}
               </p>
             )}
+            <p class="sentence payment-sentence">
+              {pay.lead}{' '}
+              <span
+                class="choice payment-choice"
+                role="radiogroup"
+                aria-label={pay.group}
+              >
+                <label>
+                  <input type="radio" name="payment" value="cash" checked />
+                  <span>
+                    {pay.cash} {pay.later}
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="payment" value="bizum" />
+                  <span>
+                    {pay.bizum} {pay.later}
+                  </span>
+                </label>
+                {card && (
+                  <label>
+                    <input type="radio" name="payment" value="card" />
+                    <span>{pay.card}</span>
+                  </label>
+                )}
+              </span>
+              .
+            </p>
+            {card && (
+              <p class="check-note" data-card-note hidden>
+                {pay.cardNote}
+              </p>
+            )}
+            <input type="hidden" name="returnPath" value="" />
             <!-- Ordering is the consent: a line to read, not a box to tick. -->
             <input type="hidden" name="privacy" value="yes" />
             <label class="check">
@@ -1585,6 +1657,7 @@ const jsonLd = [
               type="submit"
               class="button full"
               data-label={isDemo ? t.reserve.submitDemo : t.reserve.submit}
+              data-label-card={card ? pay.submitCard : undefined}
             >
               {isDemo ? t.reserve.submitDemo : t.reserve.submit}
             </button>
