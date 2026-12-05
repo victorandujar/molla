@@ -1,13 +1,17 @@
 import postgres from 'postgres';
 import { readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-// `--vercel` is the build step (`npm run build`): it migrates only on a
-// Production deployment, before the new code goes live. A failed migration
+// `--vercel` is the build step (`npm run build`): it migrates on Production
+// and Preview deployments, each against its own database (the DATABASE_URL
+// of that environment), before the new code goes live. A failed migration
 // fails the build, so Vercel keeps serving the previous deployment.
-// Previews and local builds skip it; `npm run db:migrate` still works by hand.
+// Local builds skip it; `npm run db:migrate` still works by hand.
 const vercel = process.argv.includes('--vercel');
-if (vercel && process.env.VERCEL_ENV !== 'production') {
-  console.log('Migraciones: solo en el despliegue de Production. Omitidas.');
+if (
+  vercel &&
+  !['production', 'preview'].includes(process.env.VERCEL_ENV || '')
+) {
+  console.log('Migraciones: solo en despliegues de Vercel. Omitidas.');
   process.exit(0);
 }
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
