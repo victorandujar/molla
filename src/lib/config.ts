@@ -1,4 +1,5 @@
 import type { BakeState } from './domain';
+import type { Lang } from './messages';
 export const WEEKLY_LOAF_PRICE_CENTS = 500;
 // Two more breads on the menu. All three share the bake's capacity (the
 // oven holds loaves, whatever the dough): bakes.capacity counts every loaf.
@@ -215,13 +216,16 @@ export const googleReviews = {
     },
   ],
 } as const;
+// Peso del pan cocido: un rango (igual en los tres idiomas) o un peso
+// aproximado; null en lo que no se vende al peso (banana bread, bollería).
+export type Weight = { min: number; max: number } | { approx: number } | null;
 export const products = [
   {
     id: 'clasica',
     name: 'La de cada semana',
     subtitle: 'Hogaza de poolish',
     price: WEEKLY_LOAF_PRICE_CENTS,
-    weight: '750–850 g',
+    weight: { min: 750, max: 850 } as Weight,
     ingredients: 'Harina de trigo ecológica, agua, sal y levadura.',
     allergens: 'Contiene trigo (gluten).',
     image: 'crumb',
@@ -233,7 +237,7 @@ export const products = [
     name: 'Masa madre',
     subtitle: 'Hogaza de masa madre',
     price: SOURDOUGH_PRICE_CENTS,
-    weight: '',
+    weight: { min: 750, max: 850 } as Weight,
     ingredients:
       'Harina de trigo de fuerza, harina integral, masa madre, agua y sal.',
     allergens: 'Contiene trigo (gluten).',
@@ -247,7 +251,7 @@ export const products = [
     name: 'Integral 60 %',
     subtitle: 'Hogaza con un 60 % de harina integral',
     price: WHOLEGRAIN_PRICE_CENTS,
-    weight: '',
+    weight: { min: 750, max: 850 } as Weight,
     ingredients:
       'Harina integral, levadura, agua, harina de trigo de fuerza y sal.',
     allergens: 'Contiene trigo (gluten).',
@@ -261,7 +265,7 @@ export const products = [
     name: 'Aceitunas negras y romero',
     subtitle: 'Hogaza con aceitunas negras y romero',
     price: extraPrice('kalamata'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina de trigo, agua, sal y levadura (poolish), con aceitunas negras y romero.',
     allergens: 'Contiene trigo (gluten).',
@@ -273,7 +277,7 @@ export const products = [
     name: 'Nueces',
     subtitle: 'Hogaza con nueces',
     price: extraPrice('nueces'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients: 'Harina de trigo, agua, sal y levadura (poolish), con nueces.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
     image: 'nueces',
@@ -284,7 +288,7 @@ export const products = [
     name: 'Nueces y naranja',
     subtitle: 'Hogaza con nueces y naranja',
     price: extraPrice('nueces-naranja'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina de trigo, agua, sal y levadura (poolish), con nueces y naranja.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
@@ -296,7 +300,7 @@ export const products = [
     name: 'Chocolate',
     subtitle: 'Hogaza con chocolate',
     price: extraPrice('chocolate'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina de trigo, agua, sal y levadura (poolish), con chocolate.',
     allergens:
@@ -309,7 +313,7 @@ export const products = [
     name: 'Pasas, arándanos y pistachos',
     subtitle: 'Hogaza con pasas, arándanos y pistachos',
     price: extraPrice('pasas-pistachos'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina de trigo, agua, sal y levadura (poolish), con pasas, arándanos y pistachos.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (pistachos).',
@@ -322,7 +326,7 @@ export const products = [
     name: 'Aceitunas negras y romero · integral',
     subtitle: 'Hogaza integral con aceitunas negras y romero',
     price: extraPrice('kalamata-integral'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con aceitunas negras y romero.',
     allergens: 'Contiene trigo (gluten).',
@@ -334,7 +338,7 @@ export const products = [
     name: 'Nueces · integral',
     subtitle: 'Hogaza integral con nueces',
     price: extraPrice('nueces-integral'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con nueces.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
@@ -346,7 +350,7 @@ export const products = [
     name: 'Nueces y naranja · integral',
     subtitle: 'Hogaza integral con nueces y naranja',
     price: extraPrice('nueces-naranja-integral'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con nueces y naranja.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
@@ -358,7 +362,7 @@ export const products = [
     name: 'Chocolate · integral',
     subtitle: 'Hogaza integral con chocolate',
     price: extraPrice('chocolate-integral'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con chocolate.',
     allergens:
@@ -371,7 +375,7 @@ export const products = [
     name: 'Pasas, arándanos y pistachos · integral',
     subtitle: 'Hogaza integral con pasas, arándanos y pistachos',
     price: extraPrice('pasas-pistachos-integral'),
-    weight: '',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con pasas, arándanos y pistachos.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (pistachos).',
@@ -381,9 +385,9 @@ export const products = [
   {
     id: 'pan-de-leche',
     name: 'Pan de leche',
-    subtitle: 'Pan de leche, casi 1 kg de masa',
+    subtitle: 'Pan de leche, aprox. 800 g',
     price: extraPrice('pan-de-leche'),
-    weight: '981 g de masa',
+    weight: { approx: 800 } as Weight,
     ingredients:
       'Harina de trigo, poolish, leche, mantequilla, azúcar, huevo y sal.',
     allergens: 'Contiene trigo (gluten), leche y huevo.',
@@ -395,7 +399,7 @@ export const products = [
     name: 'Banana bread',
     subtitle: 'Molde entero',
     price: BANANA_WHOLE_PRICE_CENTS,
-    weight: 'Molde entero',
+    weight: null as Weight,
     ingredients:
       'Plátano maduro, harina de trigo ecológica, yogur y pepitas de chocolate.',
     allergens: 'Contiene trigo (gluten) y leche.',
@@ -407,7 +411,7 @@ export const products = [
     name: 'Banana bread · mitad',
     subtitle: 'Medio molde',
     price: BANANA_HALF_PRICE_CENTS,
-    weight: 'Medio molde',
+    weight: null as Weight,
     ingredients:
       'Plátano maduro, harina de trigo ecológica, yogur y pepitas de chocolate.',
     allergens: 'Contiene trigo (gluten) y leche.',
@@ -419,7 +423,7 @@ export const products = [
     name: 'Croissant',
     subtitle: 'Por unidades',
     price: CROISSANT_PRICE_CENTS,
-    weight: 'Unidad',
+    weight: null as Weight,
     ingredients: 'Masa laminada con mantequilla.',
     allergens: 'Contiene trigo (gluten), leche y huevo.',
     image: 'croissant',
@@ -430,7 +434,7 @@ export const products = [
     name: 'Pain au chocolat',
     subtitle: 'Por unidades',
     price: PAIN_AU_CHOCOLAT_PRICE_CENTS,
-    weight: 'Unidad',
+    weight: null as Weight,
     ingredients: 'Masa laminada con mantequilla y barritas de chocolate.',
     allergens: 'Contiene trigo (gluten), leche y huevo.',
     image: 'pain-au-chocolat',
@@ -441,7 +445,7 @@ export const products = [
     name: 'La que está por venir',
     subtitle: 'La especial de la semana',
     price: 800,
-    weight: '750–850 g',
+    weight: { min: 750, max: 850 } as Weight,
     ingredients:
       'La receta y los alérgenos se publicarán al abrir esta especial.',
     allergens: '',
@@ -451,6 +455,13 @@ export const products = [
 ] as const;
 export type ProductId = (typeof products)[number]['id'];
 export const productById = (id: string) => products.find((p) => p.id === id);
+// «750–850 g», «aprox. 800 g» o «approx. 800 g»; vacío si no lleva peso.
+export const weightLabel = (weight: Weight, lang: Lang) =>
+  !weight
+    ? ''
+    : 'approx' in weight
+      ? `${lang === 'en' ? 'approx.' : 'aprox.'} ${weight.approx} g`
+      : `${weight.min}–${weight.max} g`;
 // Seed/fallback bake. Production rolls subsequent dates forward automatically.
 export const bake = {
   id: 'hornada-001',
