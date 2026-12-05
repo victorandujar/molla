@@ -29,6 +29,8 @@
   font: inherit;
   line-height: 1.5;
   resize: vertical;
+  /* As tall as the message, wrapped lines included. */
+  field-sizing: content;
 }
 .admin-copy .button {
   justify-self: start;

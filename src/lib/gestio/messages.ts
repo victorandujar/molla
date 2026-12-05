@@ -1,6 +1,7 @@
 // Messages the baker sends by WhatsApp or pastes in a chat, already written in
 // the customer's language so there is only "send" left to press.
-import { orderItems, type Order } from '../domain';
+import { orderItems, paidOnline, type Order } from '../domain';
+import { pickupDay } from '../email-templates';
 import { money } from '../config';
 import { routes } from '../i18n';
 import type { StandingCandidate } from '../subscriptions';
@@ -35,10 +36,22 @@ export function offerStanding(c: StandingCandidate, origin: string) {
     : `¡Hola, ${first}! Soy Víctor, de Molla. Estoy organizando el pan para clientes fijos: te guardo tu hogaza cada semana, te la llevo a casa y la pagas al recibirla. Si una semana no la quieres, la saltas con un clic. ¿Te apunto? Aquí lo tienes: ${link}`;
 }
 
-// What to paste back to whoever ordered by WhatsApp or Instagram: the code,
-// every item with its price, the delivery fee and what to pay.
+// What to paste back to whoever ordered by WhatsApp or Instagram: a hello
+// with their name, the code, every item with its price, the delivery fee,
+// what to pay and how, and when and where it arrives.
 export function orderMessage(o: Order) {
+  const where = o.delivery
+    ? `a domicilio${o.delivery.address ? ` en ${o.delivery.address}` : ''}, ${o.delivery.town}`
+    : 'recogida en Sant Boi';
+  const when = [pickupDay(o.pickupDate), o.pickupWindow]
+    .filter(Boolean)
+    .join(', ');
+  const pay = paidOnline(o)
+    ? `Total: ${money(o.total)} · ya pagado con tarjeta, gracias`
+    : `Total a pagar: ${money(o.total)} · ${o.payment?.method === 'bizum' ? 'por Bizum' : 'en efectivo'} al recibirlo`;
   return [
+    `¡Hola, ${firstName(o.name)}! Aquí tienes tu pedido de Molla:`,
+    '',
     `Pedido - ${o.code}`,
     '',
     ...orderItems(o).map(
@@ -46,6 +59,7 @@ export function orderMessage(o: Order) {
     ),
     ...(o.delivery && o.shipping ? [`Envío · ${money(o.shipping)}`] : []),
     '',
-    `Total a pagar: ${money(o.total)}`,
+    pay,
+    `Entrega: ${when} · ${where}`,
   ].join('\n');
 }

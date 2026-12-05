@@ -5,6 +5,9 @@ import { money } from '../../lib/config';
 import OrderBadges from './OrderBadges.astro';
 import OrderContact from './OrderContact.astro';
 import OrderActions from './OrderActions.astro';
+import CopyMessage from './CopyMessage.astro';
+import { orderMessage } from '../../lib/gestio/messages';
+import { firstName } from '../../lib/gestio/format';
 import type { AdminOrder, ActiveBake } from '../../lib/store';
 interface Props {
   order: AdminOrder;
@@ -29,6 +32,16 @@ const prepay = prepayPhones.has(phoneKey(o.phone));
     Email {o.emailStatus.toLowerCase()} · Recordatorio{' '}
     {o.reminderSentAt ? 'enviado' : 'no enviado'} · {o.source}
   </p>
+  {(o.status === 'CONFIRMED' || o.status === 'COLLECTED') && (
+    <details class="admin-message">
+      <summary>Mensaje del pedido para WhatsApp o Instagram…</summary>
+      <CopyMessage
+        id={`mensaje-${o.id}`}
+        label={`Para ${firstName(o.name)}: cópialo y pégalo en el chat`}
+        text={orderMessage(o)}
+      />
+    </details>
+  )}
   <OrderActions
     order={o}
     prepay={prepay}

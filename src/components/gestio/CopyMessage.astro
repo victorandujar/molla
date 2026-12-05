@@ -7,16 +7,16 @@ interface Props {
   text: string;
 }
 const { id, label, text } = Astro.props;
+// Tall enough for the whole message on a phone, long lines wrapped
+// (about 32 characters a line there).
+const rows = text
+  .split('\n')
+  .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 32)), 0);
 ---
 
 <div class="admin-copy">
   <label for={id}>{label}</label>
-  <textarea
-    id={id}
-    readonly
-    rows={text.split('\n').length}
-    set:text={text}
-  ></textarea>
+  <textarea id={id} readonly rows={rows} set:text={text}></textarea>
   <button
     type="button"
     class="button"
