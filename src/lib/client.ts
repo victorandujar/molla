@@ -637,28 +637,45 @@ form?.querySelector('[data-more-products]')?.addEventListener('click', () => {
 });
 // The hero button: one loaf in the order (if it is empty) and straight to
 // how it gets delivered. Without JavaScript it is a plain link to the form.
-document
-  .querySelector<HTMLAnchorElement>('[data-quick-loaf]')
-  ?.addEventListener('click', (event) => {
-    if (!form || !quantity) return;
-    event.preventDefault();
-    const c = cart();
-    const empty =
-      c.loaves +
-        c.sourdoughs +
-        c.wholegrains +
-        c.extras +
-        c.halves +
-        c.croissants +
-        c.pains ===
-      0;
-    if (empty) {
-      selectOnce('loaf', event.currentTarget as Element);
-      change(quantity, 1, event.currentTarget as Element);
-    }
-    const target = form.querySelector<HTMLElement>('.delivery-choice') || form;
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+const quickButton =
+  document.querySelector<HTMLAnchorElement>('[data-quick-loaf]');
+quickButton?.addEventListener('click', (event) => {
+  event.preventDefault();
+  quickLoaf(event.currentTarget as Element, 'smooth');
+});
+// The same from another page (the delivery page, a story): `/?pa=1`.
+// Only when the home offers the quick loaf (bake open, bread left).
+if (new URLSearchParams(location.search).get('pa') === '1') {
+  const params = new URLSearchParams(location.search);
+  params.delete('pa');
+  const rest = params.toString();
+  history.replaceState(
+    null,
+    '',
+    location.pathname + (rest ? `?${rest}` : '') + location.hash,
+  );
+  // After this module has run: the cart helpers below must exist first.
+  if (quickButton) setTimeout(() => quickLoaf(quickButton, 'auto'));
+}
+function quickLoaf(origin: Element, behavior: ScrollBehavior) {
+  if (!form || !quantity) return;
+  const c = cart();
+  const empty =
+    c.loaves +
+      c.sourdoughs +
+      c.wholegrains +
+      c.extras +
+      c.halves +
+      c.croissants +
+      c.pains ===
+    0;
+  if (empty) {
+    selectOnce('loaf', origin);
+    change(quantity, 1, origin);
+  }
+  const target = form.querySelector<HTMLElement>('.delivery-choice') || form;
+  target.scrollIntoView({ behavior, block: 'start' });
+}
 // The product card adds the size picked (whole = 2 halves, half = 1).
 function addStep(button: HTMLElement) {
   if (button.dataset.add !== 'banana') return 1;

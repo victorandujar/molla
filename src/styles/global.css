@@ -3675,6 +3675,147 @@ details[open] p {
   margin-top: 28px;
   animation: rise 1s var(--ease-out) 0.3s both;
 }
+/* La página de reparto vende de entrada (hi arriba Instagram): fotos,
+   proper repartiment, botó d’un toc i preu, sota el títol. */
+.article-hero:has(.offer) .kicker {
+  margin-top: clamp(20px, 3vw, 48px);
+}
+.offer {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  max-width: 620px;
+  animation: rise 1s var(--ease-out) 0.15s both;
+}
+.offer-photos {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.offer-photos::-webkit-scrollbar {
+  display: none;
+}
+.offer-photos li {
+  flex: 0 0 calc((100% - 24px) / 4);
+  scroll-snap-align: start;
+}
+.offer-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+.offer-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+}
+.offer-next span {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--on-cobalt);
+}
+.offer-next strong {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.4vw, 30px);
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+.offer-countdown {
+  margin-top: 0;
+}
+.offer .offer-cta {
+  margin-top: 4px;
+  justify-content: space-between;
+  width: 100%;
+  animation: none;
+}
+.offer-price,
+.offer-xmas {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-cobalt);
+}
+.offer-xmas {
+  padding: 10px 12px;
+  box-shadow: inset 0 0 0 1.5px var(--orange);
+  color: var(--paper);
+}
+.offer-xmas strong {
+  padding: 2px 6px;
+  background: var(--orange);
+  color: var(--night);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.offer-xmas a {
+  color: var(--paper);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (min-width: 1000px) {
+  /* A l’ordinador, l’oferta al costat del títol. */
+  .article-hero:has(.offer) > .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 520px);
+    column-gap: clamp(40px, 5vw, 96px);
+    align-items: start;
+  }
+  .article-hero:has(.offer) > .wrap > * {
+    grid-column: 1;
+  }
+  .article-hero:has(.offer) .breadcrumbs {
+    grid-column: 1 / -1;
+  }
+  .article-hero:has(.offer) h1 {
+    font-size: clamp(56px, 6vw, 104px);
+  }
+  .article-hero:has(.offer) .offer {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    margin-top: clamp(20px, 3vw, 48px);
+  }
+  .offer-photos li {
+    flex-basis: calc((100% - 8px) / 2);
+  }
+}
+@media (max-width: 700px) {
+  /* El kicker repeteix el que diu l’oferta: fora, i el títol més petit,
+     perquè el botó quedi a la primera pantalla. */
+  .article-hero:has(.offer) .kicker,
+  .article-hero:has(.offer) .breadcrumbs {
+    display: none;
+  }
+  .article-hero:has(.offer) h1 {
+    margin-top: 0;
+    font-size: clamp(34px, 9.6vw, 44px);
+  }
+  .offer {
+    margin-top: 18px;
+  }
+  .offer-photos {
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+  }
+  .offer-photos li {
+    flex-basis: 40%;
+  }
+}
+
 .breadcrumbs {
   display: flex;
   gap: 10px;

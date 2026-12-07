@@ -49,6 +49,12 @@ const ratios: Record<string, number> = {
   'combo-desayuno': 1.25,
   'combo-capricho': 1.25,
   'combo-compartir': 1.25,
+  // Upright crumb shots, by hand: the delivery page's strip (3:4).
+  crumb2v: 1088 / 1445,
+  'nueces-mano': 0.75,
+  'pasas-mano': 0.75,
+  // The order in its paper bags, as it arrives at the door.
+  bolsas: 0.75,
 };
 // The newer photos are smaller originals: they have no 1600 w variant.
 const widths = [
@@ -63,7 +69,11 @@ const widths = [
   ? [400, 720, 1100]
   : name === 'crumb2'
     ? [400, 720, 1100, 1440]
-    : [400, 720, 1100, 1600];
+    : name === 'crumb2v'
+      ? [400, 720, 1088]
+      : ['nueces-mano', 'pasas-mano', 'bolsas'].includes(name)
+        ? [400, 720]
+        : [400, 720, 1100, 1600];
 // Bump when a photo is replaced under the same name, so browsers that
 // cached the old file (max-age 1 day) fetch the new one.
 const versions: Record<string, number> = {

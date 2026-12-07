@@ -25,6 +25,9 @@ const {
   jsonLd = [],
 } = Astro.props;
 const t = ui[lang];
+// A page that sells straight away (the delivery page, where Instagram lands)
+// puts its own offer under the title: photo, next bake, price and button.
+const hasOffer = Astro.slots.has('offer');
 const abs = (path: string) =>
   brand.site ? new URL(path, brand.site).href : undefined;
 const breadcrumbs = {
@@ -68,15 +71,24 @@ const breadcrumbs = {
         </nav>
         <p class="kicker">{kicker}</p>
         <h1>{h1}</h1>
-        <p class="article-lede">{lede}</p>
-        <a
-          class="button article-hero-cta"
-          href={`${routes.home[lang]}#reserva`}
-          data-event="click_reserve"
-          data-place="article-top"
-        >
-          {t.hero.order}
-        </a>
+        {hasOffer ? (
+          <>
+            <slot name="offer" />
+            <p class="article-lede">{lede}</p>
+          </>
+        ) : (
+          <>
+            <p class="article-lede">{lede}</p>
+            <a
+              class="button article-hero-cta"
+              href={`${routes.home[lang]}#reserva`}
+              data-event="click_reserve"
+              data-place="article-top"
+            >
+              {t.hero.order}
+            </a>
+          </>
+        )}
       </div>
     </header>
     <article class="wrap article">

@@ -27,7 +27,16 @@ import {
   townsInZone,
   windowHours,
 } from '../lib/delivery';
-import { dayFormat, madridParts, routes, type Lang } from '../lib/i18n';
+import {
+  dayFormat,
+  madridParts,
+  routes,
+  ui,
+  xmasRoutes,
+  type Lang,
+} from '../lib/i18n';
+import { bakeState, earlyBakesOpen, publicStock } from '../lib/domain';
+import { cardEnabled } from '../lib/payments';
 import { currentBake } from '../lib/store';
 interface Props {
   lang: Lang;
@@ -42,6 +51,20 @@ if (isDemo || launchReady) {
   }
 }
 const close = current && madridParts(lang, current.deadline);
+// The offer under the title, for whoever lands here from Instagram: what
+// arrives, when, for how much, and one tap to a loaf in the order.
+const t = ui[lang];
+const card = cardEnabled();
+const open = !!current && bakeState(current, current.reserved) === 'OPEN';
+const quick = open && publicStock(current!).bread.max > 0;
+const xmasLinks =
+  isDemo || launchReady
+    ? earlyBakesOpen().map((e) => ({
+        href: `${xmasRoutes[lang]}?dia=${e.pickupDate.slice(-2)}`,
+        label: dayFormat(lang, `${e.pickupDate}T12:00:00Z`),
+      }))
+    : [];
+
 const [from, to] = deliveryWindow.split('–') as [string, string];
 const hours = `${Number(from.split(':')[0])}\u00a0a\u00a0${Number(to.split(':')[0])}\u00a0h`;
 // Wednesday's evening round: "de 18 a 20 h".
@@ -105,9 +128,9 @@ const text = {
     howH: 'Cómo funciona',
     how: [
       'Reservas en la web, eliges «A domicilio», tu municipio y tu dirección.',
-      'Te llega la confirmación por email con tu código. El día antes, un recordatorio.',
+      'Ves la confirmación en pantalla con tu código y, si dejas tu email, te llega también por correo, con un recordatorio el día antes.',
       `El miércoles o el sábado, entre las ${from} y las ${to}, te llevo el pedido a casa. Si necesito confirmar algo, te escribo por WhatsApp.`,
-      'Pagas al recibirlo. Sin tarjeta ni cuenta. Reservar una vez no te obliga a nada. El Pan fijo es opcional.',
+      `Pagas al recibirlo, en efectivo o con Bizum${card ? ', o con tarjeta al reservar' : ''}. Sin cuenta. Reservar una vez no te obliga a nada. El Pan fijo es opcional.`,
     ],
     priceH: 'Qué cuesta',
     price: `La hogaza de poolish (${loafWeight}) cuesta ${loaf}; el banana bread, ${bananaWhole} entero o ${bananaHalf} la mitad. En cada hornada también hay croissants (${croissant}) y pains au chocolat (${pain}). ${shippingSummary('es')}`,
@@ -168,9 +191,9 @@ const text = {
     howH: 'Com funciona',
     how: [
       'Reserves al web, tries «A domicili», el teu municipi i la teva adreça.',
-      'T’arriba la confirmació per correu amb el teu codi. El dia abans, un recordatori.',
+      'Veus la confirmació a la pantalla amb el teu codi i, si deixes el correu, també t’arriba per correu, amb un recordatori el dia abans.',
       `Dimecres o dissabte, entre les ${from} i les ${to}, et porto la comanda a casa. Si he de confirmar alguna cosa, t’escric per WhatsApp.`,
-      'Pagues en rebre’l. Sense targeta ni compte. Reservar una vegada no t’obliga a res. El Pa fix és opcional.',
+      `Pagues en rebre’l, en efectiu o amb Bizum${card ? ', o amb targeta en reservar' : ''}. Sense compte. Reservar una vegada no t’obliga a res. El Pa fix és opcional.`,
     ],
     priceH: 'Què costa',
     price: `El pa de poolish (${loafWeight}) costa ${loaf}; el banana bread, ${bananaWhole} sencer o ${bananaHalf} la meitat. A cada fornada també hi ha croissants (${croissant}) i pains au chocolat (${pain}). ${shippingSummary('ca')}`,
@@ -231,9 +254,9 @@ const text = {
     howH: 'How it works',
     how: [
       'Order on the website, choose «Home delivery», your town and your address.',
-      'You get the confirmation by email with your code. The day before, a reminder.',
+      'You see the confirmation on screen with your code and, if you leave your email, it arrives by email too, with a reminder the day before.',
       `On Wednesday or Saturday, between ${from} and ${to}, I bring the order to your home. If I need to confirm anything, I’ll message you on WhatsApp.`,
-      'You pay when you get it. No card, no account. Ordering once doesn’t commit you to anything. Weekly bread is optional.',
+      `You pay when you get it, in cash or with Bizum${card ? ', or by card when you order' : ''}. No account. Ordering once doesn’t commit you to anything. Weekly bread is optional.`,
     ],
     priceH: 'What it costs',
     price: `The poolish loaf (${loafWeight}) costs ${loaf}; the banana bread, ${bananaWhole} whole or ${bananaHalf} for half. Every bake also has croissants (${croissant}) and pains au chocolat (${pain}). ${shippingSummary('en')}`,
@@ -244,6 +267,63 @@ const text = {
     service: 'Artisan bread home delivery',
   },
 }[lang];
+const offer = (
+  {
+    ca: {
+      photos: [
+        [
+          'bolsas',
+          'Una comanda de Molla a les seves bosses de paper: un pa i un banana bread',
+        ],
+        ['crumb2v', 'La molla del pa de cada setmana, oberta per la meitat'],
+        [
+          'nueces-mano',
+          'Un pa de nous obert per la meitat, contra una paret de pedra',
+        ],
+        ['pasas-mano', 'Un pa de panses, nabius i festucs obert per la meitat'],
+      ],
+      next: 'Proper repartiment',
+      price: `${loaf} el pa (${loafWeight}) · ${shippingShort('ca')} · ${card ? 'pagues en rebre’l o amb targeta' : 'pagues en rebre’l'}`,
+    },
+    es: {
+      photos: [
+        [
+          'bolsas',
+          'Un pedido de Molla en sus bolsas de papel: un pan y un banana bread',
+        ],
+        ['crumb2v', 'La miga del pan de cada semana, abierto por la mitad'],
+        [
+          'nueces-mano',
+          'Un pan de nueces abierto por la mitad, contra una pared de piedra',
+        ],
+        [
+          'pasas-mano',
+          'Un pan de pasas, arándanos y pistachos abierto por la mitad',
+        ],
+      ],
+      next: 'Próximo reparto',
+      price: `${loaf} el pan (${loafWeight}) · ${shippingShort('es')} · ${card ? 'pagas al recibirlo o con tarjeta' : 'pagas al recibirlo'}`,
+    },
+    en: {
+      photos: [
+        [
+          'bolsas',
+          'A Molla order in its paper bags: a loaf and a banana bread',
+        ],
+        ['crumb2v', 'The crumb of the weekly loaf, cut in half'],
+        ['nueces-mano', 'A walnut loaf cut in half, against a stone wall'],
+        ['pasas-mano', 'A raisin, cranberry and pistachio loaf cut in half'],
+      ],
+      next: 'Next delivery',
+      price: `${loaf} a loaf (${loafWeight}) · ${shippingShort('en')} · ${card ? 'pay on delivery or by card' : 'pay on delivery'}`,
+    },
+  } as Record<Lang, { photos: [string, string][]; next: string; price: string }>
+)[lang];
+// One tap: the home puts a loaf in the order and opens it at delivery.
+const offerHref = quick
+  ? `${routes.home[lang]}?pa=1#reservation-form`
+  : `${routes.home[lang]}#reserva`;
+
 const service = {
   '@context': 'https://schema.org',
   '@type': 'Service',
@@ -288,6 +368,63 @@ const service = {
   lede={text.lede}
   jsonLd={[service]}
 >
+  <div class="offer" slot="offer">
+    <ul class="offer-photos" aria-label={text.crumb} tabindex="0">
+      {offer.photos.map(([name, alt], i) => (
+        <li>
+          <Photo
+            name={name}
+            alt={alt}
+            eager={i < 2}
+            sizes="(max-width: 700px) 46vw, 260px"
+          />
+        </li>
+      ))}
+    </ul>
+    {current && (
+      <p class="offer-next">
+        <span>{offer.next}</span>
+        <strong>{dayFormat(lang, current.pickupDate)}</strong>
+      </p>
+    )}
+    {open && (
+      <p
+        class="stub-countdown offer-countdown"
+        data-countdown={current!.deadline}
+        data-countdown-label={t.bake.closesIn}
+        hidden
+      />
+    )}
+    <a
+      class="button article-hero-cta offer-cta"
+      href={offerHref}
+      data-event="click_reserve"
+      data-place="delivery-offer"
+    >
+      {quick ? t.bake.ctaQuick(loaf) : t.hero.order}
+      <span class="button-arrow" aria-hidden="true">
+        →
+      </span>
+    </a>
+    <p class="offer-price">{offer.price}</p>
+    {xmasLinks.length > 0 && (
+      <p class="offer-xmas">
+        <strong>{t.xmas.label}</strong> {t.xmas.lead}
+        {xmasLinks.map((l, i) => (
+          <>
+            {i > 0 && ' · '}
+            <a
+              href={l.href}
+              data-event="click_reserve"
+              data-place="delivery-xmas"
+            >
+              {l.label} →
+            </a>
+          </>
+        ))}
+      </p>
+    )}
+  </div>
   <section class="zones" aria-labelledby="zonas">
     <div class="zones-head">
       <p class="kicker">{text.whereKicker}</p>
