@@ -185,7 +185,7 @@ test('croissants alone can be booked from the form', async ({ page }) => {
   expect(d.orders[0].total).toBe(540);
   expect(d.orders[0].shipping).toBe(100);
 });
-test('delivery fee: pickup is free, 20 € makes it free, Barcelona only on Saturdays from 15 €', async ({
+test('delivery fee: pickup is free, 20 € makes it free, Barcelona only on Saturdays from 10 €', async ({
   page,
 }) => {
   // A Wednesday bake: Barcelona shows, but cannot be chosen.
@@ -235,7 +235,8 @@ test('delivery fee: pickup is free, 20 € makes it free, Barcelona only on Satu
   );
   await fewer.click();
   await fewer.click();
-  // 10 € is below the Barcelona minimum: the form says so and stops.
+  await fewer.click();
+  // 5 € is below the Barcelona minimum: the form says so and stops.
   await expect(note).toContainText('te faltan 5,00');
   await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
   await page.locator('#phone').fill('612345678');
@@ -243,13 +244,14 @@ test('delivery fee: pickup is free, 20 € makes it free, Barcelona only on Satu
   await page.locator('input[name=pickup]').check();
   await page.locator('#reservation-form button[type=submit]').click();
   await expect(page.locator('#reservation-form .form-error')).toContainText(
-    'A Barcelona reparto a partir de 15',
+    'A Barcelona reparto a partir de 10',
   );
+  // 2 loaves = 10 €: enough for Barcelona.
   await more.click();
   await page.locator('#reservation-form button[type=submit]').click();
   await expect(page.locator('#confirmation')).toBeVisible();
   const d = await readData();
-  expect(d.orders.at(-1).total).toBe(1850);
+  expect(d.orders.at(-1).total).toBe(1350);
   expect(d.orders.at(-1).shipping).toBe(350);
 });
 test('an English visitor books in English and the order keeps the language', async ({
