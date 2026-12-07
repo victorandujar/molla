@@ -728,7 +728,7 @@ export const ui = {
       items: [
         [
           '¿Es pan de masa madre?',
-          'De momento, no. La de cada semana es de poolish: una masa previa de harina, agua y muy poca levadura que fermenta durante la noche, con hasta 35 horas de fermentación en total; sabor suave y nada ácido. La hogaza de masa madre está temporalmente fuera de carta mientras afino la receta; volverá pronto.',
+          'Hay de los dos. La de cada semana es de poolish: una masa previa de harina, agua y muy poca levadura que fermenta durante la noche, con hasta 35 horas de fermentación en total; sabor suave y nada ácido. Si prefieres masa madre, la hogaza de masa madre también está en la carta.',
         ],
         [
           '¿Qué lleva la hogaza?',
@@ -1394,7 +1394,7 @@ export const ui = {
       items: [
         [
           'És pa de massa mare?',
-          'De moment, no. El de cada setmana és de poolish: una massa prèvia de farina, aigua i molt poc llevat que fermenta durant la nit, amb fins a 35 hores de fermentació en total; sabor suau i gens àcid. El pa de massa mare és temporalment fora de carta mentre n’afino la recepta; tornarà aviat.',
+          'N’hi ha de tots dos. El de cada setmana és de poolish: una massa prèvia de farina, aigua i molt poc llevat que fermenta durant la nit, amb fins a 35 hores de fermentació en total; sabor suau i gens àcid. Si prefereixes massa mare, el pa de massa mare també és a la carta.',
         ],
         [
           'Què porta el pa?',
@@ -2061,7 +2061,7 @@ export const ui = {
       items: [
         [
           'Is it sourdough bread?',
-          'Not right now. The weekly loaf is poolish: a pre-dough of flour, water and very little yeast that ferments overnight, with up to 35 hours of fermentation in total; mild flavour, not sour at all. The sourdough loaf is temporarily off the menu while I fine-tune the recipe; it will be back soon.',
+          'There are both. The weekly loaf is poolish: a pre-dough of flour, water and very little yeast that ferments overnight, with up to 35 hours of fermentation in total; mild flavour, not sour at all. If you prefer sourdough, the sourdough loaf is on the menu too.',
         ],
         [
           'What’s in the loaf?',
