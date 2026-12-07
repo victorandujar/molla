@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Photo from './Photo.astro';
+import XmasStubs from './XmasStubs.astro';
 import Sticker from './Sticker.astro';
 import '../styles/experience.css';
 import crumbUrl from '../assets/crumb.json?url';
@@ -89,31 +90,114 @@ const pay = {
 // and, for Christmas, a present that already ships free.
 const sell = {
   ca: {
-    upsell: (price: string) => `Per a l’esmorzar? + 2 croissants · ${price}`,
+    upsellQ: 'Per a l’esmorzar?',
+    upsellA: (price: string) => `2 croissants · ${price}`,
+    upsellAria: (price: string) => `Afegir 2 croissants, ${price}`,
     giftKicker: 'Per regalar',
-    gift: (price: string) =>
-      `Pa de nous i taronja + banana bread sencer · ${price} · enviament gratis`,
+    giftTitle: 'Un regal',
+    giftTitleIt: 'que fa olor de forn.',
+    giftItems: ['Pa de nous i taronja', 'Banana bread sencer'],
+    giftFree: 'Enviament gratis',
     giftHint:
       'És per a algú altre? Posa la seva adreça i el seu nom, i a la nota, el teu missatge.',
     giftButton: 'Afegir el regal',
+    giftAlt:
+      'Una comanda de Molla a les seves bosses de paper: un pa i un banana bread',
+    giftSub: (free: string) =>
+      `Dues capses fetes per mi, o la teva, a mida. Des de ${free} l’enviament és gratis.`,
+    sets: [
+      ['Taula de festa', 'Per acompanyar el sopar'],
+      ['Esmorzar de festa', 'Per al matí de Nadal'],
+    ],
+    bananaHalf: 'Banana bread, la meitat',
+    bananaWhole: 'Banana bread sencer',
+    croissants: (n: number) => `${n} croissants`,
+    pains: (n: number) => `${n} pains au chocolat`,
+    own: 'A la teva mida',
+    ownSub: 'Tria tu què hi va: qualsevol pa, banana bread i brioixeria.',
+    ownLeft: 'Te’n falten {left} per a l’enviament gratis',
+    ownFree: 'Enviament gratis',
+    ownTotal: 'Total',
+    halfUnit: 'meitat',
+    add: 'Afegir la capsa',
+    added: 'Afegida ✓',
+    setAlts: [
+      'Un pa de panses, nabius i festucs obert per la meitat',
+      'Una comanda de Molla a les seves bosses de paper: un pa i un banana bread',
+    ],
   },
   es: {
-    upsell: (price: string) => `¿Para el desayuno? + 2 croissants · ${price}`,
+    upsellQ: '¿Para el desayuno?',
+    upsellA: (price: string) => `2 croissants · ${price}`,
+    upsellAria: (price: string) => `Añadir 2 croissants, ${price}`,
     giftKicker: 'Para regalar',
-    gift: (price: string) =>
-      `Pan de nueces y naranja + banana bread entero · ${price} · envío gratis`,
+    giftTitle: 'Un regalo',
+    giftTitleIt: 'que huele a horno.',
+    giftItems: ['Pan de nueces y naranja', 'Banana bread entero'],
+    giftFree: 'Envío gratis',
     giftHint:
       '¿Es para otra persona? Pon su dirección y su nombre, y en la nota, tu mensaje.',
     giftButton: 'Añadir el regalo',
+    giftAlt:
+      'Un pedido de Molla en sus bolsas de papel: un pan y un banana bread',
+    giftSub: (free: string) =>
+      `Dos cajas hechas por mí, o la tuya, a medida. Desde ${free} el envío es gratis.`,
+    sets: [
+      ['Mesa de fiesta', 'Para acompañar la cena'],
+      ['Desayuno de fiesta', 'Para la mañana de Navidad'],
+    ],
+    bananaHalf: 'Banana bread, la mitad',
+    bananaWhole: 'Banana bread entero',
+    croissants: (n: number) => `${n} croissants`,
+    pains: (n: number) => `${n} pains au chocolat`,
+    own: 'A tu medida',
+    ownSub: 'Elige tú lo que lleva: cualquier pan, banana bread y bollería.',
+    ownLeft: 'Te faltan {left} para el envío gratis',
+    ownFree: 'Envío gratis',
+    ownTotal: 'Total',
+    halfUnit: 'mitad',
+    add: 'Añadir la caja',
+    added: 'Añadida ✓',
+    setAlts: [
+      'Un pan de pasas, arándanos y pistachos abierto por la mitad',
+      'Un pedido de Molla en sus bolsas de papel: un pan y un banana bread',
+    ],
   },
   en: {
-    upsell: (price: string) => `For breakfast? + 2 croissants · ${price}`,
+    upsellQ: 'For breakfast?',
+    upsellA: (price: string) => `2 croissants · ${price}`,
+    upsellAria: (price: string) => `Add 2 croissants, ${price}`,
     giftKicker: 'To give',
-    gift: (price: string) =>
-      `Walnut and orange loaf + a whole banana bread · ${price} · free delivery`,
+    giftTitle: 'A present',
+    giftTitleIt: 'that smells of the oven.',
+    giftItems: ['Walnut and orange loaf', 'Whole banana bread'],
+    giftFree: 'Free delivery',
     giftHint:
       'Is it for someone else? Enter their address and name, and your message in the note.',
     giftButton: 'Add the present',
+    giftAlt: 'A Molla order in its paper bags: a loaf and a banana bread',
+    giftSub: (free: string) =>
+      `Two boxes made by me, or your own, made to measure. Delivery is free from ${free}.`,
+    sets: [
+      ['Festive table', 'To go with dinner'],
+      ['Festive breakfast', 'For Christmas morning'],
+    ],
+    bananaHalf: 'Banana bread, half',
+    bananaWhole: 'Whole banana bread',
+    croissants: (n: number) => `${n} croissants`,
+    pains: (n: number) => `${n} pains au chocolat`,
+    own: 'Make your own',
+    ownSub: 'You choose what goes in: any bread, banana bread and pastries.',
+    ownLeft: '{left} more for free delivery',
+    ownFree: 'Free delivery',
+    ownTotal: 'Total',
+    halfUnit: 'half',
+    add: 'Add the box',
+    added: 'Added ✓',
+    setAlts: [
+      'A raisin, cranberry and pistachio loaf cut in half',
+      'A Molla order in its paper bags: a loaf and a banana bread',
+    ],
   },
 }[lang];
 let current = { ...bake, reserved: 0, bananaReserved: 0, pastryReserved: 0 };
@@ -248,11 +332,56 @@ const pastryPool = stock.pastry.max;
 const pastryMax = Math.min(PASTRY_MAX_PER_ORDER, pastryPool);
 // Two croissants offered next to bread alone (the client shows it).
 const upsellPrice = croissant.price * 2;
-// Christmas pages: a present that reaches free delivery on its own.
-const giftBread = productById('nueces-naranja')!;
-const giftOn =
-  !!chosen && giftBread.available && breadMax >= 1 && bananaMax >= 2;
-const giftPrice = giftBread.price + bananaWhole.price;
+// Christmas pages: two boxes made by the baker (each ships free on its own)
+// and one made to measure. A box shows only if the bake can fill it.
+const extraName = (id: string) => extras.find((e) => e.key === id)?.name ?? '';
+const nuecesNaranja = productById('nueces-naranja')!;
+const pasasPistachos = productById('pasas-pistachos')!;
+type GiftLine = { name: string; cents: number };
+const giftSets = [
+  {
+    photo: 'pasas-mano',
+    bundle: 'nueces-naranja:1,pasas-pistachos:1,banana:1',
+    ok:
+      nuecesNaranja.available &&
+      pasasPistachos.available &&
+      breadMax >= 2 &&
+      bananaMax >= 1,
+    lines: [
+      { name: extraName('nueces-naranja'), cents: nuecesNaranja.price },
+      { name: extraName('pasas-pistachos'), cents: pasasPistachos.price },
+      { name: sell.bananaHalf, cents: bananaHalf.price },
+    ] as GiftLine[],
+  },
+  {
+    photo: 'bolsas',
+    bundle: 'banana:2,croissant:2,pain:2',
+    ok: bananaMax >= 2 && pastryMax >= 4,
+    lines: [
+      { name: sell.bananaWhole, cents: bananaWhole.price },
+      { name: sell.croissants(2), cents: croissant.price * 2 },
+      { name: sell.pains(2), cents: pain.price * 2 },
+    ] as GiftLine[],
+  },
+]
+  .map((g, i) => ({
+    ...g,
+    name: sell.sets[i]![0],
+    for: sell.sets[i]![1],
+    alt: sell.setAlts[i]!,
+    total: g.lines.reduce((n, l) => n + l.cents, 0),
+  }))
+  .filter((g) => g.ok);
+const giftOn = !!chosen && open;
+// The made-to-measure box: every product on the menu, one row each.
+const ownRows = [
+  ...menuBreads
+    .filter((b) => b.product.available)
+    .map((b) => ({ key: b.key, name: b.name, cents: b.product.price })),
+  { key: 'banana', name: 'Banana bread', cents: bananaHalf.price },
+  { key: 'croissant', name: t.catalog.croissant, cents: croissant.price },
+  { key: 'pain', name: t.catalog.pain, cents: pain.price },
+];
 const pastries = [
   {
     key: 'croissant',
@@ -491,23 +620,11 @@ const jsonLd = [
           </span>
         </a>
         <p class="stub-where">{t.hero.terms}</p>
-        {xmasLinks.length > 0 && (
-          <p class="stub-xmas">
-            <strong>{t.xmas.label}</strong> {t.xmas.lead}
-            {xmasLinks.map((l, i) => (
-              <>
-                {i > 0 && ' · '}
-                <a
-                  href={l.href}
-                  data-event="click_reserve"
-                  data-place="hero-xmas"
-                >
-                  {l.label} →
-                </a>
-              </>
-            ))}
-          </p>
-        )}
+        <XmasStubs
+          lang={lang}
+          place="hero-xmas"
+          exclude={madridDate(current.pickupDate)}
+        />
       </div>
       <p class="wrap alive-hint" aria-hidden="true">
         <span>
@@ -1502,27 +1619,141 @@ const jsonLd = [
                     data-upsell
                     data-step="2"
                     data-target="croissant"
+                    aria-label={sell.upsellAria(money(upsellPrice))}
                     hidden
                   >
+                    <span class="upsell-photo" aria-hidden="true">
+                      <Photo name="croissant" alt="" sizes="72px" />
+                    </span>
+                    <span class="upsell-text" aria-hidden="true">
+                      <em>{sell.upsellQ}</em>
+                      <span>{sell.upsellA(money(upsellPrice))}</span>
+                    </span>
                     <b aria-hidden="true">+</b>
-                    {sell.upsell(money(upsellPrice))}
                   </button>
                 )}
                 {giftOn && (
-                  <div class="order-gift">
-                    <p>
-                      <strong>{sell.giftKicker}</strong>{' '}
-                      {sell.gift(money(giftPrice))}
-                    </p>
-                    <p class="order-gift-hint">{sell.giftHint}</p>
-                    <button
-                      type="button"
-                      class="button button-orange"
-                      data-bundle="nueces-naranja:1,banana:2"
-                    >
-                      {sell.giftButton}
-                    </button>
-                  </div>
+                  <section class="gift" aria-labelledby="gift-title">
+                    <header class="gift-head">
+                      <p class="gift-kicker">
+                        <span aria-hidden="true">✳</span> {sell.giftKicker}
+                      </p>
+                      <h3 class="gift-title" id="gift-title">
+                        <strong>{sell.giftTitle}</strong>{' '}
+                        <em>{sell.giftTitleIt}</em>
+                      </h3>
+                      <p class="gift-sub">
+                        {sell.giftSub(money(FREE_SHIPPING_BAIX))}
+                      </p>
+                    </header>
+                    <div class="gift-sets">
+                      {giftSets.map((g) => (
+                        <article class="gift-set">
+                          <div class="gift-photo">
+                            <Photo
+                              name={g.photo}
+                              alt={g.alt}
+                              sizes="(max-width: 700px) 34vw, 180px"
+                            />
+                          </div>
+                          <div class="gift-set-body">
+                            <h4>{g.name}</h4>
+                            <p class="gift-for">{g.for}</p>
+                            <ul class="gift-items">
+                              {g.lines.map((l) => (
+                                <li>
+                                  <span>{l.name}</span>
+                                  <i aria-hidden="true" />
+                                  <span>{money(l.cents)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <p class="gift-total">
+                              <b>{tight(g.total)}</b>
+                              <span>{sell.giftFree}</span>
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            class="button button-orange gift-add"
+                            data-bundle={g.bundle}
+                            data-added={sell.added}
+                          >
+                            <span data-label>{sell.add}</span>
+                            <span aria-hidden="true">+</span>
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                    <details class="gift-own">
+                      <summary>
+                        <span class="gift-own-name">
+                          <strong>{sell.own}</strong>
+                          <em>{sell.ownSub}</em>
+                        </span>
+                        <b aria-hidden="true">
+                          <span>+</span>
+                        </b>
+                      </summary>
+                      <ul class="gift-own-rows">
+                        {ownRows.map((r) => (
+                          <li>
+                            <span class="gift-own-row-name">
+                              {r.name}
+                              <small>
+                                {money(r.cents)}
+                                {r.key === 'banana' && ` · ${sell.halfUnit}`}
+                              </small>
+                            </span>
+                            <span class="gift-step">
+                              <button
+                                type="button"
+                                data-step="-1"
+                                data-target={r.key}
+                                aria-label={`− ${r.name}`}
+                              >
+                                −
+                              </button>
+                              <output data-count-of={r.key} aria-live="polite">
+                                0
+                              </output>
+                              <button
+                                type="button"
+                                data-step="1"
+                                data-target={r.key}
+                                aria-label={`+ ${r.name}`}
+                              >
+                                +
+                              </button>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div
+                        class="gift-progress"
+                        data-gift-progress
+                        data-free={FREE_SHIPPING_BAIX}
+                        data-text-left={sell.ownLeft}
+                        data-text-free={sell.ownFree}
+                      >
+                        <span class="gift-bar" aria-hidden="true">
+                          <i />
+                        </span>
+                        <span class="gift-progress-row">
+                          <span data-gift-left aria-live="polite">
+                            {sell.ownLeft.replace(
+                              '{left}',
+                              money(FREE_SHIPPING_BAIX),
+                            )}
+                          </span>
+                          <span>
+                            {sell.ownTotal} <b data-gift-total>{money(0)}</b>
+                          </span>
+                        </span>
+                      </div>
+                    </details>
+                    <p class="gift-hint">{sell.giftHint}</p>
+                  </section>
                 )}
               </div>
               <div class="form-empty" data-empty>

@@ -619,6 +619,31 @@ function render(origin?: Element | null) {
       c.halves + c.croissants + c.pains === 0;
     upsell.hidden = !breadOnly || maxOf(croissant) < 2;
   }
+  // The made-to-measure present: each row's count, the total and how far
+  // it is from free delivery, as a bar that fills up.
+  form
+    .querySelectorAll<HTMLElement>('[data-count-of]')
+    .forEach(
+      (el) =>
+        (el.textContent = String(read(fields[el.dataset.countOf!] || null))),
+    );
+  const progress = form.querySelector<HTMLElement>('[data-gift-progress]');
+  if (progress) {
+    const free = Number(progress.dataset.free || 0);
+    const left = Math.max(0, free - c.total);
+    progress.style.setProperty(
+      '--done',
+      String(free ? Math.min(1, c.total / free) : 1),
+    );
+    progress.classList.toggle('is-free', left === 0);
+    const label = progress.querySelector<HTMLElement>('[data-gift-left]');
+    if (label)
+      label.textContent = left
+        ? (progress.dataset.textLeft || '').replace('{left}', money(left))
+        : progress.dataset.textFree || '';
+    const sum = progress.querySelector<HTMLElement>('[data-gift-total]');
+    if (sum) sum.textContent = money(c.total);
+  }
   // The button carries the total, so the price is never a surprise.
   const submitButton = form.querySelector<HTMLButtonElement>(
     'button[type=submit][data-label]',
@@ -860,6 +885,17 @@ document
         if (!input) continue;
         selectOnce(keyOf(input), button);
         change(input, Number(units), button);
+      }
+      // «Added ✓» for a moment: the box went into the order above.
+      const label = button.querySelector<HTMLElement>('[data-label]');
+      if (label && button.dataset.added) {
+        label.dataset.text ??= label.textContent || '';
+        label.textContent = button.dataset.added;
+        button.classList.add('is-added');
+        setTimeout(() => {
+          label.textContent = label.dataset.text || '';
+          button.classList.remove('is-added');
+        }, 1800);
       }
     }),
   );
@@ -1148,18 +1184,27 @@ function showConfirmation(order: any, gaItems = cartItems()) {
         : 'Pan fijo';
     const fixTitle = document.createElement('p');
     fixTitle.className = 'invite-title';
-    fixTitle.textContent = isCa
-      ? 'Te’l porto cada setmana?'
+    const fixStrong = document.createElement('strong');
+    fixStrong.textContent = isCa
+      ? 'Cada setmana,'
       : isEn
-        ? 'Shall I bring it every week?'
-        : '¿Te lo llevo cada semana?';
+        ? 'Every week,'
+        : 'Cada semana,';
+    const fixEm = document.createElement('em');
+    fixEm.textContent = isCa
+      ? 'sense pensar-hi.'
+      : isEn
+        ? 'without a thought.'
+        : 'sin pensarlo.';
+    fixTitle.append(fixStrong, ' ', fixEm);
     const fixText = document.createElement('p');
+    fixText.className = 'invite-text';
     const price = money(prices.loaf);
     fixText.textContent = isCa
-      ? `El mateix pa, sense haver-te’n de recordar: ${price} el pa, enviament gratis, i saltes o cancel·les amb un clic.`
+      ? `El mateix pa, el mateix dia: ${price} el pa, enviament gratis, i saltes o cancel·les amb un clic.`
       : isEn
-        ? `The same bread, without having to remember: ${price} a loaf, free delivery, and you skip or cancel with one click.`
-        : `El mismo pan, sin tener que acordarte: ${price} la hogaza, envío gratis, y saltas o cancelas con un clic.`;
+        ? `The same bread, on the same day: ${price} a loaf, free delivery, and you skip or cancel with one click.`
+        : `El mismo pan, el mismo día: ${price} la hogaza, envío gratis, y saltas o cancelas con un clic.`;
     const fixLink = document.createElement('a');
     fixLink.className = 'button button-orange';
     fixLink.href = isCa

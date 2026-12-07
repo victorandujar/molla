@@ -1,6 +1,7 @@
 ---
 import Article from '../layouts/Article.astro';
 import Photo from './Photo.astro';
+import XmasStubs from './XmasStubs.astro';
 import {
   brand,
   isDemo,
@@ -27,15 +28,8 @@ import {
   townsInZone,
   windowHours,
 } from '../lib/delivery';
-import {
-  dayFormat,
-  madridParts,
-  routes,
-  ui,
-  xmasRoutes,
-  type Lang,
-} from '../lib/i18n';
-import { bakeState, earlyBakesOpen, publicStock } from '../lib/domain';
+import { dayFormat, madridParts, routes, ui, type Lang } from '../lib/i18n';
+import { bakeState, publicStock } from '../lib/domain';
 import { cardEnabled } from '../lib/payments';
 import { currentBake } from '../lib/store';
 interface Props {
@@ -57,13 +51,6 @@ const t = ui[lang];
 const card = cardEnabled();
 const open = !!current && bakeState(current, current.reserved) === 'OPEN';
 const quick = open && publicStock(current!).bread.max > 0;
-const xmasLinks =
-  isDemo || launchReady
-    ? earlyBakesOpen().map((e) => ({
-        href: `${xmasRoutes[lang]}?dia=${e.pickupDate.slice(-2)}`,
-        label: dayFormat(lang, `${e.pickupDate}T12:00:00Z`),
-      }))
-    : [];
 
 const [from, to] = deliveryWindow.split('–') as [string, string];
 const hours = `${Number(from.split(':')[0])}\u00a0a\u00a0${Number(to.split(':')[0])}\u00a0h`;
@@ -407,23 +394,7 @@ const service = {
       </span>
     </a>
     <p class="offer-price">{offer.price}</p>
-    {xmasLinks.length > 0 && (
-      <p class="offer-xmas">
-        <strong>{t.xmas.label}</strong> {t.xmas.lead}
-        {xmasLinks.map((l, i) => (
-          <>
-            {i > 0 && ' · '}
-            <a
-              href={l.href}
-              data-event="click_reserve"
-              data-place="delivery-xmas"
-            >
-              {l.label} →
-            </a>
-          </>
-        ))}
-      </p>
-    )}
+    <XmasStubs lang={lang} tone="cobalt" place="delivery-xmas" />
   </div>
   <section class="zones" aria-labelledby="zonas">
     <div class="zones-head">
