@@ -1637,17 +1637,15 @@ test('the hero button books one loaf in one tap and opens the order form', async
   );
 });
 
-test('sourdough is temporarily off the menu: shown, but it cannot be ordered', async ({
+test('sourdough is back on the menu: it can be ordered', async ({
   page,
   request,
 }) => {
   await page.goto('/es/');
   const card = page.locator('#carta .bread-card[data-bread=sourdough]');
   await expect(card).toContainText('Masa madre');
-  await expect(card).toContainText('Temporalmente fuera de carta');
-  await expect(card.locator('[data-add]')).toHaveCount(0);
-  await expect(page.locator('[data-chip=sourdough]')).toHaveCount(0);
-  await expect(page.locator('[data-line=sourdough]')).toBeHidden();
+  await expect(card).not.toContainText('Temporalmente fuera de carta');
+  await expect(page.locator('[data-buy=sourdough] > [data-add]')).toBeVisible();
   const direct = await request.post('/api/reservations', {
     headers: origin,
     data: {
@@ -1663,9 +1661,11 @@ test('sourdough is temporarily off the menu: shown, but it cannot be ordered', a
       privacy: 'yes',
     },
   });
-  expect(direct.status()).toBe(409);
-  expect((await direct.json()).error).toBe('Este pan no está disponible.');
-  expect((await readData()).orders).toHaveLength(0);
+  expect(direct.status()).toBe(201);
+  const d = await readData();
+  expect(d.orders[0].items.map((i: { product: string; quantity: number }) => [i.product, i.quantity])).toEqual([
+    ['masa-madre', 1],
+  ]);
 });
 
 test('60 % wholegrain: on the menu, in the order and in the oven quota', async ({
