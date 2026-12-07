@@ -1,4 +1,5 @@
 // Messages the server sends back to the page, in the visitor's language.
+import { BARCELONA_MINIMUM, euros } from './delivery';
 export const LANGS = ['ca', 'es', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 export const isLang = (v: unknown): v is Lang =>
@@ -35,7 +36,7 @@ export const messages = {
     barcelonaDay:
       'A Barcelona solo reparto los sábados. Elige el sábado o la recogida en Sant Boi.',
     barcelonaMinimum:
-      'A Barcelona reparto a partir de 15 € de pedido. Añade algo más o elige la recogida en Sant Boi.',
+      `A Barcelona reparto a partir de ${euros(BARCELONA_MINIMUM, 'es')} de pedido. Añade algo más o elige la recogida en Sant Boi.`,
     notes: 'Las instrucciones de entrega no pueden pasar de 200 caracteres.',
     privacy: 'Necesitamos tu aceptación para gestionar el pedido.',
     capacity:
@@ -79,7 +80,7 @@ export const messages = {
     barcelonaDay:
       'A Barcelona només reparteixo els dissabtes. Tria el dissabte o la recollida a Sant Boi.',
     barcelonaMinimum:
-      'A Barcelona reparteixo a partir de 15 € de comanda. Afegeix-hi alguna cosa més o tria la recollida a Sant Boi.',
+      `A Barcelona reparteixo a partir de ${euros(BARCELONA_MINIMUM, 'ca')} de comanda. Afegeix-hi alguna cosa més o tria la recollida a Sant Boi.`,
     notes: 'Les instruccions d’entrega no poden passar de 200 caràcters.',
     privacy: 'Necessitem la teva acceptació per gestionar la comanda.',
     capacity:
@@ -123,7 +124,7 @@ export const messages = {
     barcelonaDay:
       'I only deliver to Barcelona on Saturdays. Choose Saturday or pickup in Sant Boi.',
     barcelonaMinimum:
-      'Barcelona deliveries start at a €15 order. Add something else or choose pickup in Sant Boi.',
+      `Barcelona deliveries start at a ${euros(BARCELONA_MINIMUM, 'en')} order. Add something else or choose pickup in Sant Boi.`,
     notes: 'Delivery instructions cannot be longer than 200 characters.',
     privacy: 'We need your consent to handle the order.',
     capacity:

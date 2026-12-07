@@ -40,8 +40,8 @@ test('delivery is free from 20 € (35 € in Barcelona) and for a pa fix', () =
   assert.equal(shippingFor('barcelona', 1500, { standing: true }), 0);
 });
 
-test('Barcelona: Saturdays only, from 15 €', () => {
-  assert.equal(BARCELONA_MINIMUM, 1500);
+test('Barcelona: Saturdays only, from 12 €', () => {
+  assert.equal(BARCELONA_MINIMUM, 1200);
   assert.equal(isBarcelona('barcelona'), true);
   assert.equal(isBarcelona('sant-boi'), false);
   assert.equal(isSaturday(saturday), true);
@@ -56,7 +56,7 @@ test('Barcelona: Saturdays only, from 15 €', () => {
     // The minimum in the message is the one the server enforces.
     if (key === 'barcelonaMinimum')
       for (const lang of ['es', 'ca', 'en'] as const)
-        assert.match(messages[lang][key], /15/);
+        assert.match(messages[lang][key], /12/);
   }
 });
 
@@ -72,12 +72,12 @@ test('fees in copy come from the same numbers', () => {
   assert.equal(shippingShort('es'), 'envío desde 1 €, gratis desde 20 €');
   for (const lang of ['es', 'ca', 'en'] as const) {
     const s = shippingSummary(lang);
-    for (const price of ['1', '1[,.]50', '3[,.]50', '20', '35', '15'])
+    for (const price of ['1', '1[,.]50', '3[,.]50', '20', '35', '12'])
       assert.match(s, new RegExp(price), `${lang}: ${price}`);
   }
 });
 
-test('a Barcelona pa fix is Saturday-only and from 15 € per delivery', () => {
+test('a Barcelona pa fix is Saturday-only and from 12 € per delivery', () => {
   const base = {
     name: 'Ana Prueba',
     email: 'ana@example.com',
@@ -93,6 +93,7 @@ test('a Barcelona pa fix is Saturday-only and from 15 € per delivery', () => {
   const wed = subscriptionSchema.safeParse({ ...base, day: 'wed' });
   assert.equal(wed.success, false);
   assert.equal(wed.error?.issues[0]?.message, 'barcelonaDay');
+  // 2 loaves = 10 €, below the 12 € minimum.
   const small = subscriptionSchema.safeParse({ ...base, quantity: 2 });
   assert.equal(small.success, false);
   assert.equal(small.error?.issues[0]?.message, 'barcelonaMinimum');
