@@ -85,7 +85,7 @@ export const shippingRates: Record<DeliveryZone, number> = {
 export const FREE_SHIPPING_BAIX = 2000;
 export const FREE_SHIPPING_BARCELONA = 3500;
 // Barcelona only takes orders from this subtotal (products, before the fee).
-export const BARCELONA_MINIMUM = 1200;
+export const BARCELONA_MINIMUM = 1000;
 export const isBarcelona = (townId: string) =>
   townById(townId)?.zone === BARCELONA_ZONE;
 export const freeShippingFrom = (zone: DeliveryZone) =>
