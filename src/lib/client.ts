@@ -487,6 +487,7 @@ function renderShipping(subtotal: number, count: number) {
         town: place.name,
         fee: money(fee),
         free: money(freeShippingFrom(place.zone)),
+        left: money(Math.max(0, freeShippingFrom(place.zone) - subtotal)),
       },
     );
   }
@@ -536,7 +537,7 @@ function render(origin?: Element | null) {
     .forEach((b) => {
       const input = fieldOf(b);
       const n = read(input);
-      const up = b.dataset.step === '1' || b.dataset.add !== undefined;
+      const up = Number(b.dataset.step) > 0 || b.dataset.add !== undefined;
       const step = up ? addStep(b) : 1;
       b.disabled = up ? n + step > maxOf(input) : n <= 0;
     });
@@ -609,6 +610,15 @@ function render(origin?: Element | null) {
   const totalRow = form.querySelector<HTMLElement>('.order-total');
   if (totalRow) totalRow.hidden = count === 0;
   renderShipping(c.total, count);
+  // Bread alone: offer two croissants for breakfast. Gone once there is
+  // any pastry or banana bread, or no room left for two.
+  const upsell = form.querySelector<HTMLElement>('[data-upsell]');
+  if (upsell) {
+    const breadOnly =
+      c.loaves + c.sourdoughs + c.wholegrains + c.extras > 0 &&
+      c.halves + c.croissants + c.pains === 0;
+    upsell.hidden = !breadOnly || maxOf(croissant) < 2;
+  }
   // The button carries the total, so the price is never a surprise.
   const submitButton = form.querySelector<HTMLButtonElement>(
     'button[type=submit][data-label]',
@@ -838,6 +848,21 @@ document.querySelectorAll<HTMLButtonElement>('[data-add]').forEach((button) =>
     change(input, Math.min(step, room), button);
   }),
 );
+// A set of products in one tap (the Christmas present): `key:units,…`,
+// banana bread in halves. Each part only up to what is left.
+document
+  .querySelectorAll<HTMLButtonElement>('[data-bundle]')
+  .forEach((button) =>
+    button.addEventListener('click', () => {
+      for (const part of (button.dataset.bundle || '').split(',')) {
+        const [key, units] = part.split(':');
+        const input = fields[key!] || null;
+        if (!input) continue;
+        selectOnce(keyOf(input), button);
+        change(input, Number(units), button);
+      }
+    }),
+  );
 document
   .querySelectorAll<HTMLButtonElement>('[data-sub]')
   .forEach((button) =>
@@ -1096,6 +1121,65 @@ function showConfirmation(order: any, gaItems = cartItems()) {
         : 'Consultar o cambiar mi reserva ↗';
     result.append(support);
   }
+  // Pa fix right after ordering bread: the moment it is easiest to say yes.
+  // The button opens the Pa fix form already filled in with this order.
+  const c = cart();
+  const fixCard = c.loaves + c.sourdoughs + c.wholegrains + c.extras > 0;
+  if (fixCard) {
+    const data = new FormData(form!);
+    const weekday = new Date(order.pickupDate).getUTCDay();
+    const prefill = {
+      delivery: String(data.get('delivery') || ''),
+      town: String(data.get('town') || ''),
+      address: String(data.get('address') || ''),
+      name: String(data.get('name') || ''),
+      phone: String(data.get('phone') || ''),
+      email: String(data.get('email') || ''),
+      day: weekday === 3 ? 'wed' : weekday === 6 ? 'sat' : '',
+    };
+    const fix = document.createElement('div');
+    fix.className = 'confirmation-fix';
+    const fixKicker = document.createElement('p');
+    fixKicker.className = 'invite-kicker';
+    fixKicker.textContent = isCa
+      ? 'Pa fix'
+      : isEn
+        ? 'Weekly bread'
+        : 'Pan fijo';
+    const fixTitle = document.createElement('p');
+    fixTitle.className = 'invite-title';
+    fixTitle.textContent = isCa
+      ? 'Te’l porto cada setmana?'
+      : isEn
+        ? 'Shall I bring it every week?'
+        : '¿Te lo llevo cada semana?';
+    const fixText = document.createElement('p');
+    const price = money(prices.loaf);
+    fixText.textContent = isCa
+      ? `El mateix pa, sense haver-te’n de recordar: ${price} el pa, enviament gratis, i saltes o cancel·les amb un clic.`
+      : isEn
+        ? `The same bread, without having to remember: ${price} a loaf, free delivery, and you skip or cancel with one click.`
+        : `El mismo pan, sin tener que acordarte: ${price} la hogaza, envío gratis, y saltas o cancelas con un clic.`;
+    const fixLink = document.createElement('a');
+    fixLink.className = 'button button-orange';
+    fixLink.href = isCa
+      ? '/pa-fix'
+      : isEn
+        ? '/en/weekly-bread'
+        : '/es/pan-fijo';
+    fixLink.textContent = isCa
+      ? 'Vull el Pa fix →'
+      : isEn
+        ? 'I want weekly bread →'
+        : 'Quiero el Pan fijo →';
+    fixLink.addEventListener('click', () => {
+      try {
+        sessionStorage.setItem('molla-fix', JSON.stringify(prefill));
+      } catch {}
+    });
+    fix.append(fixKicker, fixTitle, fixText, fixLink);
+    result.append(fix);
+  }
   // "Convida un veí": gifts this order carries and the buyer's own link.
   const gifts = [
     order.invited
@@ -1234,7 +1318,9 @@ function showConfirmation(order: any, gaItems = cartItems()) {
         : 'Pásaselo a un vecino por WhatsApp ↗';
     result.append(share);
   }
+  // Without bread in the order, Pa fix is only a quiet link at the end.
   const fix = document.createElement('a');
+  fix.hidden = fixCard;
   fix.className = 'text-link';
   fix.href = isCa ? '/pa-fix' : isEn ? '/en/weekly-bread' : '/es/pan-fijo';
   fix.textContent = isCa
@@ -1646,6 +1732,25 @@ document.addEventListener('visibilitychange', () => {
 // ---- Pa fix: join a standing order --------------------------------------
 if (subscriptionForm) {
   const sub = subscriptionForm;
+  // Coming from an order's confirmation: its details, in the empty fields.
+  try {
+    const kept = JSON.parse(sessionStorage.getItem('molla-fix') || 'null');
+    sessionStorage.removeItem('molla-fix');
+    if (kept) {
+      for (const name of ['town', 'address', 'name', 'phone', 'email']) {
+        const el = sub.querySelector<HTMLInputElement | HTMLSelectElement>(
+          `[name=${name}]`,
+        );
+        if (el && !el.value && kept[name]) el.value = kept[name];
+      }
+      for (const name of ['delivery', 'day']) {
+        const radio = sub.querySelector<HTMLInputElement>(
+          `input[name=${name}][value="${kept[name]}"]`,
+        );
+        if (radio && !radio.disabled) radio.checked = true;
+      }
+    }
+  } catch {}
   const total = sub.querySelector<HTMLOutputElement>('#sub-total');
   // Price of one delivery, in the same halves logic as the order form.
   const perDelivery = () => {

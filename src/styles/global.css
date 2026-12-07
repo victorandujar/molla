@@ -4599,6 +4599,83 @@ details[open] p {
   color: var(--ink, inherit);
   font-weight: 600;
 }
+/* Vendre una mica més, sense descomptes: dos croissants al costat del pa
+   i, per Nadal, un regal que ja arriba a l’enviament gratis. */
+.order-upsell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--orange);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.order-upsell b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: var(--orange);
+  color: var(--night);
+}
+.order-upsell:hover,
+.order-upsell:focus-visible {
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+}
+.order-upsell[hidden] {
+  display: none;
+}
+.order-gift {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 14px;
+  box-shadow: inset 0 0 0 1.5px var(--orange);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.order-gift p {
+  margin: 0;
+}
+.order-gift strong {
+  padding: 2px 6px;
+  background: var(--orange);
+  color: var(--night);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.order-gift-hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+.order-gift .button {
+  justify-self: start;
+}
+#confirmation .confirmation-fix {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 22px 20px 20px;
+  box-shadow: inset 0 0 0 3px var(--orange);
+  background: var(--card);
+}
+#confirmation .confirmation-fix p {
+  margin: 0;
+}
+#confirmation .confirmation-fix .button {
+  justify-self: start;
+}
 .order-shipping[hidden],
 .order-line[hidden],
 .order-total[hidden],

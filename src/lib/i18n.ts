@@ -664,7 +664,7 @@ export const ui = {
       shipping: {
         pending: (fee: string, free: string) =>
           `Envío a domicilio desde ${fee}, gratis desde ${free}.`,
-        fee: 'Envío a {town}: {fee}. Gratis desde {free}.',
+        fee: 'Envío a {town}: {fee}. Te faltan {left} para que sea gratis.',
         free: 'Envío a {town}: gratis.',
         pickup: 'Recogida en Sant Boi: sin coste de envío.',
         minimum: (min: string) =>
@@ -1332,7 +1332,7 @@ export const ui = {
       shipping: {
         pending: (fee: string, free: string) =>
           `Enviament a domicili des de ${fee}, gratis des de ${free}.`,
-        fee: 'Enviament a {town}: {fee}. Gratis des de {free}.',
+        fee: 'Enviament a {town}: {fee}. Te’n falten {left} perquè sigui gratis.',
         free: 'Enviament a {town}: gratis.',
         pickup: 'Recollida a Sant Boi: sense cost d’enviament.',
         minimum: (min: string) =>
@@ -1998,7 +1998,7 @@ export const ui = {
       shipping: {
         pending: (fee: string, free: string) =>
           `Home delivery from ${fee}, free from ${free}.`,
-        fee: 'Delivery to {town}: {fee}. Free from {free}.',
+        fee: 'Delivery to {town}: {fee}. Add {left} more and it’s free.',
         free: 'Delivery to {town}: free.',
         pickup: 'Pickup in Sant Boi: no delivery fee.',
         minimum: (min: string) =>

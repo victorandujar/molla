@@ -85,6 +85,37 @@ const pay = {
       'You pay on Mollie’s secure page (card, Apple Pay, Google Pay or PayPal) and the order is confirmed once paid. Cancel before orders close and I’ll refund you.',
   },
 }[lang];
+// Selling a little more without discounts: two croissants next to a loaf,
+// and, for Christmas, a present that already ships free.
+const sell = {
+  ca: {
+    upsell: (price: string) => `Per a l’esmorzar? + 2 croissants · ${price}`,
+    giftKicker: 'Per regalar',
+    gift: (price: string) =>
+      `Pa de nous i taronja + banana bread sencer · ${price} · enviament gratis`,
+    giftHint:
+      'És per a algú altre? Posa la seva adreça i el seu nom, i a la nota, el teu missatge.',
+    giftButton: 'Afegir el regal',
+  },
+  es: {
+    upsell: (price: string) => `¿Para el desayuno? + 2 croissants · ${price}`,
+    giftKicker: 'Para regalar',
+    gift: (price: string) =>
+      `Pan de nueces y naranja + banana bread entero · ${price} · envío gratis`,
+    giftHint:
+      '¿Es para otra persona? Pon su dirección y su nombre, y en la nota, tu mensaje.',
+    giftButton: 'Añadir el regalo',
+  },
+  en: {
+    upsell: (price: string) => `For breakfast? + 2 croissants · ${price}`,
+    giftKicker: 'To give',
+    gift: (price: string) =>
+      `Walnut and orange loaf + a whole banana bread · ${price} · free delivery`,
+    giftHint:
+      'Is it for someone else? Enter their address and name, and your message in the note.',
+    giftButton: 'Add the present',
+  },
+}[lang];
 let current = { ...bake, reserved: 0, bananaReserved: 0, pastryReserved: 0 };
 let unavailable = false;
 if (chosen) current = chosen;
@@ -215,6 +246,13 @@ const pain = productById('pain-au-chocolat')!;
 // Croissants and pains au chocolat go out with every bake, sharing one pool.
 const pastryPool = stock.pastry.max;
 const pastryMax = Math.min(PASTRY_MAX_PER_ORDER, pastryPool);
+// Two croissants offered next to bread alone (the client shows it).
+const upsellPrice = croissant.price * 2;
+// Christmas pages: a present that reaches free delivery on its own.
+const giftBread = productById('nueces-naranja')!;
+const giftOn =
+  !!chosen && giftBread.available && breadMax >= 1 && bananaMax >= 2;
+const giftPrice = giftBread.price + bananaWhole.price;
 const pastries = [
   {
     key: 'croissant',
@@ -1457,6 +1495,35 @@ const jsonLd = [
                   )}
                   hidden
                 />
+                {pastryMax >= 2 && (
+                  <button
+                    type="button"
+                    class="order-upsell"
+                    data-upsell
+                    data-step="2"
+                    data-target="croissant"
+                    hidden
+                  >
+                    <b aria-hidden="true">+</b>
+                    {sell.upsell(money(upsellPrice))}
+                  </button>
+                )}
+                {giftOn && (
+                  <div class="order-gift">
+                    <p>
+                      <strong>{sell.giftKicker}</strong>{' '}
+                      {sell.gift(money(giftPrice))}
+                    </p>
+                    <p class="order-gift-hint">{sell.giftHint}</p>
+                    <button
+                      type="button"
+                      class="button button-orange"
+                      data-bundle="nueces-naranja:1,banana:2"
+                    >
+                      {sell.giftButton}
+                    </button>
+                  </div>
+                )}
               </div>
               <div class="form-empty" data-empty>
                 <p>{t.reserve.emptyOrder}</p>
