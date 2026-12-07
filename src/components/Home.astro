@@ -453,6 +453,23 @@ const jsonLd = [
           </span>
         </a>
         <p class="stub-where">{t.hero.terms}</p>
+        {xmasLinks.length > 0 && (
+          <p class="stub-xmas">
+            <strong>{t.xmas.label}</strong> {t.xmas.lead}
+            {xmasLinks.map((l, i) => (
+              <>
+                {i > 0 && ' · '}
+                <a
+                  href={l.href}
+                  data-event="click_reserve"
+                  data-place="hero-xmas"
+                >
+                  {l.label} →
+                </a>
+              </>
+            ))}
+          </p>
+        )}
       </div>
       <p class="wrap alive-hint" aria-hidden="true">
         <span>
@@ -1451,7 +1468,9 @@ const jsonLd = [
                     data-add="loaf"
                     disabled={stock.bread.max < 1}
                   >
-                    {t.reserve.quickLoaf(`${money(loaf.price)} · ${weightOf(loaf)}`)}
+                    {t.reserve.quickLoaf(
+                      `${money(loaf.price)} · ${weightOf(loaf)}`,
+                    )}
                   </button>
                   {sourdough.available && (
                     <button
