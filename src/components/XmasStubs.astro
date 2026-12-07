@@ -1,0 +1,291 @@
+---
+// The Christmas bakes as two tear-off stubs: the day in big outlined numerals
+// (like the menu's prices), the night's name in the italic serif and when
+// orders close in mono. On paper (home) or on cobalt (delivery page).
+import { earlyBakeDeadline, earlyBakesOpen } from '../lib/domain';
+import { dayFormat, madridParts, xmasRoutes, type Lang } from '../lib/i18n';
+import { isDemo, launchReady } from '../lib/config';
+
+interface Props {
+  lang: Lang;
+  tone?: 'paper' | 'cobalt';
+  // The funnel's placement for the clicks.
+  place: string;
+  // A pickup date (YYYY-MM-DD) not to offer: the bake already on show.
+  exclude?: string;
+}
+const { lang, tone = 'paper', place, exclude } = Astro.props;
+
+const copy = {
+  ca: {
+    kicker: 'Nadal · fornades de festa',
+    title: 'Pa a taula',
+    titleIt: 'per a les festes.',
+    nights: { '24': 'Nit de Nadal', '31': 'Cap d’Any' } as Record<
+      string,
+      string
+    >,
+    until: (weekday: string, day: string, time: string) =>
+      `Comandes fins ${weekday} ${day}, ${time} h`,
+    cta: 'Reservar',
+  },
+  es: {
+    kicker: 'Navidad · hornadas de fiesta',
+    title: 'Pan en la mesa',
+    titleIt: 'para las fiestas.',
+    nights: { '24': 'Nochebuena', '31': 'Nochevieja' } as Record<
+      string,
+      string
+    >,
+    until: (weekday: string, day: string, time: string) =>
+      `Pedidos hasta el ${weekday} ${day}, ${time} h`,
+    cta: 'Reservar',
+  },
+  en: {
+    kicker: 'Christmas · festive bakes',
+    title: 'Bread on the table',
+    titleIt: 'for the holidays.',
+    nights: { '24': 'Christmas Eve', '31': 'New Year’s Eve' } as Record<
+      string,
+      string
+    >,
+    until: (weekday: string, day: string, time: string) =>
+      `Orders until ${weekday} ${day}, ${time}${time.includes(':') ? '' : ':00'}`,
+    cta: 'Order',
+  },
+}[lang];
+
+const weekdayShort = (date: string) =>
+  new Intl.DateTimeFormat(
+    lang === 'ca' ? 'ca-ES' : lang === 'en' ? 'en-GB' : 'es-ES',
+    { timeZone: 'Europe/Madrid', weekday: 'short' },
+  )
+    .format(new Date(`${date}T12:00:00Z`))
+    .replace('.', '');
+
+const stubs =
+  isDemo || launchReady
+    ? earlyBakesOpen()
+        .filter((e) => e.pickupDate !== exclude)
+        .map((e) => {
+          const day = e.pickupDate.slice(-2);
+          const close = madridParts(lang, earlyBakeDeadline(e.pickupDate));
+          // «20 h», not «20:00 h».
+          const time = close.time.endsWith(':00')
+            ? String(Number(close.time.slice(0, 2)))
+            : close.time;
+          return {
+            href: `${xmasRoutes[lang]}?dia=${day}`,
+            day,
+            weekday: weekdayShort(e.pickupDate),
+            night: copy.nights[day] ?? '',
+            date: dayFormat(lang, `${e.pickupDate}T12:00:00Z`),
+            until: copy.until(close.weekday, close.day, time),
+          };
+        })
+    : [];
+---
+
+{stubs.length > 0 && (
+  <section
+    class:list={['xmas', `xmas--${tone}`]}
+    aria-labelledby={`xmas-${place}`}
+  >
+    <p class="xmas-kicker">
+      <span class="xmas-star" aria-hidden="true">
+        ✳
+      </span>
+      {copy.kicker}
+    </p>
+    <h2 class="xmas-title" id={`xmas-${place}`}>
+      <strong>{copy.title}</strong> <em>{copy.titleIt}</em>
+    </h2>
+    <ul class="xmas-stubs">
+      {stubs.map((s) => (
+        <li>
+          <a
+            class="xmas-stub"
+            href={s.href}
+            data-event="click_reserve"
+            data-place={place}
+          >
+            <span class="xmas-date" aria-hidden="true">
+              <small>{s.weekday}</small>
+              <b>{s.day}</b>
+            </span>
+            <span class="xmas-info">
+              <em>{s.night}</em>
+              <span class="visually-hidden">{s.date}</span>
+              <span class="xmas-until">{s.until}</span>
+            </span>
+            <span class="xmas-cta">
+              {copy.cta} <span aria-hidden="true">→</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .xmas {
+    container-type: inline-size;
+    /* A container takes no width from its content: fill the column. */
+    width: 100%;
+    --line: var(--cobalt);
+    --fg: var(--ink);
+    --accent: var(--rust);
+    --num: var(--cobalt);
+    --card-bg: var(--card);
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    color: var(--fg);
+  }
+  .xmas--cobalt {
+    --line: var(--paper);
+    --fg: var(--paper);
+    --accent: var(--orange-soft);
+    --num: var(--paper);
+    --card-bg: transparent;
+  }
+  .xmas-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .xmas-star {
+    color: var(--orange);
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .xmas-title {
+    margin: 2px 0 2px;
+    font-size: clamp(30px, 8vw, 40px);
+    line-height: 0.95;
+  }
+  .xmas-title strong {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 62%;
+    text-transform: uppercase;
+    color: var(--num);
+  }
+  .xmas-title em {
+    font-family: var(--serif-it);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+  .xmas-stubs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .xmas-stub {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+    align-items: center;
+    height: 100%;
+    padding: 12px 14px 12px 12px;
+    background: var(--card-bg);
+    box-shadow: inset 0 0 0 1.5px var(--line);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      background-color 0.25s ease,
+      transform 0.35s var(--ease-spring);
+  }
+  /* The tear-off edge: a dashed rule between the date and the rest. */
+  .xmas-date {
+    display: grid;
+    justify-items: center;
+    /* «24» and «31» differ in width: the dashed edges line up anyway. */
+    min-width: 88px;
+    padding-right: 12px;
+    border-right: 1.5px dashed var(--line);
+  }
+  .xmas-date small {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .xmas-date b {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 125%;
+    font-size: 52px;
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--num);
+  }
+  .xmas-info {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .xmas-info em {
+    font-family: var(--serif-it);
+    font-style: italic;
+    /* 24 px is «large text»: orange on cobalt passes AA from there. */
+    font-size: 24px;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .xmas-until {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+  }
+  .xmas-cta {
+    align-self: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  @container (min-width: 620px) {
+    .xmas-stubs {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .xmas-stub:hover,
+  .xmas-stub:focus-visible {
+    background: var(--orange);
+    color: var(--night);
+    transform: translateY(-2px);
+  }
+  .xmas-stub:hover .xmas-info em,
+  .xmas-stub:focus-visible .xmas-info em {
+    color: var(--night);
+  }
+  .xmas-stub:hover .xmas-date b,
+  .xmas-stub:focus-visible .xmas-date b {
+    -webkit-text-stroke-color: var(--night);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .xmas-stub {
+      transition: none;
+    }
+    .xmas-stub:hover {
+      transform: none;
+    }
+  }
+</style>
