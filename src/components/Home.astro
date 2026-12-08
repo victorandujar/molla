@@ -49,6 +49,10 @@ interface Props {
 }
 const { lang, bake: chosen, noindex = false } = Astro.props;
 const t = ui[lang];
+// Google's average, written the way each language writes decimals: 4,9/5.
+const reviewScore = `${googleReviews.score.toLocaleString(localeOf(lang), {
+  minimumFractionDigits: googleReviews.score % 1 ? 1 : 0,
+})}/5`;
 // How to pay: cash or Bizum when it arrives, or by card (Mollie) now.
 const card = cardEnabled();
 const pay = {
@@ -602,7 +606,7 @@ const jsonLd = [
         </p>
         <a class="stub-trust" href="#ressenya">
           <span aria-hidden="true">★★★★★</span>
-          {t.hero.trust(googleReviews.score, googleReviews.count)}
+          {t.hero.trust(reviewScore, googleReviews.count)}
         </a>
         <a
           class="button button-orange stub-cta"
@@ -904,7 +908,7 @@ const jsonLd = [
               <figure class="bread-info">
                 <p class="bread-idx">
                   <span aria-hidden="true">★★★★★</span>
-                  {googleReviews.score} · {t.reviews.count(googleReviews.count)}
+                  {reviewScore} · {t.reviews.count(googleReviews.count)}
                 </p>
                 <blockquote lang={googleReviews.quotes[1].lang}>
                   <p>{googleReviews.quotes[1].text}</p>
@@ -1135,6 +1139,130 @@ const jsonLd = [
           </span>
         </div>
         <div class="cut-knife" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- 4b · Ressenyes de Google: una a la vegada, triada des de l'índex. Cites
+         textuals, en el seu idioma (src/lib/config.ts, googleReviews). -->
+    <section
+      id="resenas"
+      class="reviews"
+      aria-labelledby="reviews-title"
+      data-reviews
+    >
+      <div class="wrap">
+        <div class="mono-bar" data-bar>
+          <span>{t.reviews.kicker}</span>
+          <span>{t.reviews.fig}</span>
+        </div>
+        <h2 id="reviews-title" class="reviews-score">
+          <span class="reviews-big">{reviewScore}</span>{' '}
+          <span class="reviews-count">
+            {t.reviews.count(googleReviews.count)}
+          </span>
+        </h2>
+        <div class="reviews-board">
+          <div class="reviews-stage" data-reviews-stage>
+            {googleReviews.quotes.map((r, i) => {
+              const [before, after] = r.highlight.split(r.accent);
+              return (
+                <div
+                  class="review-slide"
+                  id={`review-${i}`}
+                  role="tabpanel"
+                  aria-labelledby={`review-tab-${i}`}
+                  data-review={i}
+                >
+                  <figure>
+                    <p class="review-top" aria-hidden="true">
+                      <span>(Fig. 7.{i + 1})</span>
+                      <span>Google · {reviewScore}</span>
+                    </p>
+                    <p class="review-headline" aria-hidden="true">
+                      <span class="review-mark">“</span>
+                      <span class="review-line">
+                        {before}
+                        <em>{r.accent}</em>
+                        {after}
+                      </span>
+                    </p>
+                    <div class="review-body">
+                      <blockquote lang={r.lang}>
+                        <p>{r.text}</p>
+                      </blockquote>
+                      <figcaption class="review-by">
+                        <cite>{r.author}</cite>
+                        <span>{t.reviews.source}</span>
+                      </figcaption>
+                    </div>
+                  </figure>
+                </div>
+              );
+            })}
+          </div>
+          <div class="reviews-nav">
+            <div
+              class="reviews-index"
+              role="tablist"
+              aria-label={t.reviews.label}
+            >
+              {googleReviews.quotes.map((r, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`review-tab-${i}`}
+                  aria-controls={`review-${i}`}
+                  aria-selected={i === 0 ? 'true' : 'false'}
+                  tabindex={i === 0 ? 0 : -1}
+                  data-review-tab={i}
+                >
+                  <span class="review-tab-num">{pad(i + 1)}</span>
+                  <span class="review-tab-name">{r.author}</span>
+                </button>
+              ))}
+            </div>
+            <div class="reviews-arrows" data-reviews-arrows hidden>
+              <button
+                type="button"
+                class="reviews-arrow"
+                data-reviews-prev
+                aria-label={t.reviews.prev}
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                class="reviews-arrow"
+                data-reviews-next
+                aria-label={t.reviews.next}
+              >
+                →
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="reviews-actions">
+          <a
+            class="button button-light"
+            href={googleReviews.profileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t.reviews.all(googleReviews.count)}
+            <span aria-hidden="true">↗</span>
+            <span class="visually-hidden">{t.reviews.newTab}</span>
+          </a>
+          <a
+            class="button button-ghost reviews-leave"
+            href={googleReviews.reviewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t.reviews.leave}
+            <span aria-hidden="true">↗</span>
+            <span class="visually-hidden">{t.reviews.newTab}</span>
+          </a>
+        </div>
       </div>
     </section>
 

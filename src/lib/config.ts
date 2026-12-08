@@ -172,8 +172,9 @@ export const referralGift = {
 // links and the quotes here only. Quotes are verbatim from Google, in the
 // language they were written (`lang`): never translate or correct them.
 export const googleReviews = {
-  score: '5/5',
-  count: 7,
+  // Average out of 5, as Google shows it (formatted per language on the page).
+  score: 4.9,
+  count: 10,
   profileUrl: 'https://share.google/OwE1uCFKRkCMsFFOa',
   reviewUrl: 'https://g.page/r/CYMY0tZs2YLiEBM/review',
   // Shown one at a time, in this order.
@@ -213,6 +214,20 @@ export const googleReviews = {
       highlight: 'la compañía perfecta para muchas comidas',
       accent: 'perfecta',
       lang: 'es',
+    },
+    {
+      text: 'A més de ser una persona encantadora, fa un pa bonisssim! I el banana bread i el pain au xocolat estan de muerte 👏🏻 […]',
+      author: 'Estel G.',
+      highlight: 'fa un pa bonisssim',
+      accent: 'bonisssim',
+      lang: 'ca',
+    },
+    {
+      text: 'Pa de pagès que ha agradat a tota la familia, gairebé vola en un sol dia tot i ser gran. Cruixent i amb molla consistent i tendre. Entrega molt puntual i correcte. Fàcil i àgil. […]',
+      author: 'Laia P.',
+      highlight: 'gairebé vola en un sol dia',
+      accent: 'vola',
+      lang: 'ca',
     },
   ],
 } as const;

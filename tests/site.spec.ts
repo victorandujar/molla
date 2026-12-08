@@ -915,20 +915,20 @@ test('Google reviews: a verbatim quote on the counter and the exact links', asyn
   for (const [path, count, all, leave] of [
     [
       '/',
-      '7 ressenyes a Google',
-      'Veure les 7 ressenyes a Google',
+      '10 ressenyes a Google',
+      'Veure les 10 ressenyes a Google',
       'Deixa’n una',
     ],
     [
       '/es/',
-      '7 reseñas en Google',
-      'Ver las 7 reseñas en Google',
+      '10 reseñas en Google',
+      'Ver las 10 reseñas en Google',
       'Deja la tuya',
     ],
   ] as const) {
     await page.goto(path);
     const quote = page.locator('#ressenya');
-    await expect(quote).toContainText(`5/5 · ${count}`);
+    await expect(quote).toContainText(`4,9/5 · ${count}`);
     // The quote stays in its own language on both pages.
     await expect(quote.locator('blockquote')).toHaveCount(1);
     await expect(quote.locator('blockquote')).toHaveAttribute('lang', 'es');
@@ -1607,7 +1607,7 @@ test('the hero button books one loaf in one tap and opens the order form', async
   await expect(cta).toContainText('Reservar 1 hogaza · 5,00 €');
   // Without JavaScript it is still a link to the form.
   await expect(cta).toHaveAttribute('href', '#reservation-form');
-  await expect(page.locator('.stub-trust')).toContainText('5/5 en Google');
+  await expect(page.locator('.stub-trust')).toContainText('4,9/5 en Google');
   // An empty ticket lists nothing at zero and offers one tap instead.
   await expect(
     page.locator('#reservation-form [data-line]:visible'),
