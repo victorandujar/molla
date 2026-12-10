@@ -325,7 +325,7 @@ const followCopy = {
     shareGift:
       'Si conoces a alguien en el Baix Llobregat a quien le guste el buen pan, mándale tu invitación: con su primer pedido tendrá un croissant de regalo, y tú otro en tu siguiente pedido.',
     shareText:
-      'He probado el pan de Molla, un obrador de Sant Boi: fermentación lenta y te lo llevan a casa. Mira: ',
+      'He probado el pan de Molla, un obrador de Santa Coloma de Cervelló: fermentación lenta y te lo llevan a casa. Mira: ',
     newsH: '¿Te aviso cada semana?',
     newsP:
       'Un email cuando abra la hornada del sábado y otro el día que cierro. Nada más. Te das de baja con un clic.',
@@ -363,7 +363,7 @@ const followCopy = {
     shareGift:
       'Si coneixes algú al Baix Llobregat a qui li agradi el bon pa, envia-li la teva invitació: amb la primera comanda tindrà un croissant de regal, i tu un altre a la teva propera comanda.',
     shareText:
-      'He provat el pa de Molla, un obrador de Sant Boi: fermentació lenta i te’l porten a casa. Mira: ',
+      'He provat el pa de Molla, un obrador de Santa Coloma de Cervelló: fermentació lenta i te’l porten a casa. Mira: ',
     newsH: 'T’aviso cada setmana?',
     newsP:
       'Un correu quan obri la fornada del dissabte i un altre el dia que tanco. Res més. Et dones de baixa amb un clic.',
@@ -401,7 +401,7 @@ const followCopy = {
     shareGift:
       'If you know someone in the Baix Llobregat who likes good bread, send them your invitation: with their first order they get a free croissant, and you get another with your next order.',
     shareText:
-      'I’ve tried the bread from Molla, a small bakery in Sant Boi: slow fermentation and they bring it to your door. Have a look: ',
+      'I’ve tried the bread from Molla, a small bakery in Santa Coloma de Cervelló: slow fermentation and they bring it to your door. Have a look: ',
     newsH: 'Shall I let you know every week?',
     newsP:
       'One email when the Saturday bake opens and another on the day I close. Nothing else. Unsubscribe with one click.',

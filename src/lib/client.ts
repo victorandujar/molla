@@ -1288,10 +1288,10 @@ function showConfirmation(order: any, gaItems = cartItems()) {
     share.rel = 'noopener noreferrer';
     share.href = `https://wa.me/?text=${encodeURIComponent(
       (isCa
-        ? 'Et convido a provar el pa de Molla, un obrador de Sant Boi: fermentació lenta i te’l porten a casa. Amb la primera comanda tens un croissant de regal: '
+        ? 'Et convido a provar el pa de Molla, un obrador de Santa Coloma de Cervelló: fermentació lenta i te’l porten a casa. Amb la primera comanda tens un croissant de regal: '
         : isEn
-          ? 'Try the bread from Molla, a small bakery in Sant Boi: slow fermentation and they bring it to your door. Your first order comes with a free croissant: '
-          : 'Te invito a probar el pan de Molla, un obrador de Sant Boi: fermentación lenta y te lo llevan a casa. Con tu primer pedido tienes un croissant de regalo: ') +
+          ? 'Try the bread from Molla, a small bakery in Santa Coloma de Cervelló: slow fermentation and they bring it to your door. Your first order comes with a free croissant: '
+          : 'Te invito a probar el pan de Molla, un obrador de Santa Coloma de Cervelló: fermentación lenta y te lo llevan a casa. Con tu primer pedido tienes un croissant de regalo: ') +
         invite.href,
     )}`;
     share.textContent = isCa
@@ -1350,10 +1350,10 @@ function showConfirmation(order: any, gaItems = cartItems()) {
     share.rel = 'noopener noreferrer';
     share.href = `https://wa.me/?text=${encodeURIComponent(
       (isCa
-        ? 'Acabo de fer una comanda a Molla, un obrador de pa i brioixeria artesans de Sant Boi. Te la porten a casa dimecres o dissabte a 22 poblacions del Baix Llobregat: '
+        ? 'Acabo de fer una comanda a Molla, un obrador de pa i brioixeria artesans de Santa Coloma de Cervelló. Te la porten a casa dimecres o dissabte a 22 poblacions del Baix Llobregat: '
         : isEn
-          ? 'I’ve just ordered from Molla, a small artisan bread and pastry bakery in Sant Boi. They deliver on Wednesday or Saturday in 22 towns across the Baix Llobregat: '
-          : 'Acabo de hacer un pedido en Molla, un obrador de pan y bollería artesanos de Sant Boi. Te lo llevan a casa el miércoles o el sábado en 22 poblaciones del Baix Llobregat: ') +
+          ? 'I’ve just ordered from Molla, a small artisan bread and pastry bakery in Santa Coloma de Cervelló. They deliver on Wednesday or Saturday in 22 towns across the Baix Llobregat: '
+          : 'Acabo de hacer un pedido en Molla, un obrador de pan y bollería artesanos de Santa Coloma de Cervelló. Te lo llevan a casa el miércoles o el sábado en 22 poblaciones del Baix Llobregat: ') +
         invite.href,
     )}`;
     share.textContent = isCa

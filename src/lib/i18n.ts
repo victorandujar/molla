@@ -160,7 +160,7 @@ export const ui = {
     },
     meta: {
       title: `Panadería artesana en Santa Coloma de Cervelló y Sant Boi · ${brand.name}`,
-      description: `Pan de masa madre y poolish con harina ecológica, hecho a mano en Sant Boi. Te lo llevo a casa miércoles y sábado en Santa Coloma de Cervelló, Sant Boi y el Baix Llobregat. Desde ${loafPrice}, pagas al recibirlo.`,
+      description: `Pan de masa madre y poolish con harina ecológica, hecho a mano en Santa Coloma de Cervelló. Te lo llevo a casa miércoles y sábado en Santa Coloma de Cervelló, Sant Boi y el Baix Llobregat. Desde ${loafPrice}, pagas al recibirlo.`,
       ogAlt: 'Hogazas de corteza tostada recién cortadas',
     },
     xmas: {
@@ -217,10 +217,10 @@ export const ui = {
       // Price and terms sit by the button; the proof line adds who and where.
       // Under the hero button: where it goes, where to pick it up, how you pay.
       terms: `A domicilio en ${deliveryArea.es} y Barcelona (sábados), ${shippingShort('es')}; o lo recoges gratis ${brand.pickupPlace.es} · Pagas al recibirlo`,
-      proof: ['Hecho a mano en Sant Boi'],
+      proof: ['Hecho a mano en Santa Coloma de Cervelló'],
       // Next to the button: who makes it and what people say.
       trust: (score: string, count: number) =>
-        `${score} en Google (${count} reseñas) · Lo hago yo, Víctor, en Sant Boi`,
+        `${score} en Google (${count} reseñas) · Lo hago yo, Víctor, en Santa Coloma de Cervelló`,
       when: (wed: boolean) =>
         wed
           ? `Te lo llevo ${hours.es} o ${evening}`
@@ -231,7 +231,7 @@ export const ui = {
       sealBottom: 'de fermentación',
     },
     baker: {
-      line: 'Soy Víctor. Hago el pan en Sant Boi, hogaza a hogaza, y te lo llevo yo.',
+      line: 'Soy Víctor. Hago el pan en Santa Coloma de Cervelló, hogaza a hogaza, y te lo llevo yo.',
       photo:
         'Víctor, el panadero, sostiene una hogaza recién horneada y sonríe',
       reviews: 'Ver las reseñas',
@@ -844,7 +844,7 @@ export const ui = {
     },
     meta: {
       title: `Fleca artesana a Santa Coloma de Cervelló i Sant Boi · ${brand.name}`,
-      description: `Pa de massa mare i poolish amb farina ecològica, fet a mà a Sant Boi. Te’l porto a casa dimecres i dissabte a Santa Coloma de Cervelló, Sant Boi i el Baix Llobregat. Des de ${loafPrice}, pagues en rebre’l.`,
+      description: `Pa de massa mare i poolish amb farina ecològica, fet a mà a Santa Coloma de Cervelló. Te’l porto a casa dimecres i dissabte a Santa Coloma de Cervelló, Sant Boi i el Baix Llobregat. Des de ${loafPrice}, pagues en rebre’l.`,
       ogAlt: 'Pans de crosta torrada acabats de tallar',
     },
     xmas: {
@@ -898,9 +898,9 @@ export const ui = {
         'Baix Llobregat',
       ],
       terms: `A domicili a ${deliveryArea.ca} i Barcelona (dissabtes), ${shippingShort('ca')}; o el reculls gratis ${brand.pickupPlace.ca} · Pagues en rebre’l`,
-      proof: ['Fet a mà a Sant Boi'],
+      proof: ['Fet a mà a Santa Coloma de Cervelló'],
       trust: (score: string, count: number) =>
-        `${score} a Google (${count} ressenyes) · El faig jo, el Víctor, a Sant Boi`,
+        `${score} a Google (${count} ressenyes) · El faig jo, el Víctor, a Santa Coloma de Cervelló`,
       when: (wed: boolean) =>
         wed ? `Te’l porto ${hours.ca} o ${evening}` : `Te’l porto ${hours.ca}`,
       scroll: 'Llisca',
@@ -909,7 +909,7 @@ export const ui = {
       sealBottom: 'de fermentació',
     },
     baker: {
-      line: 'Sóc el Víctor. Faig el pa a Sant Boi, d’un en un, i te’l porto jo.',
+      line: 'Sóc el Víctor. Faig el pa a Santa Coloma de Cervelló, d’un en un, i te’l porto jo.',
       photo: 'El Víctor, el forner, sosté un pa acabat de coure i somriu',
       reviews: 'Veure les ressenyes',
     },
@@ -1512,7 +1512,7 @@ export const ui = {
     },
     meta: {
       title: `Artisan bakery in Santa Coloma de Cervelló and Sant Boi · ${brand.name}`,
-      description: `Sourdough and poolish bread made by hand with organic flour in Sant Boi. Delivered on Wednesdays and Saturdays in Santa Coloma de Cervelló, Sant Boi and the Baix Llobregat. From ${loafPrice}, pay on delivery.`,
+      description: `Sourdough and poolish bread made by hand with organic flour in Santa Coloma de Cervelló. Delivered on Wednesdays and Saturdays in Santa Coloma de Cervelló, Sant Boi and the Baix Llobregat. From ${loafPrice}, pay on delivery.`,
       ogAlt: 'Freshly sliced loaves with a toasted crust',
     },
     xmas: {
@@ -1567,9 +1567,9 @@ export const ui = {
         'Baix Llobregat',
       ],
       terms: `Delivered in ${deliveryArea.en} and Barcelona (Saturdays), ${shippingShort('en')}; or pick it up free ${brand.pickupPlace.en} · Pay on delivery`,
-      proof: ['Handmade in Sant Boi'],
+      proof: ['Handmade in Santa Coloma de Cervelló'],
       trust: (score: string, count: number) =>
-        `${score} on Google (${count} reviews) · Made by me, Víctor, in Sant Boi`,
+        `${score} on Google (${count} reviews) · Made by me, Víctor, in Santa Coloma de Cervelló`,
       when: (wed: boolean) =>
         wed ? `Delivered ${hours.en} or ${eveningEn}` : `Delivered ${hours.en}`,
       scroll: 'Scroll',
@@ -1578,7 +1578,7 @@ export const ui = {
       sealBottom: 'of fermentation',
     },
     baker: {
-      line: 'I’m Víctor. I make the bread in Sant Boi, loaf by loaf, and I deliver it myself.',
+      line: 'I’m Víctor. I make the bread in Santa Coloma de Cervelló, loaf by loaf, and I deliver it myself.',
       photo: 'Víctor, the baker, holds a freshly baked loaf and smiles',
       reviews: 'See the reviews',
     },

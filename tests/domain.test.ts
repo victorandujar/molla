@@ -238,7 +238,7 @@ test('confirmation email escapes customer input without exposing the old pickup 
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /001-K7QM/);
   assert.match(html, /Te espero delante del Mercat de la Muntanyeta/);
-  assert.match(html, /Todo hecho a mano en Sant Boi, sin prisas/);
+  assert.match(html, /Todo hecho a mano en Santa Coloma de Cervelló, sin prisas/);
   assert.doesNotMatch(html, /Ronda de Sant Ramon|Google Maps|mapa-recogida/);
   assert.match(html, /<html lang="es">/);
 });
@@ -249,7 +249,7 @@ test('emails follow the customer language; older orders stay in Spanish', () => 
     confirmationHtml(ca),
     /<html lang="ca">[\s\S]*Codi de recollida[\s\S]*\/privacitat/,
   );
-  assert.match(confirmationHtml(ca), /Tot fet a mà a Sant Boi, sense presses/);
+  assert.match(confirmationHtml(ca), /Tot fet a mà a Santa Coloma de Cervelló, sense presses/);
   assert.match(confirmationSubject(order), /Tu pedido del sábado/);
   assert.match(reminderSubject(ca), /^Recordatori/);
   const reminder = reminderHtml(order);
@@ -263,7 +263,7 @@ test('English orders get English emails, with capitalised dates', () => {
     confirmationHtml(en),
     /<html lang="en">[\s\S]*Pickup code[\s\S]*\/en\/privacy/,
   );
-  assert.match(confirmationHtml(en), /All handmade in Sant Boi/);
+  assert.match(confirmationHtml(en), /All handmade in Santa Coloma de Cervelló/);
   assert.match(reminderSubject(en), /^Reminder/);
   assert.match(cancelledByOwner(en).subject, /cancelled/);
 });

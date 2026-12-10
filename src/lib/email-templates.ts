@@ -83,7 +83,7 @@ const copy = {
     confirmed: 'Reserva confirmada',
     heading: 'Tu pedido ya tiene tu nombre',
     intro: (o: Order) =>
-      `Todo hecho a mano en Sant Boi, sin prisas. Nos vemos el ${onDay(o)}.`,
+      `Todo hecho a mano en Santa Coloma de Cervelló, sin prisas. Nos vemos el ${onDay(o)}.`,
     code: 'Código de recogida',
     codeHint: 'Dilo o enséñalo al recoger.',
     order: 'Tu pedido',
@@ -184,7 +184,7 @@ const copy = {
       'Con su primer pedido tendrá un croissant de regalo, y tú otro en tu siguiente pedido cuando se lo entregue. Este es tu enlace:',
     inviteButton: 'Enviar la invitación por WhatsApp →',
     inviteMessage:
-      'Te invito a probar el pan de Molla, un obrador de Sant Boi: fermentación lenta y te lo llevan a casa. Con tu primer pedido tienes un croissant de regalo: ',
+      'Te invito a probar el pan de Molla, un obrador de Santa Coloma de Cervelló: fermentación lenta y te lo llevan a casa. Con tu primer pedido tienes un croissant de regalo: ',
   },
   ca: {
     footer: 'Pa i brioixeria per encàrrec',
@@ -194,7 +194,7 @@ const copy = {
     confirmed: 'Reserva confirmada',
     heading: 'La teva comanda ja té el teu nom',
     intro: (o: Order) =>
-      `Tot fet a mà a Sant Boi, sense presses. Ens veiem ${onDay(o)}.`,
+      `Tot fet a mà a Santa Coloma de Cervelló, sense presses. Ens veiem ${onDay(o)}.`,
     code: 'Codi de recollida',
     codeHint: 'Digues-lo o ensenya’l en recollir.',
     order: 'La teva comanda',
@@ -297,7 +297,7 @@ const copy = {
       'Amb la seva primera comanda tindrà un croissant de regal, i tu un altre a la teva propera comanda quan l’hi entregui. Aquest és el teu enllaç:',
     inviteButton: 'Enviar la invitació per WhatsApp →',
     inviteMessage:
-      'Et convido a provar el pa de Molla, un obrador de Sant Boi: fermentació lenta i te’l porten a casa. Amb la primera comanda tens un croissant de regal: ',
+      'Et convido a provar el pa de Molla, un obrador de Santa Coloma de Cervelló: fermentació lenta i te’l porten a casa. Amb la primera comanda tens un croissant de regal: ',
   },
   en: {
     footer: 'Bread and pastries made to order',
@@ -307,7 +307,7 @@ const copy = {
     confirmed: 'Order confirmed',
     heading: 'Your order has your name on it',
     intro: (o: Order) =>
-      `All handmade in Sant Boi, without hurry. See you on ${onDay(o)}.`,
+      `All handmade in Santa Coloma de Cervelló, without hurry. See you on ${onDay(o)}.`,
     code: 'Pickup code',
     codeHint: 'Say it or show it when you pick up.',
     order: 'Your order',
@@ -409,7 +409,7 @@ const copy = {
       'With their first order they get a free croissant, and you get another with your next order once I deliver theirs. This is your link:',
     inviteButton: 'Send the invitation on WhatsApp →',
     inviteMessage:
-      'Try the bread from Molla, a small bakery in Sant Boi: slow fermentation and they bring it to your door. Your first order comes with a free croissant: ',
+      'Try the bread from Molla, a small bakery in Santa Coloma de Cervelló: slow fermentation and they bring it to your door. Your first order comes with a free croissant: ',
   },
 };
 
