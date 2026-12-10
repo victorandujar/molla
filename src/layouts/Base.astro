@@ -46,6 +46,20 @@ const others = LANGS.filter((l) => l !== lang);
 const langGroup = { ca: 'Idioma', es: 'Idioma', en: 'Language' } as const;
 const ogLocale = { ca: 'ca_ES', es: 'es_ES', en: 'en_GB' } as const;
 const home = routes.home[lang];
+const townLinks = {
+  ca: {
+    santaColoma: 'Fleca a Santa Coloma de Cervelló',
+    santBoi: 'Fleca a Sant Boi',
+  },
+  es: {
+    santaColoma: 'Panadería en Santa Coloma de Cervelló',
+    santBoi: 'Panadería en Sant Boi',
+  },
+  en: {
+    santaColoma: 'Bakery in Santa Coloma de Cervelló',
+    santBoi: 'Bakery in Sant Boi',
+  },
+} as const;
 const abs = (path: string) =>
   brand.site ? new URL(path, brand.site).href : null;
 const canonical = abs(route ? routes[route][lang] : Astro.url.pathname);
@@ -55,8 +69,9 @@ const sameAs = [
   brand.whatsappChannel,
   brand.googleProfile,
 ].filter(Boolean);
-// A service-area bakery: no public address, delivery on Wednesdays and
-// Saturdays in its towns.
+// A service-area bakery: no public street address, delivery on Wednesdays and
+// Saturdays in its towns. The town matches the Google Business Profile
+// (Santa Coloma de Cervelló): keep both saying the same.
 const organization = {
   '@context': 'https://schema.org',
   '@type': 'Bakery',
@@ -76,9 +91,11 @@ const organization = {
   servesCuisine: { ca: 'Pa artesà', es: 'Pan artesano', en: 'Artisan bread' }[
     lang
   ],
+  hasMap: brand.googleProfile || undefined,
   address: {
     '@type': 'PostalAddress',
-    addressLocality: 'Sant Boi de Llobregat',
+    addressLocality: brand.town,
+    postalCode: brand.postalCode,
     addressRegion: 'Barcelona',
     addressCountry: 'ES',
   },
@@ -189,7 +206,7 @@ const graph = [organization, website, webpage, ...jsonLd];
       </>
     )}
     <meta name="geo.region" content="ES-CT" />
-    <meta name="geo.placename" content="Sant Boi de Llobregat" />
+    <meta name="geo.placename" content={brand.town} />
     <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content={ogType} />
@@ -335,6 +352,8 @@ const graph = [organization, website, webpage, ...jsonLd];
           <a href={routes.delivery[lang]}>{t.nav.delivery}</a>
           <a href={routes.standing[lang]}>{t.nav.standing}</a>
           <a href={routes.pickup[lang]}>{t.nav.pickup}</a>
+          <a href={routes.santaColoma[lang]}>{townLinks[lang].santaColoma}</a>
+          <a href={routes.santBoi[lang]}>{townLinks[lang].santBoi}</a>
           <a href={routes.privacy[lang]}>{t.footer.privacy}</a>
           {brand.whatsappChannel && (
             <a

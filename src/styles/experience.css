@@ -138,6 +138,14 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+/* On és Molla, dins del titular: el que llegeix Google i qui hi arriba. */
+.alive-place {
+  display: block;
+  margin-top: 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  opacity: 0.85;
+}
 /* La fornada en una sola línia: dia, tancament, valoració i botó. */
 .alive-bake {
   position: relative;

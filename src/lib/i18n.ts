@@ -60,6 +60,18 @@ export const routes = {
   standing: { ca: '/pa-fix', es: '/es/pan-fijo', en: '/en/weekly-bread' },
   poolish: { ca: '/poolish', es: '/es/poolish', en: '/en/poolish' },
   privacy: { ca: '/privacitat', es: '/privacidad', en: '/en/privacy' },
+  // Local pages: one per town where Molla has something of its own to say
+  // (the Google profile, the pickup point). Never one per delivery town.
+  santaColoma: {
+    ca: '/fleca-santa-coloma-de-cervello',
+    es: '/es/panaderia-santa-coloma-de-cervello',
+    en: '/en/bakery-santa-coloma-de-cervello',
+  },
+  santBoi: {
+    ca: '/fleca-sant-boi-de-llobregat',
+    es: '/es/panaderia-sant-boi-de-llobregat',
+    en: '/en/bakery-sant-boi-de-llobregat',
+  },
 } as const;
 // Christmas order page (not in the sitemap).
 export const xmasRoutes = {
@@ -74,6 +86,8 @@ export const indexedRoutes = [
   'standing',
   'pickup',
   'poolish',
+  'santaColoma',
+  'santBoi',
 ] as const;
 export type RouteKey = keyof typeof routes;
 
@@ -145,8 +159,8 @@ export const ui = {
       channel: 'Canal de WhatsApp',
     },
     meta: {
-      title: `Panadería artesana en Sant Boi · Masa madre · ${brand.name}`,
-      description: `Pan de masa madre y poolish con harina ecológica, hecho a mano en Sant Boi. Te lo llevo a casa miércoles y sábado. Desde ${loafPrice}, pagas al recibirlo.`,
+      title: `Panadería artesana en Santa Coloma de Cervelló y Sant Boi · ${brand.name}`,
+      description: `Pan de masa madre y poolish con harina ecológica, hecho a mano en Sant Boi. Te lo llevo a casa miércoles y sábado en Santa Coloma de Cervelló, Sant Boi y el Baix Llobregat. Desde ${loafPrice}, pagas al recibirlo.`,
       ogAlt: 'Hogazas de corteza tostada recién cortadas',
     },
     xmas: {
@@ -164,6 +178,8 @@ export const ui = {
     hero: {
       h1a: 'Pan artesano, recién hecho,',
       h1b: 'en tu puerta',
+      place:
+        'Panadería en Santa Coloma de Cervelló, Sant Boi y el Baix Llobregat',
       sub: `Cada miércoles y cada sábado ${hours.es}, y los miércoles también ${evening}, a domicilio en ${deliveryArea.es}.`,
       short: `Lo horneo esa misma mañana y te lo llevo a casa o a la oficina, cada miércoles y sábado ${hours.es} (el miércoles, también ${evening}). Pan desde ${loafPrice}, ${shippingShort('es')}, y pagas al recibirlo.`,
       kicker: 'Panadería de barrio · Baix Llobregat',
@@ -827,8 +843,8 @@ export const ui = {
       channel: 'Canal de WhatsApp',
     },
     meta: {
-      title: `Fleca artesana a Sant Boi · Pa de massa mare · ${brand.name}`,
-      description: `Pa de massa mare i poolish amb farina ecològica, fet a mà a Sant Boi. Te’l porto a casa dimecres i dissabte. Des de ${loafPrice}, pagues en rebre’l.`,
+      title: `Fleca artesana a Santa Coloma de Cervelló i Sant Boi · ${brand.name}`,
+      description: `Pa de massa mare i poolish amb farina ecològica, fet a mà a Sant Boi. Te’l porto a casa dimecres i dissabte a Santa Coloma de Cervelló, Sant Boi i el Baix Llobregat. Des de ${loafPrice}, pagues en rebre’l.`,
       ogAlt: 'Pans de crosta torrada acabats de tallar',
     },
     xmas: {
@@ -846,6 +862,7 @@ export const ui = {
     hero: {
       h1a: 'Pa artesà, acabat de fer,',
       h1b: 'a la porta de casa',
+      place: 'Fleca a Santa Coloma de Cervelló, Sant Boi i el Baix Llobregat',
       sub: `Cada dimecres i cada dissabte ${hours.ca}, i els dimecres també ${evening}, a domicili a ${deliveryArea.ca}.`,
       short: `El faig aquell mateix matí i te’l porto a casa o a la feina, cada dimecres i dissabte ${hours.ca} (el dimecres, també ${evening}). Pa des de ${loafPrice}, ${shippingShort('ca')}, i pagues en rebre’l.`,
       kicker: 'Fleca de barri · Baix Llobregat',
@@ -1494,8 +1511,8 @@ export const ui = {
       channel: 'WhatsApp channel',
     },
     meta: {
-      title: `Artisan bakery in Sant Boi · Sourdough · ${brand.name}`,
-      description: `Sourdough and poolish bread made by hand with organic flour in Sant Boi. Delivered to your door on Wednesdays and Saturdays. From ${loafPrice}, pay on delivery.`,
+      title: `Artisan bakery in Santa Coloma de Cervelló and Sant Boi · ${brand.name}`,
+      description: `Sourdough and poolish bread made by hand with organic flour in Sant Boi. Delivered on Wednesdays and Saturdays in Santa Coloma de Cervelló, Sant Boi and the Baix Llobregat. From ${loafPrice}, pay on delivery.`,
       ogAlt: 'Freshly sliced loaves with a toasted crust',
     },
     xmas: {
@@ -1513,6 +1530,8 @@ export const ui = {
     hero: {
       h1a: 'Artisan bread, freshly baked,',
       h1b: 'at your door',
+      place:
+        'Bakery in Santa Coloma de Cervelló, Sant Boi and the Baix Llobregat',
       sub: `Every Wednesday and Saturday ${hours.en}, and on Wednesdays also ${eveningEn}, delivered to ${deliveryArea.en}.`,
       short: `I bake it that same morning and bring it to your home or office, every Wednesday and Saturday ${hours.en} (on Wednesdays, also ${eveningEn}). Bread from ${loafPrice}, ${shippingShort('en')}, and you pay when it arrives.`,
       kicker: 'Neighbourhood bakery · Baix Llobregat',

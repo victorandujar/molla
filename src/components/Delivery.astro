@@ -311,6 +311,11 @@ const offerHref = quick
   ? `${routes.home[lang]}?pa=1#reservation-form`
   : `${routes.home[lang]}#reserva`;
 
+// Towns with a local page of their own: linked from the zone list.
+const townPages: Partial<Record<string, 'santaColoma' | 'santBoi'>> = {
+  'santa-coloma': 'santaColoma',
+  'sant-boi': 'santBoi',
+};
 const service = {
   '@context': 'https://schema.org',
   '@type': 'Service',
@@ -444,7 +449,13 @@ const service = {
           <p class="zone-note">{text.zones[zone][1]}</p>
           <ul class="zone-towns">
             {townsInZone(zone).map((town) => (
-              <li data-town={town.name}>{town.name}</li>
+              <li data-town={town.name}>
+                {townPages[town.id] ? (
+                  <a href={routes[townPages[town.id]!][lang]}>{town.name}</a>
+                ) : (
+                  town.name
+                )}
+              </li>
             ))}
           </ul>
         </li>

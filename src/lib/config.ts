@@ -78,7 +78,10 @@ export const PASTRY_MAX_PER_ORDER = 12;
 export const brand = {
   name: 'Molla',
   locale: 'es-ES',
-  town: 'Sant Boi de Llobregat',
+  // The town of the Google Business Profile, for the schema and geo tags.
+  // Pickup stays in Sant Boi (see pickupPlace).
+  town: 'Santa Coloma de Cervelló',
+  postalCode: '08690',
   region: 'Baix Llobregat',
   tagline: 'Pan de aquí. Para el miércoles y el sábado.',
   contact: process.env.CONTACT_EMAIL || '',

@@ -1,0 +1,485 @@
+---
+// A local page for a town where Molla has something of its own to say:
+// Santa Coloma de Cervelló (the Google Business Profile) and Sant Boi de
+// Llobregat (the pickup point). Every fact comes from config and delivery,
+// so prices, hours and zones never drift from what the order form charges.
+// Not one page per delivery town: those would be near-identical.
+import Article from '../layouts/Article.astro';
+import Photo from './Photo.astro';
+import { brand, isDemo, launchReady, money, productById } from '../lib/config';
+import {
+  FREE_SHIPPING_BAIX,
+  deliveryArea,
+  deliveryWindow,
+  eveningWindow,
+  euros,
+  shippingRates,
+  townById,
+  townsInZone,
+  windowHours,
+} from '../lib/delivery';
+import { dayFormat, madridParts, routes, type Lang } from '../lib/i18n';
+import { cardEnabled } from '../lib/payments';
+import { currentBake } from '../lib/store';
+interface Props {
+  lang: Lang;
+  town: 'santaColoma' | 'santBoi';
+}
+const { lang, town } = Astro.props;
+let current: Awaited<ReturnType<typeof currentBake>> | undefined;
+if (isDemo || launchReady) {
+  try {
+    current = await currentBake();
+  } catch {
+    /* Shows the weekly rhythm without a date. */
+  }
+}
+const close = current && madridParts(lang, current.deadline);
+const next = current ? dayFormat(lang, current.pickupDate) : '';
+
+const townId = town === 'santaColoma' ? 'santa-coloma' : 'sant-boi';
+const place = townById(townId)!;
+const fee = euros(shippingRates[place.zone], lang);
+const free = euros(FREE_SHIPPING_BAIX, lang);
+const midday = windowHours(deliveryWindow, lang);
+const evening = windowHours(eveningWindow, lang);
+const loaf = money(productById('clasica')!.price);
+const sourdough = money(productById('masa-madre')!.price);
+// The other zone-1 towns, as neighbours of this one.
+const neighbours = townsInZone(place.zone)
+  .filter((t) => t.id !== townId)
+  .map((t) => t.name);
+const list = (names: string[]) => {
+  const and = { ca: ' i ', es: ' y ', en: ' and ' }[lang];
+  return names.length > 1
+    ? `${names.slice(0, -1).join(', ')}${and}${names.at(-1)}`
+    : names.join('');
+};
+const pickup = brand.pickupLabel[lang];
+const card = cardEnabled();
+const cardNote = card
+  ? {
+      ca: ', o amb targeta en fer la comanda',
+      es: ', o con tarjeta al hacer el pedido',
+      en: ', or by card when you order',
+    }[lang]
+  : '';
+
+type Copy = {
+  crumb: string;
+  title: string;
+  description: string;
+  kicker: string;
+  h1: string;
+  lede: string;
+  sections: { h: string; p: string; link?: [string, string] }[];
+  whenH: string;
+  when: string;
+  faqH: string;
+  faq: [string, string][];
+  photo: string;
+  service: string;
+};
+
+const copy: Record<'santaColoma' | 'santBoi', Record<Lang, Copy>> = {
+  santaColoma: {
+    ca: {
+      crumb: 'Fleca a Santa Coloma de Cervelló',
+      title: `Fleca a Santa Coloma de Cervelló · Pa artesà a domicili · ${brand.name}`,
+      description: `Pa de massa mare i poolish amb farina ecològica a Santa Coloma de Cervelló. Te’l porto a casa dimecres i dissabte, enviament ${fee} i gratis des de ${free}. Pagues en rebre’l.`,
+      kicker: 'Fleca · Santa Coloma de Cervelló',
+      h1: 'Pa artesà a Santa Coloma de Cervelló, a la porta de casa.',
+      lede: `Molla és una fleca petita de fermentació lenta. Santa Coloma de Cervelló és on comença la ruta: dimecres i dissabte et porto a casa el pa cuit aquell mateix matí, al poble o a la Colònia Güell.`,
+      sections: [
+        {
+          h: 'A domicili a tot Santa Coloma',
+          p: `Santa Coloma de Cervelló és a la zona ${place.zone}, la més propera: l’enviament costa ${fee} i és gratis des de ${free} de comanda. Reparteixo dimecres i dissabte ${midday}, i dimecres també ${evening} per a qui treballa al migdia.`,
+          link: [routes.delivery.ca, 'Totes les zones i preus d’enviament'],
+        },
+        {
+          h: 'Quin pa faig',
+          p: `Pa de poolish (${loaf}) i de massa mare (${sourdough}), amb farina ecològica i fins a 35 hores de fermentació, a més de pans amb nous, olives o xocolata, banana bread i brioixeria per unitats. Només couc el que s’encarrega: no hi ha pa d’ahir.`,
+          link: [routes.poolish.ca, 'Com faig el poolish'],
+        },
+        {
+          h: 'Cada setmana, sense pensar-hi',
+          p: 'Si el vols cada setmana o cada dues, el Pa fix te’l porta el mateix dia, sense enviament. Saltes una setmana o el cancel·les amb un clic.',
+          link: [routes.standing.ca, 'Com funciona el Pa fix'],
+        },
+      ],
+      whenH: 'Quan',
+      when: current
+        ? `El proper repartiment és ${next}. Les comandes es tanquen ${close!.weekday} ${close!.day} a les ${close!.time} o quan s’acaba la fornada.`
+        : 'Dimecres i dissabte. Les comandes es tanquen dilluns (per a dimecres) o dijous (per a dissabte) a les 20:00, o quan s’acaba la fornada.',
+      faqH: 'Preguntes de Santa Coloma',
+      faq: [
+        [
+          'Porteu pa a la Colònia Güell?',
+          'Sí: a domicili a tot el municipi, al poble i a la Colònia Güell, amb el mateix horari i el mateix preu.',
+        ],
+        [
+          'I als pobles del costat?',
+          `També, al mateix preu de zona ${place.zone}: ${list(neighbours)}. En total, ${deliveryArea.ca}.`,
+        ],
+        [
+          'Puc passar a recollir-lo?',
+          `Sí, sense enviament: ${pickup.charAt(0).toLowerCase()}${pickup.slice(1)}, dimecres i dissabte.`,
+        ],
+        [
+          'Com pago?',
+          `En rebre’l, en efectiu o amb Bizum${cardNote}. No cal compte i una comanda no et compromet a res.`,
+        ],
+      ],
+      photo: 'Mà que subjecta un pa de crosta fosca mentre es talla',
+      service: 'Pa artesà a domicili a Santa Coloma de Cervelló',
+    },
+    es: {
+      crumb: 'Panadería en Santa Coloma de Cervelló',
+      title: `Panadería en Santa Coloma de Cervelló · Pan artesano a domicilio · ${brand.name}`,
+      description: `Pan de masa madre y poolish con harina ecológica en Santa Coloma de Cervelló. Te lo llevo a casa miércoles y sábado, envío ${fee} y gratis desde ${free}. Pagas al recibirlo.`,
+      kicker: 'Panadería · Santa Coloma de Cervelló',
+      h1: 'Pan artesano en Santa Coloma de Cervelló, en la puerta de casa.',
+      lede: `Molla es una panadería pequeña de fermentación lenta. Santa Coloma de Cervelló es donde empieza la ruta: el miércoles y el sábado te llevo a casa el pan horneado esa misma mañana, en el pueblo o en la Colònia Güell.`,
+      sections: [
+        {
+          h: 'A domicilio en todo Santa Coloma',
+          p: `Santa Coloma de Cervelló está en la zona ${place.zone}, la más cercana: el envío cuesta ${fee} y es gratis desde ${free} de pedido. Reparto los miércoles y sábados ${midday}, y los miércoles también ${evening} para quien trabaja a mediodía.`,
+          link: [routes.delivery.es, 'Todas las zonas y precios de envío'],
+        },
+        {
+          h: 'Qué pan hago',
+          p: `Pan de poolish (${loaf}) y de masa madre (${sourdough}), con harina ecológica y hasta 35 horas de fermentación, además de panes con nueces, olivas o chocolate, banana bread y bollería por unidades. Solo horneo lo que se encarga: no hay pan de ayer.`,
+          link: [routes.poolish.es, 'Cómo hago el poolish'],
+        },
+        {
+          h: 'Cada semana, sin pensarlo',
+          p: 'Si lo quieres cada semana o cada dos, el Pan fijo te lo lleva el mismo día, sin envío. Saltas una semana o lo cancelas con un clic.',
+          link: [routes.standing.es, 'Cómo funciona el Pan fijo'],
+        },
+      ],
+      whenH: 'Cuándo',
+      when: current
+        ? `El próximo reparto es el ${next}. Los pedidos se cierran el ${close!.weekday} ${close!.day} a las ${close!.time} o cuando se acaba la hornada.`
+        : 'Miércoles y sábado. Los pedidos se cierran el lunes (para el miércoles) o el jueves (para el sábado) a las 20:00, o cuando se acaba la hornada.',
+      faqH: 'Preguntas de Santa Coloma',
+      faq: [
+        [
+          '¿Lleváis pan a la Colònia Güell?',
+          'Sí: a domicilio en todo el municipio, en el pueblo y en la Colònia Güell, con el mismo horario y el mismo precio.',
+        ],
+        [
+          '¿Y a los pueblos de al lado?',
+          `También, al mismo precio de zona ${place.zone}: ${list(neighbours)}. En total, ${deliveryArea.es}.`,
+        ],
+        [
+          '¿Puedo pasar a recogerlo?',
+          `Sí, sin envío: ${pickup.charAt(0).toLowerCase()}${pickup.slice(1)}, los miércoles y sábados.`,
+        ],
+        [
+          '¿Cómo pago?',
+          `Al recibirlo, en efectivo o con Bizum${cardNote}. No hace falta cuenta y un pedido no te compromete a nada.`,
+        ],
+      ],
+      photo: 'Mano que sujeta un pan de corteza oscura mientras se corta',
+      service: 'Pan artesano a domicilio en Santa Coloma de Cervelló',
+    },
+    en: {
+      crumb: 'Bakery in Santa Coloma de Cervelló',
+      title: `Bakery in Santa Coloma de Cervelló · Artisan bread delivered · ${brand.name}`,
+      description: `Sourdough and poolish bread with organic flour in Santa Coloma de Cervelló. Delivered on Wednesdays and Saturdays, ${fee} delivery and free from ${free}. Pay on delivery.`,
+      kicker: 'Bakery · Santa Coloma de Cervelló',
+      h1: 'Artisan bread in Santa Coloma de Cervelló, at your door.',
+      lede: `Molla is a small slow-fermentation bakery. Santa Coloma de Cervelló is where the round starts: on Wednesdays and Saturdays I bring you bread baked that same morning, in the village or in the Colònia Güell.`,
+      sections: [
+        {
+          h: 'Delivered all over Santa Coloma',
+          p: `Santa Coloma de Cervelló is in zone ${place.zone}, the closest one: delivery costs ${fee} and is free from a ${free} order. I deliver on Wednesdays and Saturdays ${midday}, and on Wednesdays also ${evening} for people who work at midday.`,
+          link: [routes.delivery.en, 'Every zone and delivery fee'],
+        },
+        {
+          h: 'The bread I make',
+          p: `Poolish bread (${loaf}) and sourdough (${sourdough}), with organic flour and up to 35 hours of fermentation, plus loaves with walnuts, olives or chocolate, banana bread and pastries by the piece. I only bake what is ordered: there is no yesterday’s bread.`,
+          link: [routes.poolish.en, 'How I make poolish bread'],
+        },
+        {
+          h: 'Every week, without thinking about it',
+          p: 'If you want it every week or every other week, Weekly bread brings it on the same day with no delivery fee. Skip a week or cancel with one click.',
+          link: [routes.standing.en, 'How Weekly bread works'],
+        },
+      ],
+      whenH: 'When',
+      when: current
+        ? `The next delivery is on ${next}. Orders close on ${close!.weekday} ${close!.day} at ${close!.time} or when the bake sells out.`
+        : 'Wednesdays and Saturdays. Orders close on Monday (for Wednesday) or Thursday (for Saturday) at 20:00, or when the bake sells out.',
+      faqH: 'Questions from Santa Coloma',
+      faq: [
+        [
+          'Do you deliver to the Colònia Güell?',
+          'Yes: anywhere in the municipality, the village and the Colònia Güell, with the same hours and the same price.',
+        ],
+        [
+          'And to the towns next door?',
+          `Yes, at the same zone ${place.zone} price: ${list(neighbours)}. ${deliveryArea.en.charAt(0).toUpperCase()}${deliveryArea.en.slice(1)} in all.`,
+        ],
+        [
+          'Can I pick it up?',
+          `Yes, with no delivery fee: ${pickup.charAt(0).toLowerCase()}${pickup.slice(1)}, on Wednesdays and Saturdays.`,
+        ],
+        [
+          'How do I pay?',
+          `When you get it, in cash or with Bizum${cardNote}. No account needed, and one order doesn’t commit you to anything.`,
+        ],
+      ],
+      photo: 'A hand holding a dark-crusted loaf while it is sliced',
+      service: 'Artisan bread delivery in Santa Coloma de Cervelló',
+    },
+  },
+  santBoi: {
+    ca: {
+      crumb: 'Fleca a Sant Boi de Llobregat',
+      title: `Fleca a Sant Boi de Llobregat · Pa artesà a domicili · ${brand.name}`,
+      description: `Pa de massa mare i poolish amb farina ecològica a Sant Boi de Llobregat. A domicili dimecres i dissabte o recollit davant del Mercat de la Muntanyeta. Pagues en rebre’l.`,
+      kicker: 'Fleca · Sant Boi de Llobregat',
+      h1: 'Pa artesà a Sant Boi de Llobregat, a casa o per recollir.',
+      lede: `Molla és una fleca petita de fermentació lenta. A Sant Boi tens les dues opcions: te’l porto a casa dimecres i dissabte, o el reculls davant del Mercat de la Muntanyeta, cuit aquell mateix matí.`,
+      sections: [
+        {
+          h: 'A domicili a qualsevol barri',
+          p: `Del Centre a Marianao, Casablanca, Camps Blancs, Vinyets o Ciutat Cooperativa: Sant Boi és a la zona ${place.zone}, l’enviament costa ${fee} i és gratis des de ${free} de comanda. Reparteixo dimecres i dissabte ${midday}, i dimecres també ${evening}.`,
+          link: [routes.delivery.ca, 'Totes les zones i preus d’enviament'],
+        },
+        {
+          h: 'Recollida al Mercat de la Muntanyeta',
+          p: 'Si et va millor passar-lo a buscar, el reculls davant del Mercat de la Muntanyeta, sense enviament. Dius el teu codi, pagues i te l’emportes.',
+          link: [routes.pickup.ca, 'Com funciona la recollida'],
+        },
+        {
+          h: 'Quin pa faig',
+          p: `Pa de poolish (${loaf}) i de massa mare (${sourdough}), amb farina ecològica i fins a 35 hores de fermentació, a més de pans amb nous, olives o xocolata, banana bread i brioixeria per unitats. Només couc el que s’encarrega.`,
+          link: [routes.poolish.ca, 'Com faig el poolish'],
+        },
+        {
+          h: 'Cada setmana, sense pensar-hi',
+          p: 'Amb el Pa fix el tens cada setmana o cada dues, a casa o al punt de recollida, sense enviament. Saltes una setmana o el cancel·les amb un clic.',
+          link: [routes.standing.ca, 'Com funciona el Pa fix'],
+        },
+      ],
+      whenH: 'Quan',
+      when: current
+        ? `El proper repartiment és ${next}. Les comandes es tanquen ${close!.weekday} ${close!.day} a les ${close!.time} o quan s’acaba la fornada.`
+        : 'Dimecres i dissabte. Les comandes es tanquen dilluns (per a dimecres) o dijous (per a dissabte) a les 20:00, o quan s’acaba la fornada.',
+      faqH: 'Preguntes de Sant Boi',
+      faq: [
+        [
+          'Porteu pa a tot Sant Boi?',
+          'Sí, a qualsevol adreça del municipi, amb el mateix horari i el mateix preu.',
+        ],
+        [
+          'Me’l podeu portar a la feina?',
+          'Sí: poses l’adreça de la feina a la comanda. Si hi ha quatre o més pans per a la mateixa adreça, millor encara.',
+        ],
+        [
+          'I si visc fora de Sant Boi?',
+          `Reparteixo a ${deliveryArea.ca}, de Santa Coloma de Cervelló al Prat, i els dissabtes a Barcelona. Si el teu poble no hi és, el reculls a Sant Boi.`,
+        ],
+        [
+          'Com pago?',
+          `En rebre’l o en recollir-lo, en efectiu o amb Bizum${cardNote}. No cal compte i una comanda no et compromet a res.`,
+        ],
+      ],
+      photo: 'Mà que subjecta un pa de crosta fosca mentre es talla',
+      service: 'Pa artesà a domicili a Sant Boi de Llobregat',
+    },
+    es: {
+      crumb: 'Panadería en Sant Boi de Llobregat',
+      title: `Panadería en Sant Boi de Llobregat · Pan artesano a domicilio · ${brand.name}`,
+      description: `Pan de masa madre y poolish con harina ecológica en Sant Boi de Llobregat. A domicilio miércoles y sábado o para recoger delante del Mercat de la Muntanyeta. Pagas al recibirlo.`,
+      kicker: 'Panadería · Sant Boi de Llobregat',
+      h1: 'Pan artesano en Sant Boi de Llobregat, en casa o para recoger.',
+      lede: `Molla es una panadería pequeña de fermentación lenta. En Sant Boi tienes las dos opciones: te lo llevo a casa el miércoles y el sábado, o lo recoges delante del Mercat de la Muntanyeta, horneado esa misma mañana.`,
+      sections: [
+        {
+          h: 'A domicilio en cualquier barrio',
+          p: `Del Centre a Marianao, Casablanca, Camps Blancs, Vinyets o Ciutat Cooperativa: Sant Boi está en la zona ${place.zone}, el envío cuesta ${fee} y es gratis desde ${free} de pedido. Reparto los miércoles y sábados ${midday}, y los miércoles también ${evening}.`,
+          link: [routes.delivery.es, 'Todas las zonas y precios de envío'],
+        },
+        {
+          h: 'Recogida en el Mercat de la Muntanyeta',
+          p: 'Si te va mejor pasar a buscarlo, lo recoges delante del Mercat de la Muntanyeta, sin envío. Dices tu código, pagas y te lo llevas.',
+          link: [routes.pickup.es, 'Cómo funciona la recogida'],
+        },
+        {
+          h: 'Qué pan hago',
+          p: `Pan de poolish (${loaf}) y de masa madre (${sourdough}), con harina ecológica y hasta 35 horas de fermentación, además de panes con nueces, olivas o chocolate, banana bread y bollería por unidades. Solo horneo lo que se encarga.`,
+          link: [routes.poolish.es, 'Cómo hago el poolish'],
+        },
+        {
+          h: 'Cada semana, sin pensarlo',
+          p: 'Con el Pan fijo lo tienes cada semana o cada dos, en casa o en el punto de recogida, sin envío. Saltas una semana o lo cancelas con un clic.',
+          link: [routes.standing.es, 'Cómo funciona el Pan fijo'],
+        },
+      ],
+      whenH: 'Cuándo',
+      when: current
+        ? `El próximo reparto es el ${next}. Los pedidos se cierran el ${close!.weekday} ${close!.day} a las ${close!.time} o cuando se acaba la hornada.`
+        : 'Miércoles y sábado. Los pedidos se cierran el lunes (para el miércoles) o el jueves (para el sábado) a las 20:00, o cuando se acaba la hornada.',
+      faqH: 'Preguntas de Sant Boi',
+      faq: [
+        [
+          '¿Lleváis pan a todo Sant Boi?',
+          'Sí, a cualquier dirección del municipio, con el mismo horario y el mismo precio.',
+        ],
+        [
+          '¿Me lo podéis llevar al trabajo?',
+          'Sí: pones la dirección del trabajo en el pedido. Si son cuatro panes o más para la misma dirección, mejor todavía.',
+        ],
+        [
+          '¿Y si vivo fuera de Sant Boi?',
+          `Reparto en ${deliveryArea.es}, de Santa Coloma de Cervelló a El Prat, y los sábados en Barcelona. Si tu pueblo no está, lo recoges en Sant Boi.`,
+        ],
+        [
+          '¿Cómo pago?',
+          `Al recibirlo o al recogerlo, en efectivo o con Bizum${cardNote}. No hace falta cuenta y un pedido no te compromete a nada.`,
+        ],
+      ],
+      photo: 'Mano que sujeta un pan de corteza oscura mientras se corta',
+      service: 'Pan artesano a domicilio en Sant Boi de Llobregat',
+    },
+    en: {
+      crumb: 'Bakery in Sant Boi de Llobregat',
+      title: `Bakery in Sant Boi de Llobregat · Artisan bread delivered · ${brand.name}`,
+      description: `Sourdough and poolish bread with organic flour in Sant Boi de Llobregat. Delivered on Wednesdays and Saturdays or picked up in front of the Mercat de la Muntanyeta. Pay on delivery.`,
+      kicker: 'Bakery · Sant Boi de Llobregat',
+      h1: 'Artisan bread in Sant Boi de Llobregat, delivered or to pick up.',
+      lede: `Molla is a small slow-fermentation bakery. In Sant Boi you have both options: I bring it to your door on Wednesdays and Saturdays, or you pick it up in front of the Mercat de la Muntanyeta, baked that same morning.`,
+      sections: [
+        {
+          h: 'Delivered to any neighbourhood',
+          p: `From the Centre to Marianao, Casablanca, Camps Blancs, Vinyets or Ciutat Cooperativa: Sant Boi is in zone ${place.zone}, delivery costs ${fee} and is free from a ${free} order. I deliver on Wednesdays and Saturdays ${midday}, and on Wednesdays also ${evening}.`,
+          link: [routes.delivery.en, 'Every zone and delivery fee'],
+        },
+        {
+          h: 'Pickup at the Mercat de la Muntanyeta',
+          p: 'If it suits you better to collect it, you pick it up in front of the Mercat de la Muntanyeta, with no delivery fee. Give your code, pay and take it home.',
+          link: [routes.pickup.en, 'How pickup works'],
+        },
+        {
+          h: 'The bread I make',
+          p: `Poolish bread (${loaf}) and sourdough (${sourdough}), with organic flour and up to 35 hours of fermentation, plus loaves with walnuts, olives or chocolate, banana bread and pastries by the piece. I only bake what is ordered.`,
+          link: [routes.poolish.en, 'How I make poolish bread'],
+        },
+        {
+          h: 'Every week, without thinking about it',
+          p: 'With Weekly bread you get it every week or every other week, at home or at the pickup point, with no delivery fee. Skip a week or cancel with one click.',
+          link: [routes.standing.en, 'How Weekly bread works'],
+        },
+      ],
+      whenH: 'When',
+      when: current
+        ? `The next delivery is on ${next}. Orders close on ${close!.weekday} ${close!.day} at ${close!.time} or when the bake sells out.`
+        : 'Wednesdays and Saturdays. Orders close on Monday (for Wednesday) or Thursday (for Saturday) at 20:00, or when the bake sells out.',
+      faqH: 'Questions from Sant Boi',
+      faq: [
+        [
+          'Do you deliver all over Sant Boi?',
+          'Yes, to any address in the municipality, with the same hours and the same price.',
+        ],
+        [
+          'Can you bring it to my workplace?',
+          'Yes: put your work address in the order. Four or more loaves to the same address is even better.',
+        ],
+        [
+          'What if I live outside Sant Boi?',
+          `I deliver to ${deliveryArea.en}, from Santa Coloma de Cervelló to El Prat, and to Barcelona on Saturdays. If your town isn’t on the list, pick it up in Sant Boi.`,
+        ],
+        [
+          'How do I pay?',
+          `When you get it or pick it up, in cash or with Bizum${cardNote}. No account needed, and one order doesn’t commit you to anything.`,
+        ],
+      ],
+      photo: 'A hand holding a dark-crusted loaf while it is sliced',
+      service: 'Artisan bread delivery in Sant Boi de Llobregat',
+    },
+  },
+};
+const text = copy[town][lang];
+const [from, to] = deliveryWindow.split('–') as [string, string];
+const [eveFrom, eveTo] = eveningWindow.split('–') as [string, string];
+const service = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: text.service,
+  serviceType: text.crumb,
+  description: text.description,
+  provider: {
+    '@id': brand.site ? new URL('/#organization', brand.site).href : undefined,
+  },
+  areaServed: { '@type': 'City', name: place.name },
+  hoursAvailable: [
+    {
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: [
+        'https://schema.org/Wednesday',
+        'https://schema.org/Saturday',
+      ],
+      opens: from,
+      closes: to,
+    },
+    {
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: 'https://schema.org/Wednesday',
+      opens: eveFrom,
+      closes: eveTo,
+    },
+  ],
+};
+---
+
+<Article
+  lang={lang}
+  route={town}
+  crumb={text.crumb}
+  title={text.title}
+  description={text.description}
+  kicker={text.kicker}
+  h1={text.h1}
+  lede={text.lede}
+  jsonLd={[service]}
+>
+  <div class="article-grid">
+    <div class="prose">
+      {text.sections.map((s) => (
+        <>
+          <h2>{s.h}</h2>
+          <p>
+            {s.p}
+            {s.link && (
+              <>
+                {' '}
+                <a href={s.link[0]}>{s.link[1]}</a>.
+              </>
+            )}
+          </p>
+        </>
+      ))}
+
+      <h2>{text.whenH}</h2>
+      <p>{text.when}</p>
+
+      <h2>{text.faqH}</h2>
+      {text.faq.map(([q, a]) => (
+        <>
+          <h3>{q}</h3>
+          <p>{a}</p>
+        </>
+      ))}
+    </div>
+    <figure class="article-photo">
+      <Photo
+        name="hands"
+        alt={text.photo}
+        sizes="(max-width: 860px) calc(100vw - 40px), 40vw"
+      />
+    </figure>
+  </div>
+</Article>
