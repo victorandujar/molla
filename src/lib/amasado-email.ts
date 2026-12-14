@@ -117,7 +117,7 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
       {
         rows: [
           ...sheet.counts.map((c) => [
-            `${recipeTitles[c.key]}${c.integral ? ' · integral' : ''}`,
+            `${recipeTitles[c.key]}${c.integral ? ' · integral' : ''}${c.sourdough ? ' · masa madre' : ''}`,
             `${c.n}`,
           ]),
           ...(sheet.counts.length > 1 ? [['Total', `${loavesIn(sheet)}`]] : []),
@@ -171,8 +171,12 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
       });
 
     // 4. Reparto por sabor
+    // Las masas con más de un sabor (la masa madre, si lleva relleno).
     const split = sheet.doughs.filter(
-      (d) => d.key === 'blanca' || d.key === 'integral',
+      (d) =>
+        d.key === 'blanca' ||
+        d.key === 'integral' ||
+        (d.key !== 'leche' && d.flavors.length > 1),
     );
     if (split.length)
       out.push({

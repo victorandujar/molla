@@ -81,7 +81,7 @@ test('el email lleva los bloques, lo no calculado y los pedidos dudosos', () => 
   assert.ok(text.includes('en el RMG a 170 °C'));
   assert.ok(text.includes('74,09 %'));
   assert.ok(text.includes('Masa total · 3.039 g'));
-  assert.ok(html.includes('Levain · para Masa madre (4)'));
+  assert.ok(html.includes('Levain · para masa madre (4)'));
   assert.ok(text.includes('Poolish del pan de leche (1)'));
   assert.ok(!/\b[ABC] ·/.test(text), 'sin letras A/B/C');
   // Sin masa madre no hay levain.

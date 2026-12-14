@@ -9,6 +9,10 @@ export const WHOLEGRAIN_PRICE_CENTS = 500;
 // leche. Precio en céntimos; entre paréntesis, coste total de ingredientes y
 // su peso sobre el precio. También comparten el horno: cuentan como hogazas.
 // El id es el del producto, el del campo del formulario y el de la foto.
+// Masa madre en vez de poolish: el Integral 60 % y los panes de aceitunas y
+// de nueces (en masa blanca o integral) se pueden pedir con masa madre, por
+// este suplemento sobre el precio del mismo pan con poolish.
+export const SOURDOUGH_SURCHARGE_CENTS = 100;
 export const extraBreads = [
   { id: 'kalamata', price: 650 }, // Kalamata + romero (1,74 €, 27 %)
   { id: 'nueces', price: 700 }, // Nueces (1,97 €, 28 %)
@@ -23,6 +27,18 @@ export const extraBreads = [
   { id: 'nueces-naranja-integral', price: 700 },
   { id: 'chocolate-integral', price: 800 },
   { id: 'pasas-pistachos-integral', price: 900 },
+  // Con masa madre (id + «-masa-madre»): el mismo pan, 1 € más.
+  {
+    id: 'integral-masa-madre',
+    price: WHOLEGRAIN_PRICE_CENTS + SOURDOUGH_SURCHARGE_CENTS,
+  },
+  { id: 'kalamata-masa-madre', price: 650 + SOURDOUGH_SURCHARGE_CENTS },
+  {
+    id: 'kalamata-integral-masa-madre',
+    price: 650 + SOURDOUGH_SURCHARGE_CENTS,
+  },
+  { id: 'nueces-masa-madre', price: 700 + SOURDOUGH_SURCHARGE_CENTS },
+  { id: 'nueces-integral-masa-madre', price: 700 + SOURDOUGH_SURCHARGE_CENTS },
 ] as const;
 export type ExtraBreadId = (typeof extraBreads)[number]['id'];
 export const extraBreadIds = extraBreads.map((b) => b.id);
@@ -36,8 +52,26 @@ export const filledBreadIds = [
 ] as const;
 export type FilledBreadId = (typeof filledBreadIds)[number];
 export type IntegralBreadId = `${FilledBreadId}-integral`;
-// Cada pan de la carta (la variante integral va dentro de su tarjeta).
-export type BaseExtraId = Exclude<ExtraBreadId, IntegralBreadId>;
+// Las versiones con masa madre: id del pan con poolish + «-masa-madre».
+export type SourdoughVariantId = Extract<ExtraBreadId, `${string}-masa-madre`>;
+export const isSourdoughVariant = (id: string): id is SourdoughVariantId =>
+  id.endsWith('-masa-madre') && id !== 'masa-madre';
+// El pan con poolish de una versión con masa madre (o el mismo id).
+export const poolishOf = (id: string) =>
+  isSourdoughVariant(id) ? id.slice(0, -'-masa-madre'.length) : id;
+// La versión con masa madre de un pan, si la tiene.
+export const sourdoughOf = (id: string): SourdoughVariantId | null =>
+  (extraBreads as readonly { id: string }[]).some(
+    (b) => b.id === `${id}-masa-madre`,
+  )
+    ? (`${id}-masa-madre` as SourdoughVariantId)
+    : null;
+// Cada pan de la carta (las variantes integral y con masa madre van dentro
+// de su tarjeta).
+export type BaseExtraId = Exclude<
+  ExtraBreadId,
+  IntegralBreadId | SourdoughVariantId
+>;
 export const isIntegral = (id: string): id is IntegralBreadId =>
   id.endsWith('-integral');
 export const integralOf = (id: string): IntegralBreadId | null =>
@@ -46,7 +80,7 @@ export const integralOf = (id: string): IntegralBreadId | null =>
     : null;
 export const baseOf = (id: string) => id.replace(/-integral$/, '');
 export const baseExtraIds = extraBreadIds.filter(
-  (id): id is BaseExtraId => !isIntegral(id),
+  (id): id is BaseExtraId => !isIntegral(id) && !isSourdoughVariant(id),
 );
 const extraPrice = (id: ExtraBreadId) =>
   extraBreads.find((b) => b.id === id)!.price;
@@ -397,6 +431,67 @@ export const products = [
       'Harina integral, harina de trigo de fuerza, agua, sal y levadura (poolish), con pasas, arándanos y pistachos.',
     allergens: 'Contiene trigo (gluten) y frutos de cáscara (pistachos).',
     image: 'pasas-pistachos',
+    available: true,
+  },
+  // Con masa madre en vez de poolish (SOURDOUGH_SURCHARGE_CENTS más).
+  {
+    id: 'integral-masa-madre',
+    name: 'Integral 60 % · masa madre',
+    subtitle: 'Hogaza integral de masa madre',
+    price: extraPrice('integral-masa-madre'),
+    weight: { min: 750, max: 850 } as Weight,
+    ingredients:
+      'Harina integral, harina de trigo de fuerza, masa madre, agua y sal.',
+    allergens: 'Contiene trigo (gluten).',
+    image: 'loaves',
+    available: true,
+  },
+  {
+    id: 'kalamata-masa-madre',
+    name: 'Aceitunas negras y romero · masa madre',
+    subtitle: 'Hogaza de masa madre con aceitunas negras y romero',
+    price: extraPrice('kalamata-masa-madre'),
+    weight: { approx: 800 } as Weight,
+    ingredients:
+      'Harina de trigo de fuerza, harina integral, masa madre, agua y sal, con aceitunas negras y romero.',
+    allergens: 'Contiene trigo (gluten).',
+    image: 'kalamata',
+    available: true,
+  },
+  {
+    id: 'kalamata-integral-masa-madre',
+    name: 'Aceitunas negras y romero · integral · masa madre',
+    subtitle: 'Hogaza integral de masa madre con aceitunas negras y romero',
+    price: extraPrice('kalamata-integral-masa-madre'),
+    weight: { approx: 800 } as Weight,
+    ingredients:
+      'Harina integral, harina de trigo de fuerza, masa madre, agua y sal, con aceitunas negras y romero.',
+    allergens: 'Contiene trigo (gluten).',
+    image: 'kalamata',
+    available: true,
+  },
+  {
+    id: 'nueces-masa-madre',
+    name: 'Nueces · masa madre',
+    subtitle: 'Hogaza de masa madre con nueces',
+    price: extraPrice('nueces-masa-madre'),
+    weight: { approx: 800 } as Weight,
+    ingredients:
+      'Harina de trigo de fuerza, harina integral, masa madre, agua y sal, con nueces.',
+    allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
+    image: 'nueces',
+    available: true,
+  },
+  {
+    id: 'nueces-integral-masa-madre',
+    name: 'Nueces · integral · masa madre',
+    subtitle: 'Hogaza integral de masa madre con nueces',
+    price: extraPrice('nueces-integral-masa-madre'),
+    weight: { approx: 800 } as Weight,
+    ingredients:
+      'Harina integral, harina de trigo de fuerza, masa madre, agua y sal, con nueces.',
+    allergens: 'Contiene trigo (gluten) y frutos de cáscara (nueces).',
+    image: 'nueces',
     available: true,
   },
   {

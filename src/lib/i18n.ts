@@ -3,12 +3,16 @@ import {
   baseOf,
   brand,
   isIntegral,
+  isSourdoughVariant,
   money,
+  poolishOf,
   productById,
+  SOURDOUGH_SURCHARGE_CENTS,
   type BaseExtraId,
 } from './config';
 import {
   deliveryArea,
+  euros,
   deliveryWindow,
   eveningWindow,
   shippingShort,
@@ -465,6 +469,11 @@ export const ui = {
         white: 'Blanca',
         integral: 'Integral',
         note: 'Masa blanca o integral (60 % de harina integral), al mismo precio.',
+        poolish: 'poolish',
+        sourdough: 'masa madre',
+        surcharge: `+${euros(SOURDOUGH_SURCHARGE_CENTS, 'es')}`,
+        noteSourdough: `Masa blanca o integral (60 % de harina integral), al mismo precio. Con masa madre en vez de poolish, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'es')} más.`,
+        noteWholegrain: `Con poolish o con masa madre. Con masa madre, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'es')} más.`,
       },
     },
     pastry: {
@@ -1137,6 +1146,11 @@ export const ui = {
         white: 'Blanca',
         integral: 'Integral',
         note: 'Massa blanca o integral (60 % de farina integral), al mateix preu.',
+        poolish: 'poolish',
+        sourdough: 'massa mare',
+        surcharge: `+${euros(SOURDOUGH_SURCHARGE_CENTS, 'ca')}`,
+        noteSourdough: `Massa blanca o integral (60 % de farina integral), al mateix preu. Amb massa mare en lloc de poolish, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'ca')} més.`,
+        noteWholegrain: `Amb poolish o amb massa mare. Amb massa mare, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'ca')} més.`,
       },
     },
     pastry: {
@@ -1804,6 +1818,11 @@ export const ui = {
         white: 'White',
         integral: 'Wholegrain',
         note: 'White or wholegrain dough (60 % wholegrain flour), same price.',
+        poolish: 'poolish',
+        sourdough: 'sourdough',
+        surcharge: `+${euros(SOURDOUGH_SURCHARGE_CENTS, 'en')}`,
+        noteSourdough: `White or wholegrain dough (60 % wholegrain flour), same price. With sourdough instead of poolish, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'en')} more.`,
+        noteWholegrain: `With poolish or with sourdough. Sourdough is ${euros(SOURDOUGH_SURCHARGE_CENTS, 'en')} more.`,
       },
     },
     pastry: {
@@ -2159,9 +2178,16 @@ export const ui = {
   },
 };
 // Name of a bread with a filling or the milk loaf in a language; the
-// wholegrain version of a filled bread adds «· integral».
+// wholegrain version of a filled bread adds «· integral» and the sourdough
+// one «· masa madre» (also for the «Integral 60 %»).
 export const extraBreadName = (lang: Lang, id: string) => {
   const t = ui[lang].breads;
-  const name = t.extra[baseOf(id) as BaseExtraId].name;
-  return isIntegral(id) ? `${name} · ${t.dough.integral.toLowerCase()}` : name;
+  const plain = poolishOf(id);
+  const name =
+    plain === 'integral'
+      ? ui[lang].catalog.wholegrain
+      : isIntegral(plain)
+        ? `${t.extra[baseOf(plain) as BaseExtraId].name} · ${t.dough.integral.toLowerCase()}`
+        : t.extra[plain as BaseExtraId].name;
+  return isSourdoughVariant(id) ? `${name} · ${t.dough.sourdough}` : name;
 };

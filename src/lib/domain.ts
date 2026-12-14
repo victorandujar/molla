@@ -121,6 +121,12 @@ export const reservationSchema = z
     'nueces-naranja-integral': loafField(),
     'chocolate-integral': loafField(),
     'pasas-pistachos-integral': loafField(),
+    // With sourdough instead of poolish, 1 € more (config.ts).
+    'integral-masa-madre': loafField(),
+    'kalamata-masa-madre': loafField(),
+    'kalamata-integral-masa-madre': loafField(),
+    'nueces-masa-madre': loafField(),
+    'nueces-integral-masa-madre': loafField(),
     // Banana bread counted in halves: 1 = half, 2 = whole, 3 = whole + half…
     banana: z.coerce.number().int().min(0).max(4).default(0),
     // Pastries by the unit; both share the bake's pastry quota.

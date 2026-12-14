@@ -858,6 +858,12 @@ test('breads with a filling and the milk loaf count as loaves in the same oven',
       ['nueces-naranja-integral', 700],
       ['chocolate-integral', 800],
       ['pasas-pistachos-integral', 900],
+      // With sourdough instead of poolish: 1 € more than the same bread.
+      ['integral-masa-madre', 600],
+      ['kalamata-masa-madre', 750],
+      ['kalamata-integral-masa-madre', 750],
+      ['nueces-masa-madre', 800],
+      ['nueces-integral-masa-madre', 800],
     ],
   );
   // Every one of them takes a loaf's room in the oven.

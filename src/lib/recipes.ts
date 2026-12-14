@@ -4,7 +4,12 @@
 //  · Blanca (poolish): «La de cada semana» y todos los panes con relleno que
 //    no son integrales. Una sola masa.
 //  · Integral 60 % (poolish): «Integral 60 %» y los rellenos en integral.
-//  · Masa madre (levain de T80): se amasa por separado.
+//  · Masa madre (levain de T80): se amasa por separado. También la piden,
+//    1 € más, el de aceitunas y el de nueces (sobre esta masa).
+//  · Integral 60 % con masa madre: el «Integral 60 %» y los de aceitunas y
+//    nueces en integral, con levain en vez de poolish. Se saca de la
+//    integral con la misma regla que la masa madre de la blanca: la harina y
+//    el agua del levain se restan de la Ylla y del agua.
 //  · Pan de leche (su propio poolish, en otro bote).
 // Blanca, integral y masa madre: 575 g de harina por pan contando la del
 // prefermento, 426 g de agua (74,09 %), 12 g de sal: 1.013 g de masa por pan.
@@ -12,7 +17,7 @@
 // Todo escala de forma lineal: se multiplica por N con los valores exactos y
 // se redondea solo al final (gramos enteros; levadura con 2 decimales). Nada
 // de cifras inventadas: un producto sin receta sale aparte, sin calcular.
-import { productById } from './config';
+import { isSourdoughVariant, poolishOf, productById } from './config';
 
 // ---- Ingredientes ----------------------------------------------------------
 
@@ -103,7 +108,11 @@ export const isFilling = (key: string): key is FillingKey =>
 // La versión integral de un pan con relleno: mismo relleno, masa integral.
 for (const [product, key] of Object.entries(productRecipe))
   if (isFilling(key)) productRecipe[`${product}-integral`] = key;
-const isIntegralProduct = (product: string) => product.endsWith('-integral');
+// Las versiones con masa madre (id + «-masa-madre»): misma receta, con levain.
+const recipeOf = (product: string): RecipeKey | undefined =>
+  productRecipe[poolishOf(product)];
+const isIntegralProduct = (product: string) =>
+  poolishOf(product).endsWith('-integral') || poolishOf(product) === 'integral';
 
 type Line = { ingredient: Ingredient; perLoaf: number };
 
@@ -133,6 +142,16 @@ const doughMasaMadre = (l: number): Line[] => [
   { ingredient: 'ylla', perLoaf: 374 - l / 2 },
   { ingredient: 'w200', perLoaf: 115 },
   { ingredient: 't150', perLoaf: 86 },
+  { ingredient: 'agua', perLoaf: 426 - l / 2 },
+  { ingredient: 'sal', perLoaf: 12 },
+];
+// Integral 60 % con masa madre: la integral (poolish de 100 g de Ylla y
+// 100 g de agua) con el levain en su lugar. Con 120 g: Ylla 90 y agua 366.
+const doughMasaMadreIntegral = (l: number): Line[] => [
+  { ingredient: 'levain', perLoaf: l },
+  { ingredient: 'ylla', perLoaf: 150 - l / 2 },
+  { ingredient: 'w200', perLoaf: 80 },
+  { ingredient: 't150', perLoaf: 345 },
   { ingredient: 'agua', perLoaf: 426 - l / 2 },
   { ingredient: 'sal', perLoaf: 12 },
 ];
@@ -282,11 +301,13 @@ export type Amount = {
   perLoaf: number;
   total: number;
 };
-export type DoughKey = 'blanca' | 'integral' | 'masa-madre' | 'leche';
+export type DoughKey =
+  'blanca' | 'integral' | 'masa-madre' | 'masa-madre-integral' | 'leche';
 export const doughTitles: Record<DoughKey, string> = {
   blanca: 'Masa blanca (poolish)',
   integral: 'Masa integral 60 % (poolish)',
   'masa-madre': 'Masa madre',
+  'masa-madre-integral': 'Masa madre integral 60 %',
   leche: 'Pan de leche',
 };
 // Lo que sale de una masa con su relleno: «sin» es el pan sin relleno.
@@ -338,8 +359,13 @@ export type PantryRow = {
 };
 export type Sheet = {
   settings: Settings;
-  // Panes por receta; los con relleno, por separado si van en integral.
-  counts: { key: RecipeKey; n: number; integral: boolean }[];
+  // Panes por receta; por separado si van en integral o con masa madre.
+  counts: {
+    key: RecipeKey;
+    n: number;
+    integral: boolean;
+    sourdough: boolean;
+  }[];
   // Productos de la carta sin receta aquí, y ids que no son de la carta.
   uncalculated: { product: string; name: string; n: number }[];
   unknown: { product: string; name: string; n: number }[];
@@ -417,15 +443,28 @@ export function computeSheet(
   settings: Settings = defaultSettings,
   extraWarnings: string[] = [],
 ): Sheet {
+  // Panes por receta y masa: n (blanca), nInt (integral), nMM (masa madre)
+  // y nMMInt (integral con masa madre). «Masa madre» (C) va en nMM.
   const n: Partial<Record<RecipeKey, number>> = {};
   const nInt: Partial<Record<RecipeKey, number>> = {};
+  const nMM: Partial<Record<RecipeKey, number>> = {};
+  const nMMInt: Partial<Record<RecipeKey, number>> = {};
   const uncalculated: Sheet['uncalculated'] = [];
   const unknown: Sheet['unknown'] = [];
   for (const [product, qty] of Object.entries(counts)) {
     if (!(qty > 0)) continue;
-    const key = productRecipe[product];
-    if (key && isIntegralProduct(product)) nInt[key] = (nInt[key] || 0) + qty;
-    else if (key) n[key] = (n[key] || 0) + qty;
+    const key = recipeOf(product);
+    const mm = isSourdoughVariant(product) || key === 'C';
+    const bucket = !key
+      ? null
+      : mm
+        ? key === 'B' || isIntegralProduct(product)
+          ? nMMInt
+          : nMM
+        : key === 'B' || isIntegralProduct(product)
+          ? nInt
+          : n;
+    if (key && bucket) bucket[key] = (bucket[key] || 0) + qty;
     else if (productById(product))
       uncalculated.push({
         product,
@@ -434,14 +473,22 @@ export function computeSheet(
       });
     else unknown.push({ product, name: names[product] || product, n: qty });
   }
+  const total = (m: Partial<Record<RecipeKey, number>>) =>
+    Object.values(m).reduce((a, x) => a + (x || 0), 0);
   const nA = n.A || 0;
-  const nB = n.B || 0;
-  const nC = n.C || 0;
   const nLeche = n.leche || 0;
   const nFilledWhite = fillingKeys.reduce((s, k) => s + (n[k] || 0), 0);
   const nFilledInt = fillingKeys.reduce((s, k) => s + (nInt[k] || 0), 0);
+  const nFilledMM = fillingKeys.reduce(
+    (s, k) => s + (nMM[k] || 0) + (nMMInt[k] || 0),
+    0,
+  );
   const nBlanca = nA + nFilledWhite;
-  const nIntegral = nB + nFilledInt;
+  const nIntegral = total(nInt);
+  // Masa madre: la blanca (C y rellenos) y la integral; un solo levain.
+  const nMasaMadre = total(nMM);
+  const nMasaMadreInt = total(nMMInt);
+  const nC = nMasaMadre + nMasaMadreInt;
   const nPoolish = nBlanca + nIntegral;
   const l = settings.levainPerLoaf;
   const warnings = [...extraWarnings];
@@ -551,7 +598,12 @@ export function computeSheet(
     const made = seed * 7;
     tonight.push({
       id: 'levain',
-      title: `Levain · para Masa madre (${nC})`,
+      title: `Levain · para ${listing(
+        [
+          nMasaMadre ? `masa madre (${nMasaMadre})` : '',
+          nMasaMadreInt ? `masa madre integral (${nMasaMadreInt})` : '',
+        ].filter(Boolean),
+      )}`,
       n: nC,
       lines: [
         { label: ingredientNames.madre, ingredient: 'madre', total: seed },
@@ -565,12 +617,13 @@ export function computeSheet(
   }
 
   // ---- Mañana: una masa por bloque ----
-  const poolishDough = (
-    key: 'blanca' | 'integral',
+  const makeDough = (
+    key: Exclude<DoughKey, 'leche'>,
     count: number,
     recipe: Line[],
     plain: RecipeKey,
     counts: Partial<Record<RecipeKey, number>>,
+    extraNotes: string[] = [],
   ) => {
     const flavors: Flavor[] = [];
     if (counts[plain])
@@ -605,6 +658,7 @@ export function computeSheet(
       lines,
       mass: round(recipe.reduce((a, x) => a + x.perLoaf, 0) * count),
       notes: [
+        ...extraNotes,
         flavors.length > 1
           ? `Una sola masa para ${listing(flavors.map((f) => `${f.title} (${f.n})`))}. Se divide en el tercer pliegue: mira el reparto por sabor.`
           : `${flavors[0]!.title} (${flavors[0]!.n}).`,
@@ -612,12 +666,8 @@ export function computeSheet(
       flavors,
     });
   };
-  if (nBlanca) poolishDough('blanca', nBlanca, doughBlanca, 'A', n);
-  if (nIntegral)
-    poolishDough('integral', nIntegral, doughIntegral, 'B', {
-      ...nInt,
-      B: nB,
-    });
+  if (nBlanca) makeDough('blanca', nBlanca, doughBlanca, 'A', n);
+  if (nIntegral) makeDough('integral', nIntegral, doughIntegral, 'B', nInt);
 
   if (nLeche) {
     const lines = scaleLines(doughLeche, nLeche);
@@ -637,33 +687,27 @@ export function computeSheet(
     });
   }
 
-  if (nC) {
-    const recipe = doughMasaMadre(l);
-    doughs.push({
-      key: 'masa-madre',
-      title: doughTitles['masa-madre'],
-      n: nC,
-      lines: scaleLines(recipe, nC),
-      mass: round(recipe.reduce((a, x) => a + x.perLoaf, 0) * nC),
-      notes: ['Se amasa por separado, aparte de las de poolish.'],
-      flavors: [
-        {
-          key: 'sin',
-          title: recipeTitles.C,
-          n: nC,
-          dough: BASE_LOAF * nC,
-          toppings: [],
-          toppingPerLoaf: 0,
-          piece: BASE_LOAF,
-        },
+  if (nMasaMadre)
+    makeDough('masa-madre', nMasaMadre, doughMasaMadre(l), 'C', nMM, [
+      'Se amasa por separado, aparte de las de poolish.',
+    ]);
+  if (nMasaMadreInt)
+    makeDough(
+      'masa-madre-integral',
+      nMasaMadreInt,
+      doughMasaMadreIntegral(l),
+      'B',
+      nMMInt,
+      [
+        'Se amasa por separado, aparte de las de poolish y de la masa madre blanca.',
+        'Receta sacada de la integral cambiando el poolish por levain (como la masa madre de la blanca): pendiente de probar.',
       ],
-    });
-  }
+    );
 
   // ---- Comprobación, con los totales sin redondear ----
   const loafCheck = (key: DoughKey, count: number, recipe: Line[]) => {
     const pre =
-      key === 'masa-madre'
+      key === 'masa-madre' || key === 'masa-madre-integral'
         ? { flour: (l * count) / 2, water: (l * count) / 2, name: 'levain' }
         : {
             flour: POOLISH.flour * count,
@@ -721,7 +765,9 @@ export function computeSheet(
       ok: false,
     });
   }
-  if (nC) loafCheck('masa-madre', nC, doughMasaMadre(l));
+  if (nMasaMadre) loafCheck('masa-madre', nMasaMadre, doughMasaMadre(l));
+  if (nMasaMadreInt)
+    loafCheck('masa-madre-integral', nMasaMadreInt, doughMasaMadreIntegral(l));
 
   for (const c of checks) {
     const [lo, hi] = c.hydrationRange;
@@ -787,7 +833,7 @@ export function computeSheet(
     warnings.push(
       `Pan de leche × ${nLeche}: con más de 2 panes la receta no está probada. Vigila la masa y el horno.`,
     );
-  if (nFilledWhite + nFilledInt)
+  if (nFilledWhite + nFilledInt + nFilledMM)
     warnings.push(
       'Los rellenos son una propuesta pendiente de probar: apunta cómo quedan.',
     );
@@ -796,9 +842,18 @@ export function computeSheet(
       `Pan no reconocido: «${u.name}» × ${u.n}. No está en la carta ni se calcula.`,
     );
 
+  // «Integral 60 %» (B) y «Masa madre» (C) ya dicen su masa en el título.
   const counted = (Object.keys(recipeTitles) as RecipeKey[]).flatMap((k) => [
-    ...(n[k] ? [{ key: k, n: n[k]!, integral: false }] : []),
-    ...(nInt[k] ? [{ key: k, n: nInt[k]!, integral: true }] : []),
+    ...(n[k] ? [{ key: k, n: n[k]!, integral: false, sourdough: false }] : []),
+    ...(nInt[k]
+      ? [{ key: k, n: nInt[k]!, integral: k !== 'B', sourdough: false }]
+      : []),
+    ...(nMM[k]
+      ? [{ key: k, n: nMM[k]!, integral: false, sourdough: k !== 'C' }]
+      : []),
+    ...(nMMInt[k]
+      ? [{ key: k, n: nMMInt[k]!, integral: k !== 'B', sourdough: true }]
+      : []),
   ]);
   return {
     settings,
@@ -833,10 +888,11 @@ export function extraFor(
     out.push(
       `+${fmt(lp.lines[0]!.total + lp.lines[1]!.total)} g de poolish de leche`,
     );
-  if (s.counts.some((c) => c.key === 'C'))
-    out.push(
-      `+${fmt(s.settings.levainPerLoaf * (s.doughs.find((d) => d.key === 'masa-madre')?.n || 0))} g de levain`,
-    );
+  const mmLoaves = s.doughs
+    .filter((d) => d.key === 'masa-madre' || d.key === 'masa-madre-integral')
+    .reduce((a, d) => a + d.n, 0);
+  if (mmLoaves)
+    out.push(`+${fmt(s.settings.levainPerLoaf * mmLoaves)} g de levain`);
   for (const d of s.doughs) {
     const top = d.flavors.reduce(
       (a, f) => a + f.toppings.reduce((b, t) => b + t.total, 0),

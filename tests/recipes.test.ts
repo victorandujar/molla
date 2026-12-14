@@ -307,7 +307,9 @@ test('sin receta aparte; id desconocido: pan no reconocido', () => {
     ['pan-raro'],
   );
   assert.ok(s.warnings.some((w) => w.startsWith('Pan no reconocido')));
-  assert.deepEqual(s.counts, [{ key: 'A', n: 1, integral: false }]);
+  assert.deepEqual(s.counts, [
+    { key: 'A', n: 1, integral: false, sourdough: false },
+  ]);
   assert.ok(s.ok);
 });
 
@@ -352,4 +354,55 @@ test('parámetros: levain, levadura, botes y rellenos', () => {
   assert.equal(bad.settings.levainPerLoaf, 120);
   assert.deepEqual(bad.settings.jars, [4, 5.7]);
   assert.equal(bad.warnings.length, 4);
+});
+
+test('masa madre en vez de poolish: aceitunas, nueces e integral', () => {
+  const s = computeSheet({
+    'masa-madre': 1,
+    'nueces-masa-madre': 2,
+    'kalamata-integral-masa-madre': 1,
+    'integral-masa-madre': 1,
+    nueces: 1,
+  });
+  // Un solo levain para las dos masas de masa madre.
+  const levain = s.tonight.find((p) => p.id === 'levain')!;
+  assert.equal(levain.n, 5);
+  assert.match(levain.title, /masa madre \(3\) y masa madre integral \(2\)/);
+  // La blanca de masa madre lleva el «Masa madre» y los de nueces.
+  const mm = doughOf(s, 'masa-madre');
+  assert.equal(mm.n, 3);
+  assert.deepEqual(
+    mm.flavors.map((f) => [f.key, f.n]),
+    [
+      ['sin', 1],
+      ['nueces', 2],
+    ],
+  );
+  // La integral de masa madre: el Integral 60 % y las aceitunas en integral.
+  const mmi = doughOf(s, 'masa-madre-integral');
+  assert.equal(mmi.n, 2);
+  assert.deepEqual(dough(s, 'masa-madre-integral'), {
+    levain: 240,
+    ylla: 180,
+    w200: 160,
+    t150: 690,
+    agua: 732,
+    sal: 24,
+  });
+  assert.ok(check(s, 'masa-madre-integral').ok);
+  // El de nueces con poolish sigue en la blanca; el poolish, solo para él.
+  assert.equal(doughOf(s, 'blanca').n, 1);
+  assert.equal(s.poolish.n, 1);
+  assert.equal(s.bakes.loaves, 6);
+  assert.deepEqual(
+    s.counts.map((c) => [c.key, c.n, c.integral, c.sourdough]),
+    [
+      ['B', 1, false, true],
+      ['C', 1, false, false],
+      ['nueces', 1, false, false],
+      ['nueces', 2, false, true],
+      ['olivas_romero', 1, true, true],
+    ],
+  );
+  assert.ok(s.ok);
 });

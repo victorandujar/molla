@@ -19,7 +19,9 @@ import {
   standingVoucher,
   googleReviews,
   baseExtraIds,
+  extraBreadIds,
   integralOf,
+  sourdoughOf,
 } from '../lib/config';
 import {
   ui,
@@ -275,13 +277,67 @@ const breads = [
     shots: [{ name: 'wholegrain', alt: t.breads.photos.wholegrain }],
   },
 ];
+// A card's buttons when a bread comes in more than one version: the dough
+// (white or wholegrain) and, for some, sourdough instead of poolish, 1 €
+// more. Each version is its own product and its own line in the ticket.
+// `key` is what the buttons add: the order form's field.
+type Variant = {
+  key: string;
+  product: NonNullable<ReturnType<typeof productById>>;
+  name: string;
+  label: string;
+};
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const doughVariants = (
+  doughs: { key: string; product: string; name: string; label: string }[],
+): Variant[] =>
+  doughs.flatMap((d) => {
+    const mm = sourdoughOf(d.product);
+    const plain = {
+      key: d.key,
+      product: productById(d.product)!,
+      name: d.name,
+      label: d.label,
+    };
+    if (!mm) return [plain];
+    const join = (...parts: string[]) =>
+      capital(parts.filter(Boolean).join(' · '));
+    return [
+      { ...plain, label: join(d.label, t.breads.dough.poolish) },
+      {
+        key: mm,
+        product: productById(mm)!,
+        name: extraBreadName(lang, mm),
+        label: `${join(d.label, t.breads.dough.sourdough)} ${t.breads.dough.surcharge}`,
+      },
+    ];
+  });
 // Breads with a filling and the milk loaf: same cards, same oven. Their key
 // is the product id, which is also the order form's field.
-// A filled bread also comes on the wholegrain dough: same card, a second
-// button, its own line in the ticket.
+// A filled bread also comes on the wholegrain dough, and the olive and
+// walnut breads also with sourdough: same card, a button per version.
 const extras = baseExtraIds.map((id) => {
   const e = t.breads.extra[id];
   const integralId = integralOf(id);
+  const doughs = [
+    {
+      key: id,
+      product: id,
+      name: e.name,
+      label: integralId ? t.breads.dough.white : '',
+    },
+    ...(integralId
+      ? [
+          {
+            key: integralId,
+            product: integralId,
+            name: extraBreadName(lang, integralId),
+            label: t.breads.dough.integral,
+          },
+        ]
+      : []),
+  ];
+  const variants = doughVariants(doughs);
   return {
     key: id,
     field: id,
@@ -289,21 +345,14 @@ const extras = baseExtraIds.map((id) => {
     name: e.name,
     text: e.text,
     shots: [{ name: id, alt: e.alt }],
-    integral: integralId
-      ? {
-          key: integralId,
-          product: productById(integralId)!,
-          name: extraBreadName(lang, integralId),
-        }
-      : null,
+    variants: variants.length > 1 ? variants : [],
+    note: !integralId
+      ? null
+      : sourdoughOf(id)
+        ? t.breads.dough.noteSourdough
+        : t.breads.dough.note,
   };
 });
-// Every extra line of the ticket: each bread and, if it has one, its
-// wholegrain version right after it.
-const ticketExtras = extras.flatMap((b) => [
-  { key: b.key, product: b.product, name: b.name },
-  ...(b.integral ? [b.integral] : []),
-]);
 // The counter: the nine breads in one row, each on its round board. The
 // shots from above turn with the scroll; the side views stay still.
 const plates: Record<string, string> = {
@@ -311,14 +360,42 @@ const plates: Record<string, string> = {
   sourdough: 'sourdough',
   wholegrain: 'wholegrain',
 };
+// The «Integral 60 %» also with sourdough: poolish (its own field,
+// `wholegrain`) or sourdough, 1 € more.
+const wholegrainVariants = doughVariants([
+  {
+    key: 'wholegrain',
+    product: 'integral',
+    name: t.catalog.wholegrain,
+    label: '',
+  },
+]);
 const menuBreads = [...breads, ...extras].map((b) => ({
   ...b,
   plate: plates[b.key] ?? b.key,
   plateAlt: b.shots[b.shots.length - 1]!.alt,
   spin: !['sourdough', 'wholegrain'].includes(b.key),
-  integral: ('integral' in b ? b.integral : null) as
-    (typeof extras)[number]['integral'] | null,
+  variants: ('variants' in b
+    ? b.variants
+    : b.key === 'wholegrain' && wholegrainVariants.length > 1
+      ? wholegrainVariants
+      : []) as Variant[],
+  note:
+    'note' in b
+      ? b.note
+      : b.key === 'wholegrain' && wholegrainVariants.length > 1
+        ? t.breads.dough.noteWholegrain
+        : null,
 }));
+// Every extra line of the ticket: each bread, or each of its versions.
+const extraIdSet = new Set<string>(extraBreadIds);
+const ticketExtras = menuBreads
+  .flatMap((b): Variant[] =>
+    b.variants.length
+      ? b.variants
+      : [{ key: b.key, product: b.product, name: b.name, label: '' }],
+  )
+  .filter((v) => extraIdSet.has(v.key));
 // The breads, the banana bread and the two pastries.
 const menuCount = menuBreads.length + 3;
 const bananaWhole = productById('banana')!;
@@ -702,30 +779,16 @@ const jsonLd = [
                     <p class="bread-weight">{weightOf(b.product)}</p>
                   )}
                   <p class="bread-text">{b.text}</p>
-                  {b.integral && (
-                    <p class="bread-dough">{t.breads.dough.note}</p>
-                  )}
+                  {b.note && <p class="bread-dough">{b.note}</p>}
                   {!b.product.available && (
                     <p class="bread-paused">{t.breads.paused}</p>
                   )}
                   {open &&
                     b.product.available &&
-                    [
-                      {
-                        key: b.key,
-                        name: b.name,
-                        label: b.integral ? t.breads.dough.white : null,
-                      },
-                      ...(b.integral
-                        ? [
-                            {
-                              key: b.integral.key,
-                              name: b.integral.name,
-                              label: t.breads.dough.integral,
-                            },
-                          ]
-                        : []),
-                    ].map((v) => (
+                    (b.variants.length
+                      ? b.variants.filter((v) => v.product.available)
+                      : [{ key: b.key, name: b.name, label: '' }]
+                    ).map((v) => (
                       <div class="dish-buy" data-buy={v.key}>
                         <button
                           type="button"
