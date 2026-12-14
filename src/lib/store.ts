@@ -4,6 +4,7 @@ import {
   bake,
   brand,
   isDemo,
+  priceFor,
   productById,
   referralGift,
   standingVoucher,
@@ -290,7 +291,13 @@ export async function listBakes(): Promise<ActiveBake[]> {
   return rows.map(toBake);
 }
 // Lines of an order, priced from the catalog and named in the buyer's language.
-function itemsFor(input: ReservationInput, lang: Lang): OrderItem[] {
+// `business`: the business price list (config.ts), for an order noted from
+// the panel for a café or restaurant.
+function itemsFor(
+  input: ReservationInput,
+  lang: Lang,
+  business = false,
+): OrderItem[] {
   const names = ui[lang].catalog;
   const { whole, half } = bananaSplit(input.banana);
   const lines: [string, number, string][] = [
@@ -316,7 +323,7 @@ function itemsFor(input: ReservationInput, lang: Lang): OrderItem[] {
       product,
       name,
       quantity,
-      unitPrice: productById(product)!.price,
+      unitPrice: priceFor(product, business),
     }));
 }
 const assertBanana = (reserved: number, halves: number) => {
@@ -383,7 +390,10 @@ export async function reserve(
   // takes it (within capacity).
   opts: { late?: boolean; owner?: boolean } = {},
 ): Promise<Order> {
-  const items = itemsFor(input, input.lang);
+  // Only the owner's panel notes a business order.
+  if (input.business && !opts.owner) throw new AppError('invalid', 400);
+  const business = !!input.business;
+  const items = itemsFor(input, input.lang, business);
   // A bread off the menu (config.ts, `available: false`) cannot be ordered
   // from the page; the owner's panel still can.
   if (
@@ -393,9 +403,11 @@ export async function reserve(
     throw new AppError('productUnavailable');
   const town = input.delivery === 'home' ? townById(input.town) : undefined;
   const subtotal = subtotalOf(items);
-  const shipping = town
-    ? shippingFor(town.id, subtotal, { standing: !!standing })
-    : 0;
+  // A business never pays the delivery fee.
+  const shipping =
+    town && !business
+      ? shippingFor(town.id, subtotal, { standing: !!standing })
+      : 0;
   const rules = { owner: opts.owner, standing: !!standing };
   // The owner's panel and a pa fix are always paid on delivery.
   const method = opts.owner || standing ? 'cash' : input.payment || 'cash';
@@ -442,6 +454,7 @@ export async function reserve(
     cancelToken: randomUUID(),
     subscription: standing ? { token: standing.token } : undefined,
     source: input.source,
+    ...(business ? { business: true } : {}),
     status: card ? 'PENDING_PAYMENT' : 'CONFIRMED',
     createdAt: new Date().toISOString(),
     payment,
@@ -486,10 +499,10 @@ export async function reserve(
       const seen = d.orders.some(
         (o) => o.email === input.email && o.status !== 'CANCELLED',
       );
-      order.firstOrder = standingVoucher.active && !seen;
+      order.firstOrder = standingVoucher.active && !seen && !business;
       do order.code = pickupCode(bake.number, randomBytes(4));
       while (d.orders.some((o) => o.code === order.code));
-      if (referralGift.active) {
+      if (referralGift.active && !business) {
         const codes = (d.referralCodes ||= {});
         const refs = (d.referrals ||= []);
         if (!codes[input.email]) {
@@ -593,7 +606,7 @@ export async function reserve(
     assertPastry(count?.pastry || 0, input.croissant + input.pain);
     const [seen] =
       await tx`SELECT 1 FROM orders o JOIN customers c ON c.id=o.customer_id WHERE c.email=${input.email} AND o.status!='CANCELLED' LIMIT 1`;
-    order.firstOrder = standingVoucher.active && !seen;
+    order.firstOrder = standingVoucher.active && !seen && !business;
     order.pickupDate = new Date(b.pickup_date).toISOString();
     assertSlot(input, town, order.pickupDate);
     assertBarcelona(input, town, order.pickupDate, subtotal, rules);
@@ -613,7 +626,7 @@ export async function reserve(
     // (first order only) and the gifts their delivered friends earned them.
     let referrerId: string | null = null;
     let earned: string[] = [];
-    if (referralGift.active) {
+    if (referralGift.active && !business) {
       let code = customer!.referral_code as string | null;
       while (!code) {
         const candidate = referralCode(randomBytes(6));
@@ -772,8 +785,14 @@ export async function editOrder(
 ): Promise<Order | null> {
   const build = (o: Order, pickupDate: string, bakeWindow: string): Order => {
     const lang = o.lang || 'es';
-    const sold = new Map(orderItems(o).map((i) => [i.product, i.unitPrice]));
-    const items = itemsFor(input, lang).map((i) => ({
+    // Marking it as a business order (or undoing it) prices every line again;
+    // otherwise the lines already in it keep their price.
+    const business = !!input.business;
+    const sold =
+      business === !!o.business
+        ? new Map(orderItems(o).map((i) => [i.product, i.unitPrice]))
+        : new Map<string, number>();
+    const items = itemsFor(input, lang, business).map((i) => ({
       ...i,
       unitPrice: sold.get(i.product) ?? i.unitPrice,
     }));
@@ -784,11 +803,13 @@ export async function editOrder(
     // a pa fix, or an order made before delivery had a fee.
     const subtotal = subtotalOf(items);
     const shipping =
-      town && o.shipping !== undefined
+      town && o.shipping !== undefined && !business
         ? shippingFor(town.id, subtotal, { standing: !!o.subscription })
         : 0;
     const kept: Order = { ...o };
     delete kept.delivery;
+    if (business) kept.business = true;
+    else delete kept.business;
     return {
       ...kept,
       name: input.name,

@@ -15,6 +15,15 @@ const rows = [
   { label: 'Ya pagado con tarjeta', value: m.card },
   { label: 'Cobrado al entregar', value: m.cash + m.bizum },
   { label: 'Total de la hornada', value: m.total },
+  ...(m.business
+    ? [
+        {
+          label: '· de clientes (precios de la web)',
+          value: m.total - m.business,
+        },
+        { label: '· de negocios (precios B2B)', value: m.business },
+      ]
+    : []),
   { label: 'Envíos', value: m.shipping },
 ];
 ---

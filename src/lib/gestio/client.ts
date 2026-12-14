@@ -27,6 +27,49 @@ function copyButtons(root: ParentNode) {
 }
 copyButtons(document);
 
+// The running total of an order being noted or edited, with the customer
+// prices or, if «Pedido de negocio» is ticked, the business ones. Delivery
+// is left out: the server adds it (never for a business).
+function orderTotals(root: ParentNode) {
+  for (const out of root.querySelectorAll<HTMLElement>('[data-order-total]')) {
+    const form = out.closest('form');
+    if (!form) continue;
+    const box = form.querySelector<HTMLInputElement>('[data-business]');
+    const inputs = [
+      ...form.querySelectorAll<HTMLInputElement>(
+        '[data-order-lines] input[data-price]',
+      ),
+    ];
+    const euros = (cents: number) =>
+      (cents / 100).toLocaleString('es-ES', {
+        style: 'currency',
+        currency: 'EUR',
+      });
+    const update = () => {
+      const b = !!box?.checked;
+      // data-price, data-price-business, data-price-half(-business).
+      const price = (el: HTMLInputElement, half = false) =>
+        Number(
+          el.dataset[`price${half ? 'Half' : ''}${b ? 'Business' : ''}`] || 0,
+        );
+      let total = 0;
+      for (const el of inputs) {
+        const n = Math.max(0, Math.floor(Number(el.value) || 0));
+        // Banana bread is counted in halves: wholes first, then a half.
+        if (el.dataset.priceHalf !== undefined)
+          total += Math.floor(n / 2) * price(el) + (n % 2) * price(el, true);
+        else total += n * price(el);
+      }
+      out.hidden = false;
+      out.textContent = `Total ${b ? 'con precios de negocio' : 'con precios de la web'}: ${euros(total)}${b ? ', sin envío' : ' + envío si lo hay'}.`;
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    update();
+  }
+}
+orderTotals(document);
+
 // Forms marked data-live post in the background, then the part of the page
 // marked data-live-region is fetched again and swapped in place, so the
 // round stays where the thumb is. On any failure the form posts as usual.

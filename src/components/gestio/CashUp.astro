@@ -13,6 +13,12 @@ const sign = (cents: number) => (cents > 0 ? '+' : cents < 0 ? '−' : '');
 const rows: [string, string][] = [
   ['Pedidos', `${c.orders} (${c.delivered} entregados)`],
   ['Total de la hornada', money(c.total)],
+  ...(c.business
+    ? ([
+        ['· de clientes (precios de la web)', money(c.total - c.business)],
+        ['· de negocios (precios B2B)', money(c.business)],
+      ] as [string, string][])
+    : []),
   ['Pagado con tarjeta', money(c.card)],
   ['Cobrado en efectivo', money(c.cash)],
   ['Cobrado por Bizum', money(c.bizum)],

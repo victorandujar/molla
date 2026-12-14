@@ -11,6 +11,7 @@ import {
 import {
   BANANA_HALVES_PER_BAKE,
   BREAD_MAX_PER_ORDER,
+  BUSINESS_MAX_PER_PRODUCT,
   LOAF_MAX_PER_ORDER,
   BANANA_HALF_PRICE_CENTS,
   BANANA_WHOLE_PRICE_CENTS,
@@ -73,8 +74,12 @@ const deliveryFields = {
   town: z.string().default(''),
   address: z.string().trim().max(160, 'address').default(''),
 };
+// Up to BUSINESS_MAX_PER_PRODUCT for a business order (the owner's panel);
+// a customer's order keeps the smaller caps, checked below.
 const loafField = () =>
-  z.coerce.number().int().min(0).max(LOAF_MAX_PER_ORDER).default(0);
+  z.coerce.number().int().min(0).max(BUSINESS_MAX_PER_PRODUCT).default(0);
+const pastryField = () =>
+  z.coerce.number().int().min(0).max(BUSINESS_MAX_PER_PRODUCT).default(0);
 export const reservationSchema = z
   .object({
     requestId: z.uuid(),
@@ -93,20 +98,10 @@ export const reservationSchema = z
     // Home delivery only: Wednesday's evening round or the midday one.
     slot: z.enum(deliverySlots).default('midday'),
     // Loaves of the weekly bread (0 when the order is only banana bread).
-    quantity: z.coerce.number().int().min(0).max(LOAF_MAX_PER_ORDER),
+    quantity: z.coerce.number().int().min(0).max(BUSINESS_MAX_PER_PRODUCT),
     // Sourdough and 60 % wholegrain loaves: same capacity as the weekly one.
-    sourdough: z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(LOAF_MAX_PER_ORDER)
-      .default(0),
-    wholegrain: z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(LOAF_MAX_PER_ORDER)
-      .default(0),
+    sourdough: loafField(),
+    wholegrain: loafField(),
     // Breads with a filling and the milk loaf (config.ts, `extraBreads`):
     // loaves too, in the same oven. One field per bread, named by its id.
     kalamata: loafField(),
@@ -130,8 +125,14 @@ export const reservationSchema = z
     // Banana bread counted in halves: 1 = half, 2 = whole, 3 = whole + half…
     banana: z.coerce.number().int().min(0).max(4).default(0),
     // Pastries by the unit; both share the bake's pastry quota.
-    croissant: z.coerce.number().int().min(0).max(12).default(0),
-    pain: z.coerce.number().int().min(0).max(12).default(0),
+    croissant: pastryField(),
+    pain: pastryField(),
+    // A business (café, restaurant): business prices and bigger caps. Only
+    // the owner's panel may set it; reserve() refuses it from the page.
+    business: z
+      .enum(['yes', ''])
+      .default('')
+      .transform((v) => v === 'yes'),
     product: z.literal('clasica').default('clasica'),
     // Only the demo still asks for this tick; live orders state the delivery
     // day as plain text instead of making it another box to tick.
@@ -160,10 +161,20 @@ export const reservationSchema = z
     message: 'empty',
     path: ['quantity'],
   })
-  .refine((o) => loavesOf(o) <= BREAD_MAX_PER_ORDER, {
-    message: 'capacity',
-    path: ['quantity'],
-  })
+  // A customer: up to LOAF_MAX_PER_ORDER of each bread, BREAD_MAX_PER_ORDER
+  // loaves in all and 12 of each pastry. A business only meets the bake's.
+  .refine(
+    (o) =>
+      o.business ||
+      (loavesOf(o) <= BREAD_MAX_PER_ORDER &&
+        breadFields(o).every((n) => n <= LOAF_MAX_PER_ORDER) &&
+        o.croissant <= 12 &&
+        o.pain <= 12),
+    {
+      message: 'capacity',
+      path: ['quantity'],
+    },
+  )
   .refine((o) => o.delivery === 'pickup' || townById(o.town), {
     message: 'town',
     path: ['town'],
@@ -173,6 +184,21 @@ export const reservationSchema = z
     path: ['address'],
   })
   .transform((o) => (o.email ? o : { ...o, email: phoneKey(o.phone) }));
+// Each bread's count in an order.
+function breadFields(
+  o: {
+    quantity: number;
+    sourdough?: number;
+    wholegrain?: number;
+  } & ExtraBreadCounts,
+) {
+  return [
+    o.quantity,
+    o.sourdough || 0,
+    o.wholegrain || 0,
+    ...extraBreadIds.map((id) => o[id] || 0),
+  ];
+}
 // Loaves of every bread in an order: they all take room in the same oven.
 export type ExtraBreadCounts = Partial<Record<ExtraBreadId, number>>;
 export function loavesOf(
@@ -324,10 +350,18 @@ export const waitlistSchema = z.object({
 // other breads out.
 export type ReservationInput = Omit<
   z.infer<typeof reservationSchema>,
-  'notes' | 'sourdough' | 'wholegrain' | 'slot' | 'payment' | ExtraBreadId
+  | 'notes'
+  | 'sourdough'
+  | 'wholegrain'
+  | 'slot'
+  | 'payment'
+  | 'business'
+  | ExtraBreadId
 > &
   ExtraBreadCounts & {
     notes?: string;
+    // Absent: a customer's order (only the owner's panel notes a business).
+    business?: boolean;
     // Absent: paid on delivery.
     payment?: PaymentMethod;
     sourdough?: number;
@@ -553,6 +587,8 @@ export type Order = {
   pickupAddress: string;
   pickupWindow: string;
   source: string;
+  // Noted from the panel for a business: business prices, no delivery fee.
+  business?: boolean;
   // PENDING_PAYMENT: paying by card, the loaves held until Mollie says paid.
   status: 'PENDING_PAYMENT' | 'CONFIRMED' | 'COLLECTED' | 'CANCELLED';
   createdAt: string;

@@ -10,7 +10,12 @@ import {
   eveningWindow,
   slotWindow,
 } from '../../lib/delivery';
-import { extraBreadIds, productById } from '../../lib/config';
+import {
+  BUSINESS_MAX_PER_PRODUCT,
+  extraBreadIds,
+  priceFor,
+  productById,
+} from '../../lib/config';
 
 interface Props {
   prefix: string;
@@ -32,16 +37,46 @@ const loaves: [name: string, product: string, label: string][] = [
     (p) => [p, p, productById(p)!.name] as [string, string, string],
   ),
 ];
-const others: [name: string, value: number, label: string, max: number][] = [
+const others: [
+  name: string,
+  value: number,
+  label: string,
+  max: number,
+  product: string,
+][] = [
   [
     'banana',
     count('banana') * 2 + count('banana-mitad'),
     'Banana bread (mitades)',
     4,
+    'banana',
   ],
-  ['croissant', count('croissant'), 'Croissants', 12],
-  ['pain', count('pain-au-chocolat'), 'Pains au chocolat', 12],
+  [
+    'croissant',
+    count('croissant'),
+    'Croissants',
+    BUSINESS_MAX_PER_PRODUCT,
+    'croissant',
+  ],
+  [
+    'pain',
+    count('pain-au-chocolat'),
+    'Pains au chocolat',
+    BUSINESS_MAX_PER_PRODUCT,
+    'pain-au-chocolat',
+  ],
 ];
+// Both prices of each line, for the running total while the form is filled
+// in (src/lib/gestio/client.ts). The server prices the order again.
+const prices = (product: string) => ({
+  'data-price': priceFor(product),
+  'data-price-business': priceFor(product, true),
+});
+const halfBanana = {
+  'data-price-half': priceFor('banana-mitad'),
+  'data-price-half-business': priceFor('banana-mitad', true),
+};
+const business = !!order?.business;
 const home = order ? !!order.delivery : true;
 const town = deliveryTowns.find((t) => t.name === order?.delivery?.town)?.id;
 const evening =
@@ -50,7 +85,23 @@ const evening =
   order.pickupWindow !== deliveryWindow;
 ---
 
-<div class="form-columns">
+<div class="field admin-business">
+  <label>
+    <input
+      type="checkbox"
+      name="business"
+      value="yes"
+      checked={business}
+      data-business
+    />
+    Pedido de negocio (cafetería, restaurante…)
+  </label>
+  <p class="admin-meta">
+    Con los precios del catálogo para negocios y sin envío. Sin límite de 4
+    panes por tipo: manda la capacidad de la hornada.
+  </p>
+</div>
+<div class="form-columns" data-order-lines>
   {loaves.map(([name, product, label]) => (
     <div class="field">
       <label for={id(name)}>{label}</label>
@@ -60,12 +111,13 @@ const evening =
         type="number"
         inputmode="numeric"
         min="0"
-        max="4"
+        max={BUSINESS_MAX_PER_PRODUCT}
         value={count(product)}
+        {...prices(product)}
       />
     </div>
   ))}
-  {others.map(([name, value, label, max]) => (
+  {others.map(([name, value, label, max, product]) => (
     <div class="field">
       <label for={id(name)}>{label}</label>
       <input
@@ -76,10 +128,13 @@ const evening =
         min="0"
         max={max}
         value={value}
+        {...prices(product)}
+        {...(name === 'banana' ? halfBanana : {})}
       />
     </div>
   ))}
 </div>
+<p class="admin-meta" data-order-total hidden aria-live="polite"></p>
 <div class="field">
   <label for={id('delivery')}>Entrega</label>
   <select id={id('delivery')} name="delivery">

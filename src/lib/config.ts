@@ -567,6 +567,43 @@ export const products = [
 ] as const;
 export type ProductId = (typeof products)[number]['id'];
 export const productById = (id: string) => products.find((p) => p.id === id);
+
+// Precios para negocios (cafeterías y restaurantes), del catálogo para
+// cafeterías 2026. La web nunca los muestra: solo el panel, al apuntar un
+// pedido marcado «de negocio». Un pan en integral cuesta lo mismo que en
+// blanca y uno con masa madre, SOURDOUGH_SURCHARGE_CENTS más que con poolish,
+// como en la web. Lo que no tiene precio aquí se cobra al de la web.
+export const businessPrices: Partial<Record<ProductId, number>> = {
+  clasica: 350,
+  'masa-madre': 400,
+  integral: 350,
+  kalamata: 450,
+  nueces: 480,
+  'nueces-naranja': 480,
+  chocolate: 520,
+  'pasas-pistachos': 600,
+  'pan-de-leche': 580,
+  croissant: 160,
+  'pain-au-chocolat': 180,
+  banana: 950,
+  'banana-mitad': 500,
+};
+export const businessPrice = (id: string): number | undefined => {
+  const own = businessPrices[id as ProductId];
+  if (own !== undefined) return own;
+  if (isSourdoughVariant(id)) {
+    const base = businessPrice(poolishOf(id));
+    return base === undefined ? undefined : base + SOURDOUGH_SURCHARGE_CENTS;
+  }
+  if (isIntegral(id)) return businessPrice(baseOf(id));
+  return undefined;
+};
+// El precio de un producto para un cliente (la web) o para un negocio.
+export const priceFor = (id: string, business = false) =>
+  (business ? businessPrice(id) : undefined) ?? productById(id)!.price;
+// Un negocio pide más que una casa: hasta tantas piezas de cada producto por
+// pedido. La capacidad de la hornada manda igual.
+export const BUSINESS_MAX_PER_PRODUCT = 40;
 // «750–850 g», «aprox. 800 g» o «approx. 800 g»; vacío si no lleva peso.
 export const weightLabel = (weight: Weight, lang: Lang) =>
   !weight

@@ -103,8 +103,8 @@ test('money to collect leaves out what was paid by card', () => {
     order({ total: 1000 }),
     order({ total: 700, payment: { method: 'bizum', status: 'DUE' } }),
     order({ total: 1500, payment: card }),
-    order({ total: 500, status: 'COLLECTED' }),
-    order({ total: 900, status: 'CANCELLED' }),
+    order({ total: 500, status: 'COLLECTED', business: true }),
+    order({ total: 900, status: 'CANCELLED', business: true }),
     order({
       total: 800,
       status: 'PENDING_PAYMENT',
@@ -120,6 +120,8 @@ test('money to collect leaves out what was paid by card', () => {
     cash: 500,
     bizum: 0,
     shipping: 0,
+    // Only live business orders: the cancelled one is out.
+    business: 500,
   });
   const close = cashUp(orders, [order({ total: 3000 })]);
   assert.equal(close.orders, 4);

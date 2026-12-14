@@ -3,7 +3,10 @@
 // each way. Cancelled orders and card payments still open never count.
 import { paidOnline, type Order } from '../domain';
 
-type Money = Pick<Order, 'status' | 'payment' | 'total' | 'shipping'>;
+type Money = Pick<
+  Order,
+  'status' | 'payment' | 'total' | 'shipping' | 'business'
+>;
 
 export const liveOrders = <T extends Pick<Order, 'status'>>(orders: T[]) =>
   orders.filter((o) => o.status === 'CONFIRMED' || o.status === 'COLLECTED');
@@ -24,6 +27,8 @@ export type BakeMoney = {
   cash: number;
   bizum: number;
   shipping: number;
+  // What businesses (cafés, restaurants) ordered, at business prices.
+  business: number;
 };
 
 export function bakeMoney(orders: Money[]): BakeMoney {
@@ -52,6 +57,10 @@ export function bakeMoney(orders: Money[]): BakeMoney {
       (o) => o.total,
     ),
     shipping: sum(live, (o) => o.shipping || 0),
+    business: sum(
+      live.filter((o) => o.business),
+      (o) => o.total,
+    ),
   };
 }
 

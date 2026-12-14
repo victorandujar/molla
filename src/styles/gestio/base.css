@@ -270,3 +270,13 @@
   height: 14px;
   margin-top: 8px;
 }
+/* «Pedido de negocio»: the checkbox on one line with its label. */
+.admin-business label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.admin-business input {
+  width: auto;
+}

@@ -21,6 +21,7 @@ import {
   extraBreads,
   breadIds,
   productById,
+  priceFor,
 } from '../src/lib/config';
 import { isMessageKey } from '../src/lib/messages';
 import {
@@ -868,4 +869,48 @@ test('breads with a filling and the milk loaf count as loaves in the same oven',
   );
   // Every one of them takes a loaf's room in the oven.
   for (const b of extraBreads) assert.ok(breadIds.includes(b.id));
+});
+
+test('business prices: the café price list, integral like white, sourdough +1 €', () => {
+  const b = (id: string) => priceFor(id, true);
+  assert.deepEqual(
+    [
+      'clasica',
+      'masa-madre',
+      'integral',
+      'kalamata',
+      'nueces',
+      'nueces-naranja',
+      'chocolate',
+      'pasas-pistachos',
+      'pan-de-leche',
+      'croissant',
+      'pain-au-chocolat',
+      'banana',
+      'banana-mitad',
+    ].map(b),
+    [350, 400, 350, 450, 480, 480, 520, 600, 580, 160, 180, 950, 500],
+  );
+  assert.equal(b('nueces-integral'), 480);
+  assert.equal(b('integral-masa-madre'), 450);
+  assert.equal(b('kalamata-integral-masa-madre'), 550);
+  assert.equal(b('nueces-masa-madre'), 580);
+  // Without a business price, the web's; and the web never changes.
+  assert.equal(b('especial'), productById('especial')!.price);
+  assert.equal(priceFor('clasica'), WEEKLY_LOAF_PRICE_CENTS);
+});
+
+test('a business order goes past the customer caps; a customer does not', () => {
+  const big = { ...input, quantity: 7, croissant: 20 };
+  assert.equal(reservationSchema.safeParse(big).success, false);
+  const ok = reservationSchema.safeParse({ ...big, business: 'yes' });
+  assert.equal(ok.success, true);
+  assert.equal(ok.success && ok.data.business, true);
+  assert.equal(reservationSchema.parse(input).business, false);
+  // Still a ceiling, business or not.
+  assert.equal(
+    reservationSchema.safeParse({ ...input, quantity: 41, business: 'yes' })
+      .success,
+    false,
+  );
 });
