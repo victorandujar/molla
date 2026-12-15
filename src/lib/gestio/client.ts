@@ -27,48 +27,172 @@ function copyButtons(root: ParentNode) {
 }
 copyButtons(document);
 
-// The running total of an order being noted or edited, with the customer
-// prices or, if «Pedido de negocio» is ticked, the business ones. Delivery
-// is left out: the server adds it (never for a business).
-function orderTotals(root: ParentNode) {
-  for (const out of root.querySelectorAll<HTMLElement>('[data-order-total]')) {
-    const form = out.closest('form');
+// The loaves of an order being noted or edited (OrderFields.astro): one
+// card per bread with −/+ buttons, the dough and ferment of each line, more
+// lines when one order has two ways of the same bread, and the price of
+// every line, a summary and the total, with the customer prices or, if
+// «Pedido de negocio» is ticked, the business ones. Delivery is left out:
+// the server adds it (never for a business). Without this script the form
+// still posts: every line shows and the server adds them up.
+type Prices = Record<string, [number, number]>;
+const euros = (cents: number) =>
+  (cents / 100).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const count = (el: HTMLInputElement | null) =>
+  Math.max(0, Math.floor(Number(el?.value) || 0));
+
+function orderLines(root: ParentNode) {
+  for (const box of root.querySelectorAll<HTMLElement>('[data-order-lines]')) {
+    const form = box.closest('form');
     if (!form) continue;
-    const box = form.querySelector<HTMLInputElement>('[data-business]');
-    const inputs = [
-      ...form.querySelectorAll<HTMLInputElement>(
-        '[data-order-lines] input[data-price]',
-      ),
-    ];
-    const euros = (cents: number) =>
-      (cents / 100).toLocaleString('es-ES', {
-        style: 'currency',
-        currency: 'EUR',
+    box.classList.add('is-enhanced');
+    const business = form.querySelector<HTMLInputElement>('[data-business]');
+    const out = form.querySelector<HTMLElement>('[data-order-total]');
+    const summary = form.querySelector<HTMLElement>('[data-order-summary]');
+    const list = summary?.querySelector('ul');
+    const cards = [...box.querySelectorAll<HTMLElement>('.bread-card')];
+
+    for (const b of box.querySelectorAll<HTMLButtonElement>('[data-step]'))
+      b.hidden = false;
+    for (const card of cards) {
+      const lines = [...card.querySelectorAll<HTMLElement>('[data-line]')];
+      lines.forEach((l, i) => {
+        if (i > 0 && !count(l.querySelector('[data-line-n]'))) l.hidden = true;
       });
+      for (const b of card.querySelectorAll<HTMLButtonElement>('[data-remove]'))
+        b.hidden = false;
+    }
+
     const update = () => {
-      const b = !!box?.checked;
-      // data-price, data-price-business, data-price-half(-business).
-      const price = (el: HTMLInputElement, half = false) =>
-        Number(
-          el.dataset[`price${half ? 'Half' : ''}${b ? 'Business' : ''}`] || 0,
-        );
-      let total = 0;
-      for (const el of inputs) {
-        const n = Math.max(0, Math.floor(Number(el.value) || 0));
-        // Banana bread is counted in halves: wholes first, then a half.
-        if (el.dataset.priceHalf !== undefined)
-          total += Math.floor(n / 2) * price(el) + (n % 2) * price(el, true);
-        else total += n * price(el);
+      const b2b = !!business?.checked;
+      const rows: { key: string; label: string; n: number; cents: number }[] =
+        [];
+      for (const card of cards) {
+        let cardCount = 0;
+        const prices: Prices = JSON.parse(card.dataset.prices || '{}');
+        const lines = card.querySelectorAll<HTMLElement>('.bread-line');
+        for (const line of lines) {
+          const input = line.querySelector<HTMLInputElement>('[data-line-n]');
+          const n = line.hidden ? 0 : count(input);
+          cardCount += n;
+          line.classList.toggle('is-empty', !n);
+          const total =
+            line.querySelector<HTMLOutputElement>('[data-line-total]');
+          let cents = 0;
+          let key = '';
+          let label = '';
+          if (card.dataset.bread) {
+            const bread = card.dataset.bread;
+            const pick = (what: string) =>
+              line.querySelector<HTMLInputElement>(
+                `input[type=radio][name$="-${what}"]:checked`,
+              )?.value;
+            const integral = pick('masa') === 'integral';
+            const mm = pick('fermento') === 'mm';
+            key = `${bread}${integral ? '-integral' : ''}${mm ? '-masa-madre' : ''}`;
+            const price = prices[key]?.[b2b ? 1 : 0] ?? 0;
+            cents = n * price;
+            label = [
+              card.dataset.name,
+              integral ? 'integral' : '',
+              pick('masa') === 'blanca' ? 'blanca' : '',
+              mm ? 'masa madre' : pick('fermento') ? 'poolish' : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+          } else if (input) {
+            const price = (half = false) =>
+              Number(
+                input.dataset[
+                  `price${half ? 'Half' : ''}${b2b ? 'Business' : ''}`
+                ] || 0,
+              );
+            key = input.name;
+            label =
+              card.querySelector('label')?.firstChild?.textContent?.trim() ||
+              input.name;
+            // Banana bread is counted in halves: wholes first, then a half.
+            cents =
+              input.dataset.priceHalf !== undefined
+                ? Math.floor(n / 2) * price() + (n % 2) * price(true)
+                : n * price();
+            if (input.dataset.priceHalf !== undefined)
+              label += n === 1 ? ' (media)' : ' (mitades)';
+          }
+          if (total) total.textContent = n ? euros(cents) : '';
+          if (n) {
+            const same = rows.find((r) => r.key === key);
+            if (same) {
+              same.n += n;
+              same.cents += cents;
+            } else rows.push({ key, label, n, cents });
+          }
+        }
+        card.classList.toggle('is-active', cardCount > 0);
+        // «Otra combinación» once the first line has loaves and a line is
+        // left to show.
+        const more = card.querySelector<HTMLButtonElement>('[data-more]');
+        if (more)
+          more.hidden =
+            !cardCount ||
+            !card.querySelector<HTMLElement>('[data-line][hidden]');
       }
-      out.hidden = false;
-      out.textContent = `Total ${b ? 'con precios de negocio' : 'con precios de la web'}: ${euros(total)}${b ? ', sin envío' : ' + envío si lo hay'}.`;
+      const total = rows.reduce((t, r) => t + r.cents, 0);
+      if (list && summary) {
+        summary.hidden = !rows.length;
+        list.replaceChildren(
+          ...rows.map((r) => {
+            const li = document.createElement('li');
+            const what = document.createElement('span');
+            what.textContent = `${r.n} × ${r.label}`;
+            const cost = document.createElement('span');
+            cost.textContent = euros(r.cents);
+            li.append(what, cost);
+            return li;
+          }),
+        );
+      }
+      if (out) {
+        out.hidden = false;
+        out.textContent = rows.length
+          ? `Total ${b2b ? 'con precios de negocio' : 'con precios de la web'}: ${euros(total)}${b2b ? ', sin envío' : ' + envío si lo hay'}.`
+          : 'Aún no hay nada en el pedido.';
+      }
     };
+
+    box.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest('button');
+      if (!button || !box.contains(button)) return;
+      const line = button.closest<HTMLElement>('.bread-line');
+      const card = button.closest<HTMLElement>('.bread-card');
+      const input = line?.querySelector<HTMLInputElement>('[data-line-n]');
+      if (button.dataset.step && input) {
+        const max = Number(input.max) || 99;
+        input.value = String(
+          Math.min(
+            max,
+            Math.max(0, count(input) + Number(button.dataset.step)),
+          ),
+        );
+      } else if (button.hasAttribute('data-remove') && line && input) {
+        input.value = '0';
+        line.hidden = true;
+        card?.querySelector<HTMLButtonElement>('[data-more]')?.focus();
+      } else if (button.hasAttribute('data-more') && card) {
+        const next = card.querySelector<HTMLElement>('[data-line][hidden]');
+        if (!next) return;
+        next.hidden = false;
+        const n = next.querySelector<HTMLInputElement>('[data-line-n]');
+        if (n) n.value = '1';
+        next.querySelector<HTMLInputElement>('input[type=radio]')?.focus();
+      } else return;
+      update();
+    });
     form.addEventListener('input', update);
     form.addEventListener('change', update);
     update();
   }
 }
-orderTotals(document);
+orderLines(document);
 
 // Forms marked data-live post in the background, then the part of the page
 // marked data-live-region is fetched again and swapped in place, so the

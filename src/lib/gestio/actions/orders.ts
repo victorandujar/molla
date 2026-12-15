@@ -16,6 +16,7 @@ import { after, issue } from '../../http';
 import { refundIfPaid } from '../../checkout';
 import { sendCancelledByOwner } from '../../email';
 import { field, fields, type Action } from './types';
+import { breadFields } from '../bread-lines';
 
 const log = (what: string, e: unknown) =>
   console.error(what, e instanceof Error ? e.message : e);
@@ -77,6 +78,7 @@ export const edit: Action = async (form) => {
   try {
     const parsed = reservationSchema.safeParse({
       ...fields(form),
+      ...breadFields(form),
       requestId: randomUUID(),
       bakeId: bake || 'edit',
       privacy: 'yes',
@@ -110,6 +112,7 @@ export const manual: Action = async (form) => {
     bakeId = late ? chosen : active.id;
     const parsed = reservationSchema.safeParse({
       ...fields(form),
+      ...breadFields(form),
       requestId: randomUUID(),
       bakeId,
       privacy: 'yes',

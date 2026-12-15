@@ -1537,7 +1537,7 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
   const manual = page.locator('#manual');
   await manual.locator('summary').click();
   await manual.locator('#m-source').selectOption('instagram');
-  await manual.locator('#m-quantity').fill('2');
+  await manual.locator('#m-clasica-0').fill('2');
   await manual.locator('#m-croissant').fill('1');
   await manual.locator('#m-pain').fill('1');
   await manual.locator('#m-delivery').selectOption('pickup');
@@ -1586,7 +1586,7 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
   );
   // Home delivery without an address is refused with the reason.
   await manual.locator('summary').click();
-  await manual.locator('#m-quantity').fill('1');
+  await manual.locator('#m-clasica-0').fill('1');
   await manual.locator('#m-delivery').selectOption('home');
   await manual.locator('#m-name').fill('Sense Adreça');
   await manual.locator('#m-phone').fill('612345679');

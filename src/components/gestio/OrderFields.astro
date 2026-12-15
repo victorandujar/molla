@@ -8,14 +8,17 @@ import {
   deliveryTowns,
   deliveryWindow,
   eveningWindow,
+  euros,
   slotWindow,
 } from '../../lib/delivery';
+import { BUSINESS_MAX_PER_PRODUCT, priceFor } from '../../lib/config';
 import {
-  BUSINESS_MAX_PER_PRODUCT,
-  extraBreadIds,
-  priceFor,
-  productById,
-} from '../../lib/config';
+  lineName,
+  linesFor,
+  panelBreads,
+  panelProducts,
+  productsOf,
+} from '../../lib/gestio/bread-lines';
 
 interface Props {
   prefix: string;
@@ -29,32 +32,33 @@ const count = (product: string) =>
         .reduce((n, i) => n + i.quantity, 0)
     : 0;
 const id = (name: string) => `${prefix}-${name}`;
-const loaves: [name: string, product: string, label: string][] = [
-  ['quantity', 'clasica', 'La de cada semana'],
-  ['sourdough', 'masa-madre', 'Masa madre'],
-  ['wholegrain', 'integral', 'Integral 60 %'],
-  ...extraBreadIds.map(
-    (p) => [p, p, productById(p)!.name] as [string, string, string],
-  ),
-];
-const others: [
+// Each bread as a card with its lines (how many, which dough, which
+// ferment): see bread-lines.ts.
+const lines = linesFor(
+  Object.fromEntries(panelProducts.map((p) => [p, count(p)])),
+);
+// Both prices of every product of a card, for the line and order totals
+// while the form is filled in (src/lib/gestio/client.ts). The server prices
+// the order again.
+const pricesOf = (bread: string) =>
+  JSON.stringify(
+    Object.fromEntries(
+      productsOf(bread).map((p) => [p, [priceFor(p), priceFor(p, true)]]),
+    ),
+  );
+const pastries: [
   name: string,
   value: number,
   label: string,
+  note: string,
   max: number,
   product: string,
 ][] = [
   [
-    'banana',
-    count('banana') * 2 + count('banana-mitad'),
-    'Banana bread (mitades)',
-    4,
-    'banana',
-  ],
-  [
     'croissant',
     count('croissant'),
     'Croissants',
+    '',
     BUSINESS_MAX_PER_PRODUCT,
     'croissant',
   ],
@@ -62,12 +66,19 @@ const others: [
     'pain',
     count('pain-au-chocolat'),
     'Pains au chocolat',
+    '',
     BUSINESS_MAX_PER_PRODUCT,
     'pain-au-chocolat',
   ],
+  [
+    'banana',
+    count('banana') * 2 + count('banana-mitad'),
+    'Banana bread',
+    'En mitades: 2 = uno entero',
+    4,
+    'banana',
+  ],
 ];
-// Both prices of each line, for the running total while the form is filled
-// in (src/lib/gestio/client.ts). The server prices the order again.
 const prices = (product: string) => ({
   'data-price': priceFor(product),
   'data-price-business': priceFor(product, true),
@@ -101,38 +112,166 @@ const evening =
     panes por tipo: manda la capacidad de la hornada.
   </p>
 </div>
-<div class="form-columns" data-order-lines>
-  {loaves.map(([name, product, label]) => (
-    <div class="field">
-      <label for={id(name)}>{label}</label>
-      <input
-        id={id(name)}
-        name={name}
-        type="number"
-        inputmode="numeric"
-        min="0"
-        max={BUSINESS_MAX_PER_PRODUCT}
-        value={count(product)}
-        {...prices(product)}
-      />
+<div class="order-lines" data-order-lines>
+  <h3 class="order-group">Pan</h3>
+  {panelBreads.map((b) => (
+    <fieldset
+      class="bread-card"
+      data-bread={b.id}
+      data-name={b.name}
+      data-prices={pricesOf(b.id)}
+    >
+      <legend class="visually-hidden">{b.name}</legend>
+      {lines[b.id]!.map((l, i) => (
+        <div class="bread-line" data-line>
+          <div class="bread-line-head">
+            {i === 0 ? (
+              <p class="bread-name" aria-hidden="true">
+                {b.name}
+                <span class="bread-price">{euros(priceFor(b.id))}</span>
+              </p>
+            ) : (
+              <p class="bread-name bread-name-more" aria-hidden="true">
+                Otra combinación
+              </p>
+            )}
+            <output class="bread-line-total" data-line-total />
+            <div class="stepper">
+              <button
+                type="button"
+                data-step="-1"
+                aria-label={`Uno menos: ${b.name}`}
+                hidden
+              >
+                −
+              </button>
+              <input
+                id={id(`${b.id}-${i}`)}
+                name={lineName(b.id, i, 'n')}
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max={BUSINESS_MAX_PER_PRODUCT}
+                value={l.n}
+                aria-label={`${b.name}${i ? ', otra combinación' : ''}: cuántos`}
+                data-line-n
+              />
+              <button
+                type="button"
+                data-step="1"
+                aria-label={`Uno más: ${b.name}`}
+                hidden
+              >
+                +
+              </button>
+            </div>
+          </div>
+          {(b.dough || b.ferment) && (
+            <div class="bread-line-choices">
+              {b.dough && (
+                <div class="seg" role="radiogroup" aria-label="Masa">
+                  {(
+                    [
+                      ['blanca', 'Blanca', !l.wholegrain],
+                      ['integral', 'Integral', l.wholegrain],
+                    ] as const
+                  ).map(([v, label, on]) => (
+                    <label>
+                      <input
+                        type="radio"
+                        name={lineName(b.id, i, 'masa')}
+                        value={v}
+                        checked={on}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {b.ferment && (
+                <div class="seg" role="radiogroup" aria-label="Fermento">
+                  {(
+                    [
+                      ['poolish', 'Poolish', !l.sourdough],
+                      ['mm', 'Masa madre +1 €', l.sourdough],
+                    ] as const
+                  ).map(([v, label, on]) => (
+                    <label>
+                      <input
+                        type="radio"
+                        name={lineName(b.id, i, 'fermento')}
+                        value={v}
+                        checked={on}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {i > 0 && (
+                <button type="button" class="bread-remove" data-remove hidden>
+                  Quitar
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+      {lines[b.id]!.length > 1 && (
+        <button type="button" class="bread-more" data-more hidden>
+          + Otra combinación de {b.name.toLowerCase()}
+        </button>
+      )}
+    </fieldset>
+  ))}
+  <h3 class="order-group">Bollería</h3>
+  {pastries.map(([name, value, label, note, max, product]) => (
+    <div class="bread-card" data-pastry>
+      <div class="bread-line">
+        <div class="bread-line-head">
+          <label class="bread-name" for={id(name)}>
+            {label}
+            <span class="bread-price">{note || euros(priceFor(product))}</span>
+          </label>
+          <output class="bread-line-total" data-line-total />
+          <div class="stepper">
+            <button
+              type="button"
+              data-step="-1"
+              aria-label={`Uno menos: ${label}`}
+              hidden
+            >
+              −
+            </button>
+            <input
+              id={id(name)}
+              name={name}
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max={max}
+              value={value}
+              data-line-n
+              {...prices(product)}
+              {...(name === 'banana' ? halfBanana : {})}
+            />
+            <button
+              type="button"
+              data-step="1"
+              aria-label={`Uno más: ${label}`}
+              hidden
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   ))}
-  {others.map(([name, value, label, max, product]) => (
-    <div class="field">
-      <label for={id(name)}>{label}</label>
-      <input
-        id={id(name)}
-        name={name}
-        type="number"
-        inputmode="numeric"
-        min="0"
-        max={max}
-        value={value}
-        {...prices(product)}
-        {...(name === 'banana' ? halfBanana : {})}
-      />
-    </div>
-  ))}
+</div>
+<div class="order-summary" data-order-summary hidden>
+  <p class="order-summary-title">Resumen del pedido</p>
+  <ul data-order-summary-list></ul>
 </div>
 <p class="admin-meta" data-order-total hidden aria-live="polite"></p>
 <div class="field">
