@@ -1308,7 +1308,7 @@
   border: 0;
   background: var(--orange);
   color: var(--night);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.08em;

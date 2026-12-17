@@ -1364,11 +1364,11 @@ export const ui = {
       shipping: {
         pending: (fee: string, free: string) =>
           `Enviament a domicili des de ${fee}, gratis des de ${free}.`,
-        fee: 'Enviament a {town}: {fee}. Te’n falten {left} perquè sigui gratis.',
+        fee: 'Enviament a {town}: {fee}. Et falten {left} perquè sigui gratis.',
         free: 'Enviament a {town}: gratis.',
         pickup: 'Recollida a Sant Boi: sense cost d’enviament.',
         minimum: (min: string) =>
-          `A Barcelona reparteixo des de ${min} de comanda: te’n falten {left}.`,
+          `A Barcelona reparteixo des de ${min} de comanda: et falten {left}.`,
       },
       address: 'Adreça d’entrega',
       notes: 'Si no hi ets (opcional)',

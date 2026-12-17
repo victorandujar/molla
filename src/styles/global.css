@@ -7,8 +7,8 @@
   editorial: reglas finas, pies de foto «(Fig. 1)», etiquetas en mono.
   Tipos (cuatro familias): Bricolage Grotesque, la de la marca, para
   «molla.», los titulares y los precios destacados; Archivo para el texto
-  corrido y los formularios; Space Mono para las etiquetas, el menú, los
-  botones y los detalles; Instrument Serif en cursiva solo para la palabra que
+  corrido, los formularios y los botones; Space Mono para las etiquetas, el
+  menú y los detalles; Instrument Serif en cursiva solo para la palabra que
   respira, también dentro de un titular. Bricolage va de 75 % a 100 % de
   ancho: un font-stretch fuera de ese rango se queda en el extremo.
   El naranja sobre crema no tiene contraste: ahí solo decora.
@@ -392,9 +392,9 @@ figure picture {
   border-radius: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-weight: 700;
-  font-size: var(--text-label);
+  font-size: var(--text-small);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
@@ -1167,7 +1167,7 @@ figure picture {
   text-transform: none;
 }
 .reviews-big {
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 125%;
   font-size: clamp(96px, 13vw, 220px);
@@ -1178,7 +1178,7 @@ figure picture {
 }
 .reviews-count {
   padding-bottom: 0.3em;
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 62%;
   font-size: clamp(30px, 3.2vw, 52px);
@@ -1235,6 +1235,7 @@ figure picture {
   padding-bottom: 0.08em;
 }
 .review-mark {
+  font-family: var(--display);
   position: absolute;
   left: 0;
   top: -0.04em;
@@ -1245,6 +1246,7 @@ figure picture {
   color: var(--orange);
 }
 .review-line {
+  font-family: var(--display);
   display: block;
   max-width: 18ch;
   font-weight: 800;
@@ -2934,7 +2936,7 @@ details.dish-more {
   flex: 1 1 200px;
   min-height: 50px;
   padding-inline: 16px;
-  font-size: var(--text-label);
+  font-size: var(--text-small);
 }
 /* Troquel: línea discontinua con dos muescas a los lados. */
 .perforation {
@@ -3228,8 +3230,8 @@ input::placeholder {
   border: 0;
   background: var(--cobalt);
   color: var(--paper);
-  font-family: var(--mono);
-  font-size: var(--text-label);
+  font-family: var(--sans);
+  font-size: var(--text-small);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

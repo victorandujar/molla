@@ -28,8 +28,7 @@ export const c = {
   orange: '#ff7a2e',
 };
 export const display = "'Bricolage Grotesque','Arial Narrow',Arial,sans-serif";
-export const body =
-  "'Instrument Sans','Helvetica Neue',Helvetica,Arial,sans-serif";
+export const body = "'Archivo','Helvetica Neue',Helvetica,Arial,sans-serif";
 export const esc = (s: string) =>
   s.replace(
     /[&<>"']/g,
@@ -428,7 +427,7 @@ export function layout(
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,700..800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,700..800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
 <title>${esc(brand.name)}</title>
 <style>
   @media (max-width:620px){

@@ -37,10 +37,7 @@ const display = await font(
   'node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wdth-normal.woff2',
 );
 const body = await font(
-  'node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2',
-);
-const bodyBold = await font(
-  'node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2',
+  'node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2',
 );
 
 // Dark modules on white: the most reliable combination for phone cameras.
@@ -79,8 +76,7 @@ const pages = await Promise.all(
 );
 const html = `<!doctype html><html lang="ca"><meta charset="utf-8"><style>
 @font-face{font-family:D;src:url(${display}) format('woff2');font-weight:200 800;font-stretch:75% 100%}
-@font-face{font-family:B;src:url(${body}) format('woff2');font-weight:400}
-@font-face{font-family:B;src:url(${bodyBold}) format('woff2');font-weight:600}
+@font-face{font-family:B;src:url(${body}) format('woff2');font-weight:100 900}
 @page{size:A4;margin:0}
 *{box-sizing:border-box;margin:0}
 body{font-family:B,Arial,sans-serif;color:#0f1a4a}
