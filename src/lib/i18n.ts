@@ -164,8 +164,8 @@ export const ui = {
       channel: 'Canal de WhatsApp',
     },
     meta: {
-      title: `Panadería artesana en Santa Coloma de Cervelló y Sant Boi · ${brand.name}`,
-      description: `Pan de masa madre y poolish con harina ecológica, hecho a mano en Santa Coloma de Cervelló. Te lo llevo a casa miércoles y sábado en Santa Coloma de Cervelló, Sant Boi y el Baix Llobregat. Desde ${loafPrice}, pagas al recibirlo.`,
+      title: `Panadería en Santa Coloma de Cervelló y Sant Boi · ${brand.name}`,
+      description: `Pan de masa madre y poolish ecológico, hecho a mano en Santa Coloma de Cervelló. A domicilio miércoles y sábado en Sant Boi y el Baix Llobregat. Desde ${loafPrice}.`,
       ogAlt: 'Hogazas de corteza tostada recién cortadas',
     },
     xmas: {
@@ -854,7 +854,7 @@ export const ui = {
     },
     meta: {
       title: `Fleca artesana a Santa Coloma de Cervelló i Sant Boi · ${brand.name}`,
-      description: `Pa de massa mare i poolish amb farina ecològica, fet a mà a Santa Coloma de Cervelló. Te’l porto a casa dimecres i dissabte a Santa Coloma de Cervelló, Sant Boi i el Baix Llobregat. Des de ${loafPrice}, pagues en rebre’l.`,
+      description: `Pa de massa mare i poolish ecològic, fet a mà a Santa Coloma de Cervelló. A domicili dimecres i dissabte a Sant Boi i el Baix Llobregat. Des de ${loafPrice}.`,
       ogAlt: 'Pans de crosta torrada acabats de tallar',
     },
     xmas: {
@@ -1526,8 +1526,8 @@ export const ui = {
       channel: 'WhatsApp channel',
     },
     meta: {
-      title: `Artisan bakery in Santa Coloma de Cervelló and Sant Boi · ${brand.name}`,
-      description: `Sourdough and poolish bread made by hand with organic flour in Santa Coloma de Cervelló. Delivered on Wednesdays and Saturdays in Santa Coloma de Cervelló, Sant Boi and the Baix Llobregat. From ${loafPrice}, pay on delivery.`,
+      title: `Bakery in Santa Coloma de Cervelló and Sant Boi · ${brand.name}`,
+      description: `Organic sourdough and poolish bread, handmade in Santa Coloma de Cervelló. Delivered Wednesdays and Saturdays in Sant Boi and the Baix Llobregat. From ${loafPrice}.`,
       ogAlt: 'Freshly sliced loaves with a toasted crust',
     },
     xmas: {

@@ -1199,8 +1199,14 @@
 .choice label {
   cursor: pointer;
 }
-.choice input {
+.choice input[type='radio'] {
+  /* Hidden but focusable; 1 px so it never widens the page at the line end
+     (the sentence's own input widths would otherwise apply). */
   position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  margin: 0;
   opacity: 0;
   pointer-events: none;
 }

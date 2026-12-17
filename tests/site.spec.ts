@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { earlyBakesOpen } from '../src/lib/domain';
 const dataPath = '.data/demo.json';
 const origin = { origin: 'http://127.0.0.1:4381' };
 const readData = async () => JSON.parse(await readFile(dataPath, 'utf8'));
@@ -547,6 +548,22 @@ test('duplicate request and simultaneous last loaf never overbook', async ({
     pickup: 'yes',
     privacy: 'yes',
   };
+  // 17 of the 25 loaves are taken: after this order, room for one more of 4.
+  await writeFile(
+    dataPath,
+    JSON.stringify({
+      orders: [
+        {
+          id: 'fixture',
+          bakeId: 'hornada-001',
+          quantity: 17,
+          status: 'CONFIRMED',
+        },
+      ],
+      waitlist: [],
+      limits: {},
+    }),
+  );
   const send = (payload: unknown) =>
     request.post('/api/reservations', {
       headers: { origin: 'http://127.0.0.1:4381' },
@@ -565,7 +582,7 @@ test('duplicate request and simultaneous last loaf never overbook', async ({
   const d = JSON.parse(await readFile(dataPath, 'utf8'));
   expect(
     d.orders.reduce((n: number, o: { quantity: number }) => n + o.quantity, 0),
-  ).toBe(8);
+  ).toBe(25);
 });
 test('sold out bake becomes waitlist and cannot accept more orders', async ({
   page,
@@ -577,7 +594,7 @@ test('sold out bake becomes waitlist and cannot accept more orders', async ({
         {
           id: 'fixture',
           bakeId: 'hornada-001',
-          quantity: 10,
+          quantity: 25,
           status: 'CONFIRMED',
         },
       ],
@@ -1519,14 +1536,27 @@ test('invite a neighbour: personal link, invited note and gift croissant', async
     '1 croissant de regalo · invitado',
   );
 });
-test('Christmas page: before December it sends visitors to the shop', async ({
+test('Christmas page: open while its bake takes orders, otherwise back to the shop', async ({
   page,
 }) => {
+  // The calendar is the real one: before 1 December and after the last close
+  // the page sends visitors to the shop; in between it shows the chosen bake.
+  const open = earlyBakesOpen().map((e) => e.pickupDate.slice(-2));
   await page.goto('/nadal');
-  await expect(page).toHaveURL(/\/$/);
-  await page.goto('/es/navidad?dia=24');
-  await expect(page).toHaveURL(/\/es\/$/);
-  await expect(page.locator('.xmas-strip')).toHaveCount(0);
+  if (!open.length) {
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto('/es/navidad?dia=24');
+    await expect(page).toHaveURL(/\/es\/$/);
+    await expect(page.locator('.xmas-strip')).toHaveCount(0);
+    return;
+  }
+  await expect(page).toHaveURL(/\/nadal$/);
+  for (const day of open) {
+    await page.goto(`/es/navidad?dia=${day}`);
+    await expect(page).toHaveURL(new RegExp(`/es/navidad\\?dia=${day}$`));
+    // (The demo data has a single bake: the page shows it, form included.)
+    await expect(page.locator('#reservation-form')).toBeVisible();
+  }
 });
 test('manual order: an Instagram order is noted in /gestio and counts in the bake', async ({
   page,
@@ -1669,9 +1699,12 @@ test('sourdough is back on the menu: it can be ordered', async ({
   });
   expect(direct.status()).toBe(201);
   const d = await readData();
-  expect(d.orders[0].items.map((i: { product: string; quantity: number }) => [i.product, i.quantity])).toEqual([
-    ['masa-madre', 1],
-  ]);
+  expect(
+    d.orders[0].items.map((i: { product: string; quantity: number }) => [
+      i.product,
+      i.quantity,
+    ]),
+  ).toEqual([['masa-madre', 1]]);
 });
 
 test('60 % wholegrain: on the menu, in the order and in the oven quota', async ({
@@ -1712,9 +1745,9 @@ test('60 % wholegrain: on the menu, in the order and in the oven quota', async (
     ['integral', 4],
   ]);
   expect(d.orders[0].total).toBe(3000);
-  // Six of the ten loaves are taken: four can still be ordered.
+  // Six of the 25 loaves are taken: the next order can still take six.
   const bake = await (await request.get('/api/bake')).json();
-  expect(bake.bread).toEqual({ level: 'ok', max: 4 });
+  expect(bake.bread).toEqual({ level: 'ok', max: 6 });
   // The owner sees how many of each bread to bake.
   await page.goto('/gestio');
   await page.locator('input[name=password]').fill('e2e-password-local');
@@ -1740,7 +1773,7 @@ test('breads with a filling and the milk loaf: menu in both languages, order and
     await expect(ca.getByRole('heading', { name, exact: true })).toBeVisible();
   await page.goto('/es/');
   const menu = page.locator('#carta');
-  for (const [name, price] of [
+  for (const [name, price] of <const>[
     ['Aceitunas negras y romero', '6,50€'],
     ['Nueces', '7,00€'],
     ['Nueces y naranja', '7,00€'],
@@ -1807,6 +1840,7 @@ test('search snippets fit: titles up to 60 characters, descriptions up to 160', 
     '/es/recogida',
     '/poolish',
     '/es/poolish',
+    '/en/',
   ]) {
     await page.goto(path);
     const title = await page.title();
@@ -1820,8 +1854,9 @@ test('search snippets fit: titles up to 60 characters, descriptions up to 160', 
       160,
     );
   }
+  // The home title names the towns of the Google profile.
   await page.goto('/es/');
-  expect(await page.title()).toContain('Masa madre');
+  expect(await page.title()).toContain('Santa Coloma de Cervelló');
 });
 
 // ---- Paying by card (the demo stands in for Mollie) ---------------------
