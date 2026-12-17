@@ -17,6 +17,7 @@ import {
   eveningWindow,
   shippingShort,
   shippingSummary,
+  windowFor,
   windowHours,
 } from './delivery';
 import { localeOf, type Lang } from './messages';
@@ -516,7 +517,7 @@ export const ui = {
         slot: 'a',
         name: 'Me llamo',
         phone: 'y mi móvil es el',
-        email: 'Si quieres el tiquet por correo:',
+        email: 'Si quieres el tique por correo:',
         total: 'Total · pagas al recibirlo',
         notify: 'Avísame de la próxima hornada:',
         pick: 'Añade:',
@@ -603,7 +604,7 @@ export const ui = {
       kicker: 'Harina',
       h2a: 'Harinas ecológicas,',
       h2b: 'y tiempo.',
-      p: 'Todo el pan y el banana bread se hacen con harinas de cultivo ecológico. Una buena harina no necesita mejorantes: con agua, sal, poco levadura y mucho tiempo es suficiente.',
+      p: 'Todo el pan y el banana bread se hacen con harinas de cultivo ecológico. Una buena harina no necesita mejorantes: con agua, sal, poca levadura y mucho tiempo es suficiente.',
       items: [
         ['100 %', 'harinas ecológicas'],
         ['0', 'mejorantes ni aditivos'],
@@ -820,7 +821,7 @@ export const ui = {
       waitBar: 'Un aviso por hornada',
       fig2: '(Fig. 2) La de cada semana, recién salida del horno',
       fig3: '(Fig. 3) Banana bread de pepitas de chocolate',
-      fig4: '(Fig. 6) Quien hace el pan',
+      fig4: '(Fig. 6) Quién hace el pan',
       fig5: '(Fig. 4) Croissant y pain au chocolat',
       defWord: 'molla',
       defGram: 'f. (cat.)',
@@ -1323,7 +1324,7 @@ export const ui = {
     maker: {
       kicker: 'Qui fa el pa',
       h2: 'Pocs pans, fets d’un en un.',
-      p1: 'Faig pa artesà per encàrrec per a gent de tot el Baix Llobregat. Cada setmana només cou el que s’ha reservat: així cada pa té el seu temps i no es llença res.',
+      p1: 'Faig pa artesà per encàrrec per a gent de tot el Baix Llobregat. Cada setmana només coc el que s’ha reservat: així cada pa té el seu temps i no es llença res.',
       p2: 'Sense milloradors ni dreceres. Farina ecològica, aigua, sal, una mica de llevat i una nit sencera de paciència.',
       altPerson: 'El forner sosté un pa acabat de coure i somriu',
       altDough:
@@ -1870,7 +1871,7 @@ export const ui = {
         notify: 'Tell me about the next bake:',
         pick: 'Add:',
         pickupAt: (window: string) =>
-          ` ${brand.pickupPlace.en}, in Sant Boi${window ? ` (${window})` : ''}`,
+          ` ${brand.pickupPlace.en}, in Sant Boi${window ? ` (${windowFor(window, 'en')})` : ''}`,
         lede: (day: string, wed: boolean) =>
           `This order is for ${day}. I’ll bring it to your home ${wed ? `${hours.en} or ${eveningEn}` : hours.en}, or you pick it up ${brand.pickupPlace.en}. ${capital(shippingShort('en'))}, and you pay when it arrives. I bake every Wednesday and Saturday, and each bake is ordered separately.`,
       },
@@ -2071,7 +2072,7 @@ export const ui = {
       honey: 'Leave this field empty',
       demoCheck: 'I understand I am testing a fake order.',
       pickupCheck: (day: string, window: string, wed = false) =>
-        `I’ll deliver it on ${day}: to the address you give ${wed ? `${hours.en} or ${eveningEn}, depending on the slot you choose,` : hours.en} if you choose home delivery, or in front of the Mercat de la Muntanyeta, in Sant Boi de Llobregat${window ? ` (${window})` : ''}.`,
+        `I’ll deliver it on ${day}: to the address you give ${wed ? `${hours.en} or ${eveningEn}, depending on the slot you choose,` : hours.en} if you choose home delivery, or in front of the Mercat de la Muntanyeta, in Sant Boi de Llobregat${window ? ` (${windowFor(window, 'en')})` : ''}.`,
       privacyA: 'I have read the',
       privacyNote: 'By ordering you accept the',
       privacyLink: 'privacy policy and terms',

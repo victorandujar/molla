@@ -5,9 +5,12 @@
   La web se viste como el flyer y los reels: azul cobalto a sangre, papel
   crema y el naranja del sticker para lo que tiene que saltar. Composición
   editorial: reglas finas, pies de foto «(Fig. 1)», etiquetas en mono.
-  Tipos: Archivo (variable) muy estrecha para gritar y muy ancha para el
-  precio y el producto; Instrument Serif en cursiva para la palabra que
-  respira; Space Mono para las etiquetas. Bricolage solo para «molla.».
+  Tipos (cuatro familias): Bricolage Grotesque, la de la marca, para
+  «molla.», los titulares y los precios destacados; Archivo para el texto
+  corrido y los formularios; Space Mono para las etiquetas, el menú, los
+  botones y los detalles; Instrument Serif en cursiva solo para la palabra que
+  respira, también dentro de un titular. Bricolage va de 75 % a 100 % de
+  ancho: un font-stretch fuera de ese rango se queda en el extremo.
   El naranja sobre crema no tiene contraste: ahí solo decora.
 */
 :root {
@@ -40,9 +43,12 @@
   --display:
     'Bricolage Grotesque Variable', 'Helvetica Neue', Arial, sans-serif;
   --sans: 'Archivo Variable', 'Archivo', 'Helvetica Neue', Arial, sans-serif;
-  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
   --serif-it: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --mono: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* Texto pequeño, solo dos tamaños: etiquetas en Space Mono y texto
+     secundario en Archivo. */
+  --text-label: 12px;
+  --text-small: 14px;
   --body: var(--sans);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
@@ -157,10 +163,10 @@ dl,
 dd {
   margin: 0;
 }
-/* Titulares: la estrecha del flyer, en mayúsculas («AIXÍ DE FÀCIL.»). */
+/* Titulares: Bricolage estrecha, en mayúsculas («AIXÍ DE FÀCIL.»). */
 h1,
 h2 {
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 62%;
   text-transform: uppercase;
@@ -172,7 +178,7 @@ h2 {
   font-size: clamp(54px, 8vw, 140px);
 }
 h3 {
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 112%;
   letter-spacing: -0.03em;
@@ -248,7 +254,7 @@ figure picture {
   color: var(--night);
   text-align: center;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 8px 16px;
@@ -262,7 +268,7 @@ figure picture {
   gap: 10px;
   font-family: var(--mono);
   font-weight: 400;
-  font-size: 12px;
+  font-size: var(--text-label);
   line-height: 1.3;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -281,7 +287,7 @@ figure picture {
   gap: 4px 24px;
   padding-bottom: 12px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   line-height: 1.4;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -327,7 +333,7 @@ figure picture {
 }
 .fig-bar {
   margin-top: 14px;
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .fig-bar-ink {
   color: var(--cobalt);
@@ -388,7 +394,7 @@ figure picture {
   color: var(--fg);
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
@@ -472,7 +478,7 @@ figure picture {
   align-items: center;
   gap: 8px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -522,9 +528,9 @@ figure picture {
 .ribbon {
   display: flex;
   overflow: clip;
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 12px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -598,7 +604,7 @@ figure picture {
   align-items: center;
   gap: clamp(14px, 2.2vw, 30px);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cobalt);
@@ -664,7 +670,7 @@ figure picture {
   color: var(--night);
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0;
 }
 
@@ -719,12 +725,13 @@ figure picture {
 /* El precio del flyer, solo contorno; se dibuja al cargar. */
 .outline-price {
   display: inline-block;
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 500;
   font-stretch: 125%;
   font-size: clamp(88px, 10vw, 176px);
   line-height: 0.8;
-  letter-spacing: -0.05em;
+  /* Bricolage en contorno: más aire para que el € no pise las cifras. */
+  letter-spacing: 0.04em;
   color: transparent;
   -webkit-text-stroke: 1.5px var(--stroke, var(--cobalt));
   white-space: nowrap;
@@ -826,7 +833,7 @@ figure picture {
   align-items: center;
   gap: 8px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -858,7 +865,7 @@ figure picture {
 }
 .stub-number {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--on-cobalt);
@@ -876,7 +883,7 @@ figure picture {
 .stub-count {
   margin-top: 8px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--orange);
@@ -889,7 +896,7 @@ figure picture {
   color: var(--cobalt);
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -907,7 +914,7 @@ figure picture {
   display: none;
   margin-top: 12px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--paper);
@@ -1005,7 +1012,7 @@ figure picture {
 .baker-quote figcaption {
   margin-top: 6px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-2);
@@ -1054,6 +1061,7 @@ figure picture {
   }
 }
 .marquee-word {
+  font-family: var(--display);
   display: inline-flex;
   align-items: center;
   gap: 0.3em;
@@ -1124,7 +1132,7 @@ figure picture {
   border-left: 1px solid var(--line-strong);
 }
 .why-stats strong {
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 125%;
   font-size: clamp(48px, 5vw, 84px);
@@ -1135,7 +1143,7 @@ figure picture {
 .why-stats span {
   max-width: 18ch;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   line-height: 1.5;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1180,7 +1188,7 @@ figure picture {
 .reviews-verbatim {
   margin-top: 18px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--on-cobalt);
@@ -1214,7 +1222,7 @@ figure picture {
   justify-content: space-between;
   gap: 12px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--on-cobalt);
@@ -1273,7 +1281,7 @@ figure picture {
   justify-items: end;
   text-align: right;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--on-cobalt);
@@ -1281,7 +1289,7 @@ figure picture {
 .review-by cite {
   font-style: normal;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-small);
   color: var(--paper);
 }
 /* With JS: one page at a time; the headline rises, the rest follows. */
@@ -1353,12 +1361,12 @@ figure picture {
 }
 .review-tab-num {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.1em;
 }
 .review-tab-name {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -1484,6 +1492,7 @@ figure picture {
   );
 }
 .story-word {
+  font-family: var(--display);
   position: absolute;
   left: 12px;
   bottom: 62px;
@@ -1504,6 +1513,7 @@ figure picture {
   -webkit-text-stroke: 1.5px var(--paper);
 }
 .story-num {
+  font-family: var(--display);
   position: absolute;
   right: 14px;
   bottom: 52px;
@@ -1522,7 +1532,7 @@ figure picture {
   display: grid;
   gap: 4px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.5;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1558,7 +1568,7 @@ figure picture {
 .diary-hint {
   margin-top: 20px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--on-night);
@@ -1667,7 +1677,7 @@ figure picture {
   align-items: center;
   gap: 12px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1707,7 +1717,7 @@ figure picture {
 .dish-price > span:last-child {
   padding-bottom: 6px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1726,7 +1736,7 @@ figure picture {
 .spec dt {
   padding-top: 3px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1748,7 +1758,7 @@ figure picture {
   width: 100%;
   margin-bottom: 10px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1802,7 +1812,7 @@ figure picture {
 .dish-stock {
   margin-top: 16px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1842,7 +1852,7 @@ figure picture {
   padding: 0 6px;
   text-align: center;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -1916,7 +1926,7 @@ figure picture {
 .card-banana h3 em {
   display: block;
   margin-top: 0.08em;
-  font-family: var(--sans);
+  font-family: var(--display);
   font-style: normal;
   font-weight: 800;
   font-stretch: 125%;
@@ -1940,7 +1950,7 @@ figure picture {
   color: var(--night);
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -1975,6 +1985,7 @@ figure picture {
   border-bottom: 1px solid var(--on-cobalt-line);
 }
 .pastry-name h4 {
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 112%;
   font-size: clamp(22px, 1.9vw, 28px);
@@ -1989,7 +2000,7 @@ figure picture {
   color: var(--on-cobalt);
 }
 .pastry-price {
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 125%;
   font-size: clamp(26px, 2.2vw, 34px);
@@ -2048,7 +2059,7 @@ figure picture {
 }
 .breads-subhead h4 {
   margin: 0;
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 112%;
   letter-spacing: -0.03em;
@@ -2108,6 +2119,7 @@ figure picture {
   border-top: 1.5px solid var(--cobalt);
 }
 .bread-head h4 {
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 112%;
   font-size: clamp(22px, 1.9vw, 28px);
@@ -2116,6 +2128,7 @@ figure picture {
   text-transform: uppercase;
 }
 .bread-price {
+  font-family: var(--display);
   flex: none;
   font-weight: 800;
   font-stretch: 125%;
@@ -2205,7 +2218,7 @@ details.dish-more {
   font-family: var(--mono);
   font-weight: 400;
   font-stretch: 100%;
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0.85;
@@ -2275,7 +2288,7 @@ details.dish-more {
   border-bottom: 2px dotted var(--on-night-line);
 }
 .menu-choice em {
-  font-family: var(--sans);
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 125%;
   font-size: clamp(28px, 2.4vw, 36px);
@@ -2353,7 +2366,7 @@ details.dish-more {
   list-style: none;
   border-top: 1.5px solid var(--paper);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -2372,7 +2385,7 @@ details.dish-more {
   padding: 14px 18px;
   box-shadow: inset 0 0 0 2px var(--orange);
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -2434,6 +2447,7 @@ details.dish-more {
   scale: 1;
 }
 .hours {
+  font-family: var(--display);
   position: absolute;
   z-index: 25;
   left: -18px;
@@ -2459,7 +2473,7 @@ details.dish-more {
 .hours-label {
   margin-top: 46px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -2496,6 +2510,7 @@ details.dish-more {
   grid-column: 2;
 }
 .step-num {
+  font-family: var(--display);
   grid-column: 1;
   grid-row: 1 / span 4;
   font-weight: 800;
@@ -2515,7 +2530,7 @@ details.dish-more {
 }
 .when {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -2530,7 +2545,7 @@ details.dish-more {
   background: var(--orange);
   color: var(--night);
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2609,6 +2624,7 @@ details.dish-more {
   border-left: 0;
 }
 .manifesto-stats strong {
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 125%;
   font-size: clamp(56px, 7.6vw, 132px);
@@ -2622,7 +2638,7 @@ details.dish-more {
 }
 .manifesto-stats span {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--on-cobalt);
@@ -2721,7 +2737,7 @@ details.dish-more {
 .summary dt {
   padding-top: 4px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--on-cobalt);
@@ -2741,7 +2757,7 @@ details.dish-more {
 }
 .map-links a {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--paper);
@@ -2765,7 +2781,7 @@ details.dish-more {
   border-bottom: 1.5px solid var(--cobalt);
   color: var(--cobalt);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -2818,7 +2834,7 @@ details.dish-more {
 .order-line small[data-banana-left],
 .order-line small[data-pastry-left] {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--rust);
@@ -2876,12 +2892,13 @@ details.dish-more {
 }
 .order-total span {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
 }
 #total {
+  font-family: var(--display);
   display: inline-block;
   font-weight: 800;
   font-stretch: 125%;
@@ -2902,7 +2919,7 @@ details.dish-more {
 .quick-label {
   margin-top: 14px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cobalt);
@@ -2917,7 +2934,7 @@ details.dish-more {
   flex: 1 1 200px;
   min-height: 50px;
   padding-inline: 16px;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 /* Troquel: línea discontinua con dos muescas a los lados. */
 .perforation {
@@ -2955,7 +2972,7 @@ details.dish-more {
 .field label,
 #waitlist-form > label:not(.check) {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -3003,7 +3020,7 @@ input::placeholder {
 .waitlist-alt {
   margin-top: 18px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -3073,7 +3090,7 @@ input::placeholder {
 }
 .form-footnote {
   margin-top: 14px;
-  font-size: 13px;
+  font-size: var(--text-small);
   color: var(--muted);
   text-align: center;
 }
@@ -3154,7 +3171,7 @@ input::placeholder {
   padding-bottom: 10px;
   border-bottom: 1.5px solid var(--cobalt);
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cobalt);
@@ -3165,6 +3182,7 @@ input::placeholder {
   line-height: 0.95;
 }
 #confirmation .invite-title strong {
+  font-family: var(--display);
   font-stretch: 62%;
   font-weight: 800;
   text-transform: uppercase;
@@ -3201,7 +3219,7 @@ input::placeholder {
   border: 0;
   background: transparent;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--text-label);
   color: var(--ink);
 }
 #confirmation .invite-copy-button {
@@ -3211,7 +3229,7 @@ input::placeholder {
   background: var(--cobalt);
   color: var(--paper);
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3269,7 +3287,7 @@ summary:hover {
 .faq-num {
   font-family: var(--mono);
   font-weight: 400;
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.08em;
 }
 .faq-icon {
@@ -3493,7 +3511,7 @@ details[open] p {
 .wrapper-line {
   font-family: var(--body);
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: var(--text-small);
   letter-spacing: 0.13em;
   text-transform: uppercase;
   text-align: center;
@@ -3543,13 +3561,13 @@ details[open] p {
   gap: 8px 24px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
-/* El pie se queda como estaba: su propia letra y su cinta en Fraunces. */
+/* El pie, en Archivo como el resto del texto. */
 .site-footer {
-  font-family: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--sans);
 }
 
 /* Pedido flotante */
@@ -3607,18 +3625,19 @@ details[open] p {
 }
 .pill-text strong {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .pill-text small {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--text-small);
   color: var(--on-night);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .pill-total {
+  font-family: var(--display);
   font-weight: 800;
   font-stretch: 112%;
   font-size: 20px;
@@ -3726,7 +3745,7 @@ details[open] p {
 }
 .offer-next span {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--on-cobalt);
@@ -3806,7 +3825,7 @@ details[open] p {
   display: flex;
   gap: 10px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -3939,7 +3958,7 @@ details[open] p {
 }
 .zones-find label {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cobalt);
@@ -4009,7 +4028,7 @@ details[open] p {
   padding-bottom: 12px;
   border-bottom: 1.5px solid currentColor;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -4452,7 +4471,7 @@ details[open] p {
 }
 .manage-summary strong {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--text-small);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4497,7 +4516,7 @@ details[open] p {
 }
 .field-hint {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--text-small);
   line-height: 1.45;
   color: var(--ink-2);
 }
@@ -4625,7 +4644,7 @@ details[open] p {
 }
 .upsell-text span {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.02em;
   white-space: nowrap;
   text-transform: uppercase;
@@ -4672,7 +4691,7 @@ details[open] p {
   padding-bottom: 6px;
   border-bottom: 1.5px solid var(--cobalt);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--cobalt);
@@ -4774,7 +4793,7 @@ details[open] p {
 }
 .gift-items li span:last-child {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 .gift-total {
@@ -4888,7 +4907,7 @@ details[open] p {
 }
 .gift-own-row-name small {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--text-label);
   color: var(--ink-2);
 }
 .gift-step {
@@ -4944,7 +4963,7 @@ details[open] p {
   justify-content: space-between;
   gap: 4px 12px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   letter-spacing: 0.04em;
 }
 .gift-progress-row b {

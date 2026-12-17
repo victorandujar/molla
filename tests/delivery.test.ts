@@ -10,6 +10,7 @@ import {
   townById,
   townsInZone,
   windowHours,
+  windowFor,
 } from '../src/lib/delivery';
 import { reservationSchema } from '../src/lib/domain';
 import { isMessageKey } from '../src/lib/messages';
@@ -72,4 +73,12 @@ test('delivery zones: 22 Baix Llobregat towns in three zones plus Barcelona', ()
     assert.ok(townById(id), id);
   assert.equal(townById('gava')?.zone, 2);
   assert.equal(townById('castelldefels'), undefined);
+});
+
+test('la franja de recogida, en inglés con el reloj', () => {
+  assert.equal(windowFor('de 12:00 a 13:00', 'en'), '12:00–13:00');
+  assert.equal(windowFor('de 12:00 a 13:00', 'es'), 'de 12:00 a 13:00');
+  assert.equal(windowFor('de 12:00 a 13:00', 'ca'), 'de 12:00 a 13:00');
+  assert.equal(windowFor('12:00–14:00', 'en'), '12:00–14:00');
+  assert.equal(windowFor('', 'en'), '');
 });

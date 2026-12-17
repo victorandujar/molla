@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { brand } from '../lib/config';
+import { windowFor } from '../lib/delivery';
 import { dayFormat, madridParts, routes } from '../lib/i18n';
 import { orderSummary, cancellable } from '../lib/domain';
 import { cancelOrder, orderByCancelToken } from '../lib/subscriptions';
@@ -181,7 +182,7 @@ const text = {
           <p>{orderSummary(order)}</p>
           <p>
             <strong>{t.when}</strong> {dayFormat(lang, order.pickupDate)} ·{' '}
-            {order.pickupWindow}
+            {windowFor(order.pickupWindow, lang)}
           </p>
         </div>
       )}

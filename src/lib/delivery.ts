@@ -24,6 +24,12 @@ export const windowHours = (window: string, lang?: 'ca' | 'es' | 'en') => {
   const [from, to] = window.split('–').map((t) => Number(t.split(':')[0]));
   return `de ${from} a ${to} h`;
 };
+// A bake's pickup window is stored as copy ("de 12:00 a 13:00"). English
+// shows the clock: "12:00–13:00". Other languages keep it as stored.
+export const windowFor = (window: string, lang?: string) =>
+  lang === 'en'
+    ? window.replace(/^de (\d{1,2}:\d{2}) a (\d{1,2}:\d{2})$/, '$1–$2')
+    : window;
 // Three Baix Llobregat zones by distance from Santa Coloma de Cervelló, plus
 // Barcelona (zone 4), which only gets the Saturday midday round. The zone sets
 // the delivery fee (see `shippingFor`).

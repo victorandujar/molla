@@ -6,6 +6,7 @@ import {
   isBarcelona,
   shippingFor,
   townById,
+  windowFor,
 } from './delivery';
 type EventName =
   | 'landing_view'
@@ -1063,7 +1064,7 @@ function showConfirmation(order: any, gaItems = cartItems()) {
     lines.join(' · '),
     `Total: ${money(order.total)}${home ? feeNote : ''} · ${payNote}`,
     date,
-    order.pickupWindow ||
+    windowFor(order.pickupWindow || '', isEn ? 'en' : undefined) ||
       (isCa
         ? 'Horari de recollida confirmat amb la comanda'
         : isEn
@@ -1853,7 +1854,7 @@ if (subscriptionForm) {
         ? isCa
           ? `La teva primera entrega: ${data.firstDay}${data.firstWindow ? `, ${data.firstWindow}` : ''}.`
           : isEn
-            ? `Your first delivery: ${data.firstDay}${data.firstWindow ? `, ${data.firstWindow}` : ''}.`
+            ? `Your first delivery: ${data.firstDay}${data.firstWindow ? `, ${windowFor(data.firstWindow, 'en')}` : ''}.`
             : `Tu primera entrega: ${data.firstDay}${data.firstWindow ? `, ${data.firstWindow}` : ''}.`
         : isCa
           ? 'Aquesta setmana la fornada és plena: començaràs la setmana vinent.'

@@ -12,7 +12,7 @@ import {
   type Order,
   type Subscription,
 } from './domain';
-import { townById } from './delivery';
+import { townById, windowFor } from './delivery';
 import { localeOf, toLang } from './messages';
 import { routes, standingFrequency, standingWords, ui } from './i18n';
 // Email clients ignore stylesheets and web fonts unevenly: inline styles,
@@ -551,7 +551,7 @@ ${o.subscription ? t.standingHeading(firstName(o.name)) : `${t.heading}. ${t.con
 ${t.code}: ${o.code}
 ${orderSummary(o)} — ${money(o.total)}${shippingNote(o)} (${payWord(o)})
 
-${t.when}: ${pickupDay(o.pickupDate, langOf(o))}, ${o.pickupWindow}
+${t.when}: ${pickupDay(o.pickupDate, langOf(o))}, ${windowFor(o.pickupWindow, langOf(o))}
 ${t.where}: ${where(o)}
 ${o.delivery ? t.deliveryNote : t.pickupNote}
 ${inviteText(o)}
@@ -614,7 +614,7 @@ function pickupBlock(o: Order, totalLabel: string) {
       ],
       [
         t.when,
-        `${esc(pickupDay(o.pickupDate, lang))}<br>${esc(o.pickupWindow)}`,
+        `${esc(pickupDay(o.pickupDate, lang))}<br>${esc(windowFor(o.pickupWindow, lang))}`,
       ],
       [
         t.where,
@@ -681,7 +681,7 @@ export function confirmationHtml(o: Order) {
     ending;
   return layout(
     lang,
-    `${t.code} ${o.code} · ${pickupDay(o.pickupDate, lang)}, ${o.pickupWindow} · ${o.pickupAddress}`,
+    `${t.code} ${o.code} · ${pickupDay(o.pickupDate, lang)}, ${windowFor(o.pickupWindow, lang)} · ${o.pickupAddress}`,
     content,
   );
 }
@@ -699,7 +699,7 @@ ${reminderLine(o)}
 
 ${t.code}: ${o.code}
 ${orderSummary(o)} — ${money(o.total)}${shippingNote(o)} (${payWord(o)})
-${t.when}: ${pickupDay(o.pickupDate, lang)}, ${o.pickupWindow}
+${t.when}: ${pickupDay(o.pickupDate, lang)}, ${windowFor(o.pickupWindow, lang)}
 ${t.where}: ${where(o)}
 ${o.delivery ? t.deliveryNote : t.pickupNote}
 
@@ -717,7 +717,7 @@ export function reminderHtml(o: Order) {
     closing('', t.reminderCancel);
   return layout(
     lang,
-    `${o.code} · ${pickupDay(o.pickupDate, lang)}, ${o.pickupWindow}`,
+    `${o.code} · ${pickupDay(o.pickupDate, lang)}, ${windowFor(o.pickupWindow, lang)}`,
     content,
   );
 }
@@ -732,7 +732,12 @@ export function cancelledByOwner(o: Order) {
   const shop = asset(routes.home[lang]);
   const rows: [string, string][] = [
     [t.order, esc(orderSummary(o))],
-    [t.when, esc(`${pickupDay(o.pickupDate, lang)}, ${o.pickupWindow}`)],
+    [
+      t.when,
+      esc(
+        `${pickupDay(o.pickupDate, lang)}, ${windowFor(o.pickupWindow, lang)}`,
+      ),
+    ],
     // Paid by card: the refund goes out with the cancellation.
     ...(paidOnline(o)
       ? ([[t.total, esc(t.refunded)]] as [string, string][])
@@ -759,7 +764,7 @@ export function cancelledByOwner(o: Order) {
 ${t.cancelledIntro(o)}
 
 ${t.order}: ${orderSummary(o)} (${o.code})
-${t.when}: ${pickupDay(o.pickupDate, lang)}, ${o.pickupWindow}
+${t.when}: ${pickupDay(o.pickupDate, lang)}, ${windowFor(o.pickupWindow, lang)}
 
 ${next}${o.subscription ? '' : `\n${shop}`}
 

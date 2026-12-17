@@ -3,6 +3,7 @@ import Article from '../../layouts/Article.astro';
 import Photo from '../../components/Photo.astro';
 import { brand, isDemo, launchReady } from '../../lib/config';
 import { dayFormat, madridParts } from '../../lib/i18n';
+import { windowFor } from '../../lib/delivery';
 import { currentBake } from '../../lib/store';
 let current: Awaited<ReturnType<typeof currentBake>> | undefined;
 if (isDemo || launchReady) {
@@ -52,7 +53,7 @@ const place = {
             Wednesdays and Saturdays. The next pickup is on{' '}
             <strong>{dayFormat('en', current.pickupDate)}</strong>
             {current.pickupWindow
-              ? `, ${current.pickupWindow}`
+              ? `, ${windowFor(current.pickupWindow, 'en')}`
               : '. The pickup time is confirmed with the order'}
             . Orders close on {close!.weekday} {close!.day} at {close!.time} or
             when the bake is full.
