@@ -28,6 +28,7 @@ const copy = {
     until: (weekday: string, day: string, time: string) =>
       `Comandes fins ${weekday} ${day}, ${time}\u00a0h`,
     cta: 'Reservar',
+    closesIn: 'Tanca en',
   },
   es: {
     kicker: 'Navidad · hornadas de fiesta',
@@ -40,6 +41,7 @@ const copy = {
     until: (weekday: string, day: string, time: string) =>
       `Pedidos hasta el ${weekday} ${day}, ${time}\u00a0h`,
     cta: 'Reservar',
+    closesIn: 'Cierra en',
   },
   en: {
     kicker: 'Christmas · festive bakes',
@@ -52,6 +54,7 @@ const copy = {
     until: (weekday: string, day: string, time: string) =>
       `Orders until ${weekday} ${day}, ${time}${time.includes(':') ? '' : ':00'}`,
     cta: 'Order',
+    closesIn: 'Closes in',
   },
 }[lang];
 
@@ -63,13 +66,18 @@ const weekdayShort = (date: string) =>
     .format(new Date(`${date}T12:00:00Z`))
     .replace('.', '');
 
+// The countdown shows from a week before the close: the bake of next week
+// counts down beside the one on show, a later one only says its date.
+const COUNTDOWN_FROM_MS = 7 * 86400000;
+const now = Date.now();
 const stubs =
   isDemo || launchReady
     ? earlyBakesOpen()
         .filter((e) => e.pickupDate !== exclude)
         .map((e) => {
           const day = e.pickupDate.slice(-2);
-          const close = madridParts(lang, earlyBakeDeadline(e.pickupDate));
+          const deadline = earlyBakeDeadline(e.pickupDate);
+          const close = madridParts(lang, deadline);
           // «20 h», not «20:00 h».
           const time = close.time.endsWith(':00')
             ? String(Number(close.time.slice(0, 2)))
@@ -81,6 +89,8 @@ const stubs =
             night: copy.nights[day] ?? '',
             date: dayFormat(lang, `${e.pickupDate}T12:00:00Z`),
             until: copy.until(close.weekday, close.day, time),
+            countdown:
+              Date.parse(deadline) - now <= COUNTDOWN_FROM_MS ? deadline : null,
           };
         })
     : [];
@@ -117,6 +127,14 @@ const stubs =
               <em>{s.night}</em>
               <span class="visually-hidden">{s.date}</span>
               <span class="xmas-until">{s.until}</span>
+              {s.countdown && (
+                <span
+                  class="xmas-countdown"
+                  data-countdown={s.countdown}
+                  data-countdown-label={copy.closesIn}
+                  hidden
+                />
+              )}
             </span>
             <span class="xmas-cta">
               {copy.cta} <span aria-hidden="true">→</span>
@@ -138,6 +156,7 @@ const stubs =
     --accent: var(--rust);
     --num: var(--cobalt);
     --card-bg: var(--card);
+    --count-fg: var(--paper);
     display: grid;
     gap: 10px;
     margin: 0;
@@ -149,6 +168,7 @@ const stubs =
     --accent: var(--orange-soft);
     --num: var(--paper);
     --card-bg: transparent;
+    --count-fg: var(--cobalt);
   }
   .xmas-kicker {
     display: flex;
@@ -252,6 +272,21 @@ const stubs =
     font-size: var(--text-label);
     line-height: 1.35;
     letter-spacing: 0.04em;
+  }
+  .xmas-countdown {
+    justify-self: start;
+    margin-top: 3px;
+    padding: 3px 7px;
+    background: var(--num);
+    color: var(--count-fg);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .xmas-countdown[hidden] {
+    display: none;
   }
   .xmas-cta {
     align-self: center;
