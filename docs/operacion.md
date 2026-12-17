@@ -77,7 +77,8 @@ La noche en que cierra cada hornada (lunes y jueves a las 20:00; martes en las s
 - **Recetas**: `src/lib/recipes.ts` (2 dic 2026; manda sobre el recetario v2 donde choquen). Blanca, integral y masa madre: 575 g de harina por pan contando la del prefermento, 74,09 %, 12 g de sal, 1.013 g de masa por pan.
   - **Masa blanca** (poolish): `clasica` y todos los panes con relleno no integrales (`nueces`, `nueces-naranja`, `kalamata`, `pasas-pistachos`, `chocolate`). Una sola masa.
   - **Masa integral 60 %** (poolish): `integral` y los rellenos `…-integral`. Una sola masa.
-  - **Masa madre** (`masa-madre`): levain de T80 (120 g por pan), se amasa por separado. Levain 1:3:3 con al menos 20 g de margen.
+  - **Masa madre** (`masa-madre`): levain de T80 (120 g por pan), se amasa por separado. Levain = 120 g × panes × 1,07, refresco 1:2:2.
+  - **Poolish y merma**: el 30 % de la harina de cada pan de blanca e integral va como poolish; por la noche se hacen 180 g de Ylla + 180 g de agua por pan, en un solo bote salvo que pase del 40 % de su capacidad. Las masas de poolish y de masa madre llevan un 1,5 % de merma en cada ingrediente (el pan de leche no). Los parámetros viven arriba de `src/lib/recipes.ts`.
   - **Pan de leche** (`pan-de-leche`): su propio poolish en otro bote; en la masa, 194 g de poolish por pan. Con más de 2 panes, no probado.
   - **Poolish grande** (blanca + integral): 100 g Ylla + 100 g agua por pan, levadura al 0,375 %; repartido entre los botes según su capacidad, a 50 g, con aviso si un bote pasa del 40 %.
   - **Rellenos** por pan (propuesta pendiente de probar): nueces 60 g (+ 4 g de naranja), aceitunas 80 g + romero 3 g, pasas 20 + arándanos 20 + pistachos 32 g, chocolate 50 g.
@@ -88,6 +89,8 @@ La noche en que cierra cada hornada (lunes y jueves a las 20:00; martes en las s
   - `AMASADO_EMAIL`: destinatario.
   - `AMASADO_DIAS`: días en que puede salir, p. ej. `lunes,jueves`. Vacío: cualquier noche en que cierre una hornada (sigue solo los cambios de Navidad).
   - `AMASADO_LEVAIN_G`: levain por pan de masa madre (120 por defecto; 60–200). `AMASADO_STARTER_G` ya no se usa.
+  - `AMASADO_LEVAIN_RATIO`: refresco del levain, masa madre : T80 : agua (`1:2:2` por defecto).
+  - `AMASADO_MERMA`: merma de las masas (`1,015` por defecto). Por encima de `1,02` la hoja no se calcula.
   - `AMASADO_LEVADURA_PCT`: levadura del poolish grande (0,375 por defecto; 0,4 si reposa ~10,5 h).
   - `AMASADO_BOTES`: botes del poolish grande en litros (`4,0; 5,7` por defecto).
   - `AMASADO_RELLENOS`: cambiar gramos de un relleno por pan, en JSON, p. ej. `{"olivas_romero":{"aceitunas":70}}`. Claves: `nueces`, `nueces_naranja`, `olivas_romero`, `pasas_arandanos_pistachos`, `chocolate`.

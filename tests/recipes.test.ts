@@ -4,6 +4,7 @@ import {
   checkOk,
   computeSheet,
   defaultSettings,
+  chooseJars,
   extraFor,
   parseJars,
   settingsFromEnv,
@@ -34,41 +35,162 @@ const pantry = (s: Sheet, i: string) =>
 
 // ---- Casos de prueba del obrador (deben coincidir exactamente) ---------------
 
+test('hornada 022: integral ×2, masa madre ×3, pan de leche ×1', () => {
+  const s = computeSheet({ integral: 2, 'masa-madre': 3, 'pan-de-leche': 1 });
+  assert.ok(s.ok);
+  // Poolish de la noche: 180 + 180 g por pan, un solo bote.
+  const jars = s.tonight.filter((p) => /^poolish-\d$/.test(p.id));
+  assert.equal(jars.length, 1);
+  assert.deepEqual(pre(s, 'poolish-1'), {
+    ylla: 360,
+    agua: 360,
+    levadura: 1.35,
+  });
+  assert.match(jars[0]!.title, /bote de 4 L · 720 g/);
+  assert.deepEqual(pre(s, 'poolish-leche'), {
+    ylla: 110,
+    agua: 110,
+    levadura: 0.41,
+  });
+  // Levain: round(120 × 3 × 1,07) = 385 g, 1:2:2.
+  assert.deepEqual(pre(s, 'levain'), { madre: 77, t80: 154, agua: 154 });
+  assert.ok(
+    s.tonight
+      .find((p) => p.id === 'levain')!
+      .notes.some((n) =>
+        n.includes('Mañana usas 365 g (120 g por pan + merma)'),
+      ),
+  );
+  assert.deepEqual(dough(s, 'integral'), {
+    poolish: 700,
+    w200: 117,
+    t150: 700,
+    agua: 515,
+    sal: 24,
+  });
+  assert.equal(doughOf(s, 'integral').mass, 2056);
+  assert.deepEqual(dough(s, 'masa-madre'), {
+    levain: 365,
+    ylla: 956,
+    w200: 350,
+    t150: 262,
+    agua: 1114,
+    sal: 37,
+  });
+  assert.equal(doughOf(s, 'masa-madre').mass, 3084);
+  assert.deepEqual(dough(s, 'leche'), {
+    poolish: 194,
+    ylla: 363,
+    leche: 175,
+    huevo: 45,
+    mantequilla: 70,
+    azucar: 45,
+    sal: 9,
+    levadura: 2,
+  });
+  assert.equal(doughOf(s, 'leche').mass, 903);
+  // Despensa.
+  const hoy = Object.fromEntries(
+    s.pantry.filter((r) => r.tonight).map((r) => [r.ingredient, r.tonight]),
+  );
+  assert.deepEqual(hoy, {
+    ylla: 470,
+    t80: 154,
+    agua: 624,
+    levadura: 1.76, // en el email: 1,76 g (≈ 1,8 g)
+    madre: 77,
+  });
+  const manana = Object.fromEntries(
+    s.pantry.filter((r) => r.tomorrow).map((r) => [r.ingredient, r.tomorrow]),
+  );
+  assert.deepEqual(manana, {
+    ylla: 1319,
+    w200: 467,
+    t150: 962,
+    agua: 1629,
+    sal: 70,
+    levadura: 2,
+    leche: 175,
+    huevo: 45,
+    mantequilla: 70,
+    azucar: 45,
+    mantequillaPintar: 10,
+  });
+  // Merma: (2.056 − 2.026) + (3.084 − 3.039) = 75 g; harina ≈ 75 × 575/1.013
+  // + 7,5 × 2 = 58 g.
+  assert.deepEqual(s.loss, { factor: 1.015, dough: 75, flour: 58 });
+  for (const c of s.checks) assert.ok(c.ok && c.roundingOk, c.title);
+});
+
+test('hornada 021: masa madre ×2 + 1 blanca de aceitunas y romero', () => {
+  const s = computeSheet({ 'masa-madre': 2, kalamata: 1 });
+  assert.ok(s.ok);
+  assert.deepEqual(dough(s, 'blanca'), {
+    poolish: 350,
+    ylla: 205,
+    w200: 117,
+    t150: 87,
+    agua: 257,
+    sal: 12,
+  });
+  assert.equal(doughOf(s, 'blanca').mass, 1028);
+  assert.deepEqual(pre(s, 'poolish-1'), {
+    ylla: 180,
+    agua: 180,
+    levadura: 0.68,
+  });
+  assert.deepEqual(dough(s, 'masa-madre'), {
+    levain: 244,
+    ylla: 637,
+    w200: 233,
+    t150: 175,
+    agua: 743,
+    sal: 24,
+  });
+  assert.equal(doughOf(s, 'masa-madre').mass, 2056);
+  // round(120 × 2 × 1,07) = 257 g en 1:2:2.
+  assert.deepEqual(pre(s, 'levain'), { madre: 51, t80: 103, agua: 103 });
+  assert.deepEqual(s.loss, { factor: 1.015, dough: 45, flour: 33 });
+  // 1 pan blanco: lo que se pesa da 73,97 %: aviso de redondeo, sin bloquear.
+  const c = check(s, 'blanca');
+  assert.ok(c.ok);
+  assert.equal(c.roundingOk, false);
+  assert.equal(hyd(c.weighedHydration), 73.97);
+  assert.ok(s.warnings.some((w) => w.startsWith('Redondeo · Masa blanca')));
+});
+
 test('14 panes blancos', () => {
   const s = computeSheet({ clasica: 14 });
   assert.deepEqual(dough(s, 'blanca'), {
-    poolish: 2800,
-    ylla: 3836,
-    w200: 1610,
-    t150: 1204,
-    agua: 4564,
-    sal: 168,
+    poolish: 4902,
+    ylla: 2863,
+    w200: 1634,
+    t150: 1222,
+    agua: 3602,
+    sal: 171,
   });
   const c = check(s, 'blanca');
-  assert.equal(c.flour, 8050);
-  assert.equal(c.water, 5964);
+  assert.ok(Math.abs(c.flour - 575 * 14 * 1.015) < 1e-6);
   assert.equal(hyd(c.hydration), 74.09);
-  assert.equal(doughOf(s, 'blanca').mass, 14182);
+  assert.ok(c.roundingOk);
+  assert.equal(doughOf(s, 'blanca').mass, 14394);
   assert.ok(s.ok);
 });
 
 test('4 integrales', () => {
   const s = computeSheet({ integral: 4 });
   assert.deepEqual(dough(s, 'integral'), {
-    poolish: 800,
-    ylla: 200,
-    w200: 320,
-    t150: 1380,
-    agua: 1304,
-    sal: 48,
+    poolish: 1401,
+    w200: 233,
+    t150: 1401,
+    agua: 1029,
+    sal: 49,
   });
-  const c = check(s, 'integral');
-  assert.equal(c.flour, 2300);
-  assert.equal(c.water, 1704);
-  assert.equal(doughOf(s, 'integral').mass, 4052);
+  assert.equal(doughOf(s, 'integral').mass, 4113);
+  assert.ok(check(s, 'integral').ok);
 });
 
-test('3 panes de leche', () => {
+test('3 panes de leche: receta antigua, sin merma', () => {
   const s = computeSheet({ 'pan-de-leche': 3 });
   assert.deepEqual(dough(s, 'leche'), {
     poolish: 582,
@@ -86,11 +208,11 @@ test('3 panes de leche', () => {
   assert.equal(Math.round(c.water * 10) / 10, 882.6);
   assert.equal(hyd(c.hydration), 63.96);
   assert.ok(c.ok);
-  // Su poolish va aparte: 100 + 100 + 0,375 % por pan.
+  // Su poolish va aparte: 110 + 110 + 0,375 % por pan.
   assert.deepEqual(pre(s, 'poolish-leche'), {
-    ylla: 300,
-    agua: 300,
-    levadura: 1.13,
+    ylla: 330,
+    agua: 330,
+    levadura: 1.24,
   });
   assert.ok(
     !s.tonight.some(
@@ -99,48 +221,27 @@ test('3 panes de leche', () => {
   );
   assert.ok(s.warnings.some((w) => w.includes('no está probada')));
   assert.equal(pantry(s, 'mantequillaPintar').tomorrow, 30);
+  assert.equal(s.loss.dough, 0);
 });
 
-test('2 de masa madre con levain 120 g/pan', () => {
-  const s = computeSheet({ 'masa-madre': 2 });
-  assert.deepEqual(dough(s, 'masa-madre'), {
-    levain: 240,
-    ylla: 628,
-    w200: 230,
-    t150: 172,
-    agua: 732,
-    sal: 24,
+test('poolish: un solo bote; en dos solo si pasa del 40 %', () => {
+  // 4 panes = 1.440 g: cabe en el de 4 L (1.600 g).
+  let s = computeSheet({ clasica: 4 });
+  assert.deepEqual(
+    s.tonight.filter((p) => /^poolish-\d$/.test(p.id)).map((p) => p.title),
+    ['Poolish · bote de 4 L · 1.440 g'],
+  );
+  // 6 panes = 2.160 g: no cabe en el de 4 L, sí en el de 5,7 L (2.280 g).
+  s = computeSheet({ clasica: 3, integral: 3 });
+  assert.deepEqual(pre(s, 'poolish-1'), {
+    ylla: 1080,
+    agua: 1080,
+    levadura: 4.05,
   });
-  const c = check(s, 'masa-madre');
-  assert.equal(c.flour, 1150);
-  assert.equal(c.water, 852);
-  // Levain 1:3:3 con al menos 20 g de margen sobre los 240 g.
-  const l = pre(s, 'levain');
-  assert.equal(l.t80, l.madre! * 3);
-  assert.equal(l.agua, l.madre! * 3);
-  const made = l.madre! + l.t80! + l.agua!;
-  assert.ok(made >= 260, `levain ${made}`);
-  assert.ok(made - 240 < 27);
-});
-
-test('poolish de 18 panes (blanca + integral)', () => {
-  const s = computeSheet({ clasica: 10, 'kalamata-integral': 2, integral: 6 });
-  assert.deepEqual(s.poolish, {
-    n: 18,
-    flour: 1800,
-    water: 1800,
-    yeast: 6.75,
-  });
-  const jars = s.tonight.filter((p) => /^poolish-\d$/.test(p.id));
-  const sum = (i: string) =>
-    jars.reduce(
-      (a, p) => a + p.lines.find((l) => l.ingredient === i)!.total,
-      0,
-    );
-  assert.equal(sum('ylla'), 1800);
-  assert.equal(sum('agua'), 1800);
-  assert.equal(Math.round(sum('levadura') * 100) / 100, 6.75);
-  // Repartido según la capacidad (4,0 y 5,7 L), a 50 g.
+  assert.match(s.tonight[0]!.title, /bote de 5,7 L · 2.160 g/);
+  assert.ok(!s.warnings.some((w) => w.includes('40 %')));
+  // 10 panes = 3.600 g: en los dos, según su capacidad, a 50 g.
+  s = computeSheet({ clasica: 6, integral: 4 });
   assert.deepEqual(pre(s, 'poolish-1'), {
     ylla: 750,
     agua: 750,
@@ -151,9 +252,51 @@ test('poolish de 18 panes (blanca + integral)', () => {
     agua: 1050,
     levadura: 3.94,
   });
-  // Cada masa se lleva el poolish de sus panes.
-  assert.equal(dough(s, 'blanca').poolish, 2000);
-  assert.equal(dough(s, 'integral').poolish, 1600);
+  assert.ok(!s.warnings.some((w) => w.includes('40 %')));
+  // Cada masa se lleva el poolish de sus panes (345 g × merma).
+  assert.equal(dough(s, 'blanca').poolish, 2101);
+  assert.equal(dough(s, 'integral').poolish, 1401);
+  // 11 panes ya no caben sin pasar del 40 %.
+  assert.ok(
+    computeSheet({ clasica: 11 }).warnings.some((w) => w.includes('40 %')),
+  );
+});
+
+test('merma: por encima de 1,02 no se calcula', () => {
+  assert.throws(
+    () =>
+      computeSheet(
+        { clasica: 1 },
+        {},
+        { ...defaultSettings, lossFactor: 1.021 },
+      ),
+    /merma/,
+  );
+  assert.ok(
+    computeSheet({ clasica: 1 }, {}, { ...defaultSettings, lossFactor: 1.02 })
+      .ok,
+  );
+  const env = settingsFromEnv({ AMASADO_MERMA: '1,03' });
+  assert.throws(() => computeSheet({ clasica: 1 }, {}, env.settings));
+  // Sin merma: la receta exacta.
+  const s = computeSheet(
+    { clasica: 2 },
+    {},
+    { ...defaultSettings, lossFactor: 1 },
+  );
+  assert.equal(doughOf(s, 'blanca').mass, 2026);
+  assert.equal(dough(s, 'blanca').ylla, 403);
+});
+
+test('integral: si el poolish y la T150 pasan de 575 g, aviso y sin calcular', () => {
+  const s = computeSheet(
+    { integral: 2, clasica: 1 },
+    {},
+    { ...defaultSettings, poolishPct: 0.45 },
+  );
+  assert.equal(s.ok, false);
+  assert.ok(s.warnings[0]!.startsWith('NO CUADRA · Masa integral 60 %'));
+  assert.ok(!s.doughs.some((d) => d.key === 'integral'));
 });
 
 // ---- Masas, rellenos y reparto -------------------------------------------------
@@ -181,7 +324,7 @@ test('todos los rellenos no integrales van en la masa blanca', () => {
       ['sin', 2, 2026, 0, 1013],
       ['nueces_naranja', 1, 1013, 64, 1077],
       ['olivas_romero', 1, 1013, 83, 1096],
-      ['pasas_arandanos_pistachos', 1, 1013, 72, 1085],
+      ['pasas_arandanos_pistachos', 1, 1013, 105, 1118],
       ['chocolate', 1, 1013, 50, 1063],
     ],
   );
@@ -198,22 +341,28 @@ test('todos los rellenos no integrales van en la masa blanca', () => {
       naranja: 4,
       aceitunas: 80,
       romero: 3,
-      pasas: 20,
-      arandanos: 20,
-      pistachos: 32,
+      pasas: 35,
+      arandanos: 35,
+      pistachos: 35,
       chocolate: 100,
     },
   );
 });
 
 test('despensa: hoy (poolish y levain) y mañana', () => {
-  const s = computeSheet({ clasica: 14, 'masa-madre': 2 });
-  assert.equal(pantry(s, 'ylla').tonight, 1400);
-  assert.equal(pantry(s, 'ylla').tomorrow, 3836 + 628);
-  assert.equal(pantry(s, 'agua').tonight, 1400 + pre(s, 'levain').agua!);
-  assert.equal(pantry(s, 'agua').tomorrow, 4564 + 732);
+  const s = computeSheet({ clasica: 4, 'masa-madre': 2 });
+  assert.equal(pantry(s, 'ylla').tonight, 720);
+  assert.equal(
+    pantry(s, 'ylla').tomorrow,
+    dough(s, 'blanca').ylla! + dough(s, 'masa-madre').ylla!,
+  );
+  assert.equal(pantry(s, 'agua').tonight, 720 + pre(s, 'levain').agua!);
+  assert.equal(
+    pantry(s, 'agua').tomorrow,
+    dough(s, 'blanca').agua! + dough(s, 'masa-madre').agua!,
+  );
   assert.equal(pantry(s, 't80').tonight, pre(s, 'levain').t80);
-  assert.equal(pantry(s, 'levadura').tonight, 5.25);
+  assert.equal(pantry(s, 'levadura').tonight, 2.7);
   assert.equal(pantry(s, 'levadura').tomorrow, 0);
   assert.equal(pantry(s, 'poolish').tomorrow, 0);
   assert.equal(pantry(s, 'levain').tomorrow, 0);
@@ -227,25 +376,22 @@ test('hornadas: hogazas ÷ 6 en el Rofco; leche aparte', () => {
 
 // ---- Botes ---------------------------------------------------------------------
 
-test('botes: reparto a 50 g y aviso por encima del 40 %', () => {
+test('botes: reparto a 50 g y lectura de AMASADO_BOTES', () => {
   assert.deepEqual(splitJars(3600, [4, 5.7]), [
     { litres: 4, mass: 1500 },
     { litres: 5.7, mass: 2100 },
   ]);
+  assert.deepEqual(chooseJars(1600, [5.7, 4]), [{ litres: 4, mass: 1600 }]);
+  assert.deepEqual(chooseJars(2280, [4, 5.7]), [{ litres: 5.7, mass: 2280 }]);
+  assert.equal(chooseJars(2300, [4, 5.7]).length, 2);
   assert.deepEqual(parseJars('4,0; 5,7'), [4, 5.7]);
   assert.deepEqual(parseJars('4.0,5.7'), [4, 5.7]);
   assert.deepEqual(parseJars('4 5,7 L'), [4, 5.7]);
-  // 20 panes = 4.000 g: 1.650 g en el de 4 L (> 1.600 g).
-  const s = computeSheet({ clasica: 20 });
-  assert.ok(s.warnings.some((w) => w.includes('bote de 4 L')));
-  assert.ok(
-    !computeSheet({ clasica: 18 }).warnings.some((w) => w.includes('40 %')),
-  );
 });
 
 // ---- Invariantes -----------------------------------------------------------------
 
-test('74,0–74,2 % y 575 g de harina por pan, de 1 a 60 panes', () => {
+test('74,09 %, 575 g de harina por pan × merma y redondeo ±0,1 %, de 1 a 60 panes', () => {
   for (const levain of [100, 120, 140])
     for (let n = 1; n <= 60; n++) {
       const s = computeSheet(
@@ -256,13 +402,22 @@ test('74,0–74,2 % y 575 g de harina por pan, de 1 a 60 panes', () => {
       for (const key of ['blanca', 'integral', 'masa-madre']) {
         const c = check(s, key);
         const loaves = key === 'blanca' ? 2 * n : n;
-        assert.ok(
-          hyd(c.hydration) >= 74.0 && hyd(c.hydration) <= 74.2,
-          `${key} ×${n}: ${c.hydration}`,
+        assert.equal(hyd(c.hydration), 74.09, `${key} ×${n}`);
+        assert.ok(Math.abs(c.flour - 575 * loaves * 1.015) < 1e-6);
+        assert.ok(Math.abs(c.water - 426 * loaves * 1.015) < 1e-6);
+        // La masa es la suma de lo redondeado: 1.013 × N × 1,015 ± 3 g.
+        const d = doughOf(s, key);
+        assert.equal(
+          d.mass,
+          d.lines.reduce((a, l) => a + l.total, 0),
         );
-        assert.equal(c.flour, 575 * loaves);
-        assert.equal(c.water, 426 * loaves);
-        assert.equal(doughOf(s, key).mass, 1013 * loaves);
+        assert.ok(Math.abs(d.mass - 1013 * loaves * 1.015) <= 3);
+        // A partir de 2 panes, lo que se pesa ya queda a ±0,1 %.
+        if (loaves >= 2)
+          assert.ok(
+            c.roundingOk,
+            `${key} ×${loaves}: ${c.weighedHydration} (levain ${levain})`,
+          );
       }
       assert.ok(s.ok);
     }
@@ -315,8 +470,8 @@ test('sin receta aparte; id desconocido: pan no reconocido', () => {
 
 test('lo que supondría un pedido dudoso', () => {
   assert.deepEqual(extraFor({ clasica: 1, kalamata: 1 }), [
-    '+400 g de poolish (200 Ylla + 200 agua + 0,75 g de levadura)',
-    '+2.026 g de masa blanca (poolish) y 83 g de relleno',
+    '+720 g de poolish (360 Ylla + 360 agua + 1,35 g de levadura)',
+    '+2.056 g de masa blanca (poolish) y 83 g de relleno',
     '+2 hogazas en el Rofco',
   ]);
   assert.deepEqual(extraFor({ banana: 1 }), ['1 × Banana bread sin calcular']);
@@ -330,15 +485,21 @@ test('parámetros: levain, levadura, botes y rellenos', () => {
     AMASADO_LEVADURA_PCT: '0,4',
     AMASADO_BOTES: '3; 6',
     AMASADO_RELLENOS: '{"olivas_romero":{"aceitunas":70}}',
+    AMASADO_LEVAIN_RATIO: '1:3:3',
+    AMASADO_MERMA: '1,01',
   });
   assert.equal(ok.settings.levainPerLoaf, 110);
+  assert.deepEqual(ok.settings.levainRatio, [1, 3, 3]);
+  assert.equal(ok.settings.lossFactor, 1.01);
   assert.equal(ok.settings.poolishYeastPct, 0.4);
   assert.deepEqual(ok.settings.jars, [3, 6]);
   assert.deepEqual(ok.warnings, []);
   const s = computeSheet({ kalamata: 10, 'masa-madre': 2 }, {}, ok.settings);
-  assert.equal(s.poolish.yeast, 4);
-  assert.equal(dough(s, 'masa-madre').ylla, 638); // (374 − 55) × 2
-  assert.equal(dough(s, 'masa-madre').agua, 742); // (426 − 55) × 2
+  assert.equal(s.poolish.yeast, 7.2); // 1.800 g × 0,4 %
+  assert.equal(dough(s, 'masa-madre').ylla, 644); // (374 − 55) × 2 × 1,01
+  assert.equal(dough(s, 'masa-madre').agua, 749); // (426 − 55) × 2 × 1,01
+  // round(110 × 2 × 1,07) = 235 g en 1:3:3: 34 + 101 + 100.
+  assert.deepEqual(pre(s, 'levain'), { madre: 34, t80: 101, agua: 100 });
   assert.equal(
     s.toppings.find((t) => t.ingredient === 'aceitunas')!.total,
     700,
@@ -350,10 +511,14 @@ test('parámetros: levain, levadura, botes y rellenos', () => {
     AMASADO_BOTES: 'mucho',
     AMASADO_RELLENOS: '{"pizza":{"queso":1}}',
     AMASADO_STARTER_G: '105',
+    AMASADO_LEVAIN_RATIO: '1-2-2',
+    AMASADO_MERMA: '0,9',
   });
   assert.equal(bad.settings.levainPerLoaf, 120);
   assert.deepEqual(bad.settings.jars, [4, 5.7]);
-  assert.equal(bad.warnings.length, 4);
+  assert.deepEqual(bad.settings.levainRatio, [1, 2, 2]);
+  assert.equal(bad.settings.lossFactor, 1.015);
+  assert.equal(bad.warnings.length, 6);
 });
 
 test('masa madre en vez de poolish: aceitunas, nueces e integral', () => {
@@ -381,12 +546,13 @@ test('masa madre en vez de poolish: aceitunas, nueces e integral', () => {
   // La integral de masa madre: el Integral 60 % y las aceitunas en integral.
   const mmi = doughOf(s, 'masa-madre-integral');
   assert.equal(mmi.n, 2);
+  // Con la merma, como la masa madre blanca.
   assert.deepEqual(dough(s, 'masa-madre-integral'), {
-    levain: 240,
-    ylla: 180,
-    w200: 160,
-    t150: 690,
-    agua: 732,
+    levain: 244,
+    ylla: 183,
+    w200: 162,
+    t150: 700,
+    agua: 743,
     sal: 24,
   });
   assert.ok(check(s, 'masa-madre-integral').ok);

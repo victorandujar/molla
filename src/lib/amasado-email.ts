@@ -1,7 +1,8 @@
 // Email de la hoja de amasado. Se lee en el orden en que se trabaja:
 // resumen, esta noche, mañana masa por masa, reparto por sabor, toppings,
-// despensa, comprobación, hornadas y avisos. En castellano; solo para el
-// obrador. Si alguna masa no cuadra, no lleva cifras: solo el aviso.
+// despensa, comprobación, hornadas, avisos y, al final, el margen por merma.
+// En castellano; solo para el obrador. Si alguna masa no cuadra, no lleva
+// cifras: solo el aviso.
 import {
   extraFor,
   fmt,
@@ -72,7 +73,8 @@ type Table = {
   notes?: string[];
 };
 type Block = {
-  title: string;
+  // Sin título: una línea suelta (el margen por merma, al final).
+  title?: string;
   tone?: 'warn' | 'quiet';
   paragraphs: string[];
   tables: Table[];
@@ -240,21 +242,21 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
         title: 'Comprobación por masa',
         tone: 'quiet',
         paragraphs: [
-          'Harina y agua contando lo del poolish o el levain. Hidratación = agua ÷ harina × 100.',
+          'Harina y agua de lo que pesas (con la merma), contando lo del poolish o el levain. Hidratación = agua ÷ harina × 100: 74,09 % en blanca, integral y masa madre (±0,1 % por el redondeo); 63,9–64 % en el pan de leche.',
         ],
         tables: [
           {
             head: ['Masa', 'Harina', 'Agua', 'Hidrat.', 'Por pan'],
             rows: sheet.checks.map((c) => [
-              `${c.ok ? '✓' : '✗'} ${c.title}`,
-              grams(Math.round(c.flour)),
-              grams(Math.round(c.water * 10) / 10),
-              `${fmt(c.hydration, 2)} %`,
+              `${c.ok ? (c.roundingOk ? '✓' : '≈') : '✗'} ${c.title}`,
+              grams(Math.round(c.weighedFlour * 10) / 10),
+              grams(Math.round(c.weighedWater * 10) / 10),
+              `${fmt(c.weighedHydration, 2)} %`,
               grams(Math.round(c.perLoaf)),
             ]),
             notes: sheet.checks.map(
               (c) =>
-                `${c.title}: harina = ${c.flourCalc} (tiene que dar ${fmt(c.expectedFlour)}). Agua = ${c.waterCalc}. Masa total ${grams(Math.round(c.mass))}.`,
+                `${c.title}: harina = ${c.flourCalc} (receta: ${fmt(c.expectedFlour)}). Agua = ${c.waterCalc}. Masa total ${grams(Math.round(c.mass))}.`,
             ),
           },
         ],
@@ -303,6 +305,16 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
           ]
         : [],
     });
+
+  // 10. Margen por merma
+  if (sheet.ok && sheet.loss.dough)
+    out.push({
+      tone: 'quiet',
+      paragraphs: [
+        `Margen por merma incluido: +${fmt(sheet.loss.dough)} g de masa en total (≈ ${fmt(sheet.loss.flour)} g de harina)`,
+      ],
+      tables: [],
+    });
   return out;
 }
 
@@ -311,7 +323,7 @@ function blocks(sheet: Sheet, meta: SheetMeta): Block[] {
 export function sheetText(sheet: Sheet, meta: SheetMeta) {
   const lines: string[] = [];
   for (const b of blocks(sheet, meta)) {
-    lines.push('', b.title.toUpperCase(), '');
+    lines.push('', ...(b.title ? [b.title.toUpperCase(), ''] : []));
     for (const p of b.paragraphs) lines.push(p);
     for (const t of b.tables) {
       if (t.caption) lines.push('', t.caption);
@@ -373,7 +385,10 @@ export function sheetHtml(sheet: Sheet, meta: SheetMeta) {
           return `${t.caption ? `<h3 style="font-size:16px;margin:18px 0 4px;color:#2b2118">${esc(t.caption)}</h3>` : ''}${table}${notes ? `<ul style="margin:8px 0 0;padding-left:18px;color:#6b5a45;font-size:13px">${notes}</ul>` : ''}`;
         })
         .join('');
-      return `<section style="margin:0 0 26px;${box}${size}"><h2 style="font-size:19px;margin:0 0 8px;color:#2b2118">${esc(b.title)}</h2>${paras}${tables}</section>`;
+      const title = b.title
+        ? `<h2 style="font-size:19px;margin:0 0 8px;color:#2b2118">${esc(b.title)}</h2>`
+        : '';
+      return `<section style="margin:0 0 26px;${box}${size}">${title}${paras}${tables}</section>`;
     })
     .join('');
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(sheetSubject(sheet, meta))}</title></head><body style="margin:0;background:#f6f1e7;color:#2b2118;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.45"><div style="max-width:640px;margin:0 auto;padding:20px 16px;background:#fffdf8">${body}</div></body></html>`;

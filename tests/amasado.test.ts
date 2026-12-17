@@ -70,7 +70,7 @@ test('el email lleva los bloques, lo no calculado y los pedidos dudosos', () => 
   assert.ok(text.includes('Aparte, sin receta aquí (no se calcula)'));
   assert.ok(text.includes('Banana bread · 1'));
   assert.ok(text.includes('045-ABCD'));
-  assert.ok(text.includes('Si lo sumas: +200 g de poolish'));
+  assert.ok(text.includes('Si lo sumas: +360 g de poolish'));
   assert.ok(
     text.includes('pieza = 1.013 g de masa + 83 g de relleno = 1.096 g'),
   );
@@ -80,7 +80,23 @@ test('el email lleva los bloques, lo no calculado y los pedidos dudosos', () => 
   );
   assert.ok(text.includes('en el RMG a 170 °C'));
   assert.ok(text.includes('74,09 %'));
-  assert.ok(text.includes('Masa total · 3.039 g'));
+  assert.ok(text.includes('Masa total · 3.086 g'));
+  assert.ok(
+    text.includes(
+      'Poolish del 30 % por pan: apunta cómo sale la miga y la corteza.',
+    ),
+  );
+  assert.ok(
+    text.includes(
+      'Cantidades con 1,5 % de merma; pesa y divide 1.013 g por pan.',
+    ),
+  );
+  assert.ok(text.includes('Mañana usas 487 g (120 g por pan + merma)'));
+  // La última línea: el margen por merma.
+  assert.match(
+    text,
+    /Margen por merma incluido: \+\d+ g de masa en total \(≈ \d+ g de harina\)$/,
+  );
   assert.ok(html.includes('Levain · para masa madre (4)'));
   assert.ok(text.includes('Poolish del pan de leche (1)'));
   assert.ok(!/\b[ABC] ·/.test(text), 'sin letras A/B/C');
