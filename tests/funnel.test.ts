@@ -278,28 +278,29 @@ test('weekly emails carry the personal invite link of customers only', () => {
   assert.doesNotMatch(without.html, /Convida un veí: un croissant/);
 });
 
-test('Christmas: the Wednesday bake moves to Thursday 24 and 31, still one bake open', async () => {
+test('Christmas: Wednesday and Saturday bake as usual; the 24th and 31st are extra', async () => {
   const { weeklyCyclePlan } = await import('../src/lib/domain');
   const at = (iso: string) => weeklyCyclePlan(new Date(iso));
-  // Thursday 17 Dec after 20:00 (CET): Saturday 19 has closed, Thursday 24 opens.
-  assert.deepEqual(
-    (({ pickupDate, deadline }) => ({ pickupDate, deadline }))(
-      at('2026-12-17T19:30:00Z'),
-    ),
-    { pickupDate: '2026-12-24', deadline: '2026-12-22T19:00:00.000Z' },
-  );
-  // Tuesday 22 before 20:00: still Thursday 24; after 20:00, Saturday 26.
-  assert.equal(at('2026-12-22T18:59:00Z').pickupDate, '2026-12-24');
-  assert.equal(at('2026-12-22T19:01:00Z').pickupDate, '2026-12-26');
-  // Thursday 24 after 20:00: Thursday 31 (closes Tuesday 29).
-  assert.deepEqual(
-    (({ pickupDate, deadline }) => ({ pickupDate, deadline }))(
-      at('2026-12-24T19:30:00Z'),
-    ),
-    { pickupDate: '2026-12-31', deadline: '2026-12-29T19:00:00.000Z' },
-  );
-  assert.equal(at('2026-12-29T19:01:00Z').pickupDate, '2027-01-02');
-  // January is back to Wednesday and Saturday.
+  const plan = (iso: string) =>
+    (({ pickupDate, deadline }) => ({ pickupDate, deadline }))(at(iso));
+  // Thursday 17 Dec after 20:00 (CET): Saturday 19 has closed, Wednesday 23
+  // opens and closes on Monday 21 at 20:00.
+  assert.deepEqual(plan('2026-12-17T19:30:00Z'), {
+    pickupDate: '2026-12-23',
+    deadline: '2026-12-21T19:00:00.000Z',
+  });
+  // Monday 21 after 20:00: Saturday 26 (closes Thursday 24).
+  assert.equal(at('2026-12-21T19:01:00Z').pickupDate, '2026-12-26');
+  // Thursday 24 after 20:00: Wednesday 30 (closes Monday 28).
+  assert.deepEqual(plan('2026-12-24T19:30:00Z'), {
+    pickupDate: '2026-12-30',
+    deadline: '2026-12-28T19:00:00.000Z',
+  });
+  // Monday 28 after 20:00: Saturday 2 January (closes Thursday 31).
+  assert.deepEqual(plan('2026-12-28T19:01:00Z'), {
+    pickupDate: '2027-01-02',
+    deadline: '2026-12-31T19:00:00.000Z',
+  });
   assert.equal(at('2027-01-02T19:01:00Z').pickupDate, '2027-01-06');
   // An ordinary week is unchanged.
   assert.equal(at('2026-11-05T19:01:00Z').pickupDate, '2026-11-11');

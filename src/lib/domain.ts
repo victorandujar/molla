@@ -425,14 +425,11 @@ export const bakeDays = [
   { weekday: 3, closesDaysBefore: 2 },
   { weekday: 6, closesDaysBefore: 2 },
 ] as const;
-// Holiday weeks: a bake day moved to another date (pickup dates in Madrid).
-// Christmas Eve and New Year's Eve 2026 fall on Thursdays, so those weeks the
-// Wednesday bake moves to Thursday; it still closes two days before (Tuesday
-// at 20:00) and the Saturday bake opens when it closes, as any other week.
-export const bakeDateOverrides: Record<string, string> = {
-  '2026-12-23': '2026-12-24',
-  '2026-12-30': '2026-12-31',
-};
+// Holiday weeks: a bake day moved to another date (pickup dates in Madrid),
+// e.g. { '2027-04-07': '2027-04-08' }. Christmas 2026 moves none: the 24th
+// and the 31st are early bakes of their own (below), on top of the usual
+// Wednesday and Saturday bakes of those weeks.
+export const bakeDateOverrides: Record<string, string> = {};
 // Special bakes that take orders early, alongside the weekly one: they open
 // on `opensOn` (Madrid) and close two days before pickup at 20:00, like a
 // Wednesday bake. The weekly cycle shows them on their own page (/nadal) and

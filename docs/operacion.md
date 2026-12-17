@@ -105,7 +105,7 @@ Los mismos crons envían, sin intervención, el aviso «hornada abierta» (lunes
 
 ## Navidad 2026 (y otras fechas especiales)
 
-- **Calendario**: el 24 y el 31 de diciembre caen en jueves, así que esas dos semanas la hornada del miércoles pasa al jueves (`bakeDateOverrides` en `src/lib/domain.ts`). En enero vuelve el miércoles y el sábado.
+- **Calendario**: las semanas del 24 y del 31 de diciembre hay hornada el miércoles (23 y 30) y el sábado (26 y 2 de enero) como siempre, y además la del jueves 24 y la del jueves 31. Si algún día hay que mover una hornada de fecha, se hace en `bakeDateOverrides` (`src/lib/domain.ts`).
 - **Reserva anticipada**: las hornadas del 24 y del 31 se crean solas el **1 de diciembre** y admiten pedidos desde ese día hasta el martes anterior a las 20:00 (el 22 y el 29), **a la vez** que la hornada de cada semana. Cada una tiene su propio cupo, copiado de la hornada semanal (25). Se reservan en `/nadal` (`/es/navidad`), con `?dia=24` o `?dia=31`; la portada enlaza ahí con un aviso naranja mientras estén abiertas. En `/gestio` elige la hornada del 24 o del 31 en el selector para ver sus pedidos. Se configuran en `earlyBakes` (`src/lib/domain.ts`). Si cambias su cupo con `bake:prod -- capacity`, no afecta a las semanales.
 - **Emails**: tres envíos a la lista confirmada, definidos en `src/lib/campaigns.ts`: el 1 de diciembre (anuncio, con botones para reservar ya el 24 y el 31), el 18 (recordatorio de Nochebuena) y el 27 (recordatorio de Nochevieja). Todos llevan directamente a `/nadal`. Los dos últimos se saltan a quien ya ha pedido para ese día. Los envía la tarea diaria (~17:00) y, si un día falla, los reintenta los dos días siguientes. Cada persona recibe cada campaña una vez.
 - **Panettone**: no está a la venta. El email del 1 de diciembre dice que lo estás probando y pide responder si interesa; las respuestas te llegan a ti (`CONTACT_EMAIL`). Para quitar ese párrafo, `panettoneTeaser = false` en `src/lib/campaigns.ts`. Si decides venderlo, hay que añadirlo como producto (precio, cupo y una migración), como se hizo con la bollería.
@@ -175,12 +175,12 @@ Tras añadir una variable hay que volver a desplegar. Cada clic en el canal cuen
 
 Todo vive en `src/lib/delivery.ts` (`shippingRates`, `FREE_SHIPPING_BAIX`, `FREE_SHIPPING_BARCELONA`, `BARCELONA_MINIMUM`); los textos de la web y los emails se generan a partir de esos números.
 
-| Zona | Envío | Gratis desde | Pedido mínimo | Días |
-|---|---|---|---|---|
-| Recogida en Sant Boi | gratis | — | — | miércoles y sábado |
-| Zona 1 (Baix Llobregat) | 1 € | 20 € | — | miércoles y sábado |
-| Zonas 2 y 3 (Baix Llobregat) | 1,50 € | 20 € | — | miércoles y sábado |
-| Zona 4: Barcelona | 3,50 € | 35 € | 15 € | solo sábado (12–14 h) |
+| Zona                         | Envío  | Gratis desde | Pedido mínimo | Días                  |
+| ---------------------------- | ------ | ------------ | ------------- | --------------------- |
+| Recogida en Sant Boi         | gratis | —            | —             | miércoles y sábado    |
+| Zona 1 (Baix Llobregat)      | 1 €    | 20 €         | —             | miércoles y sábado    |
+| Zonas 2 y 3 (Baix Llobregat) | 1,50 € | 20 €         | —             | miércoles y sábado    |
+| Zona 4: Barcelona            | 3,50 € | 35 €         | 15 €          | solo sábado (12–14 h) |
 
 - Las entregas del Pan fijo nunca pagan envío. Un Pan fijo en Barcelona solo puede ser de sábado y de 15 € por entrega como mínimo.
 - El envío va incluido en el total del pedido (`total`) y se guarda aparte en `shipping`. Los pedidos anteriores a este cambio no tienen `shipping` y siguen siendo gratis aunque se editen.

@@ -93,9 +93,14 @@ test(
       assert.equal((await store.bookableBake(xmas[0]!.id))?.reserved, 2);
       assert.equal(await store.bookableBake('hornada-020'), null);
 
-      // 17 December: the 24th becomes the bake of the week, without a duplicate.
+      // 17 December after 20:00: Wednesday 23 opens as the bake of the week;
+      // the 24th stays as it was, one bake, with its own close.
       await store.runWeeklyBakeCycle(new Date('2026-12-17T19:30:00Z'));
       const dec17 = await bakes();
+      assert.equal(
+        dec17.find((b) => b.day === '2026-12-23')?.deadline,
+        '2026-12-21T19:00:00.000Z',
+      );
       assert.equal(dec17.filter((b) => b.day === '2026-12-24').length, 1);
       assert.equal(
         dec17.find((b) => b.day === '2026-12-24')?.deadline,
