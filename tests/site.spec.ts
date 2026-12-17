@@ -1547,6 +1547,10 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
   await expect(page.locator('#manual .admin-notice')).toContainText(
     'Pedido apuntado',
   );
+  // A pickup says so plainly: where it is collected.
+  await expect(page.locator('#pedidos')).toContainText(
+    'Recoge en Sant Boi · delante del Mercat de la Muntanyeta',
+  );
   const orders = (await readData()).orders;
   expect(orders).toHaveLength(1);
   expect(orders[0].name).toBe('Clara Insta');

@@ -1,5 +1,6 @@
 ---
 // How to reach the customer and where the order goes.
+import { brand } from '../../lib/config';
 import { hasMailbox } from '../../lib/domain';
 import { onTheWay } from '../../lib/gestio/messages';
 import { mapsHref, telHref, whatsappHref } from '../../lib/gestio/format';
@@ -49,5 +50,13 @@ const { order: o } = Astro.props;
       </a>
     )}
     {o.delivery.notes && <span>Si no está: {o.delivery.notes}</span>}
+  </p>
+)}
+{!o.delivery && (
+  <p class="admin-contact">
+    <strong>
+      Recoge en Sant Boi · {brand.pickupPlace.es} ·{' '}
+      {o.pickupWindow || 'franja sin definir'}
+    </strong>
   </p>
 )}

@@ -1,6 +1,7 @@
 ---
 // One stop of the round, made for the phone in the car: who, where, whether
 // to collect money, and big buttons.
+import { brand } from '../../lib/config';
 import { orderSummary } from '../../lib/domain';
 import {
   doorPayment,
@@ -83,6 +84,14 @@ const movable = n !== undefined;
         <strong>Sin dirección · {town}</strong>
       )}
       {o.delivery.notes && <span>Si no está: {o.delivery.notes}</span>}
+    </p>
+  )}
+  {!o.delivery && (
+    <p class="route-where">
+      <strong>
+        Recoge en Sant Boi · {brand.pickupPlace.es}
+        {o.pickupWindow ? ` · ${o.pickupWindow}` : ''}
+      </strong>
     </p>
   )}
   {!done && (

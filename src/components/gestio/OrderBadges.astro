@@ -18,6 +18,9 @@ const gifts = giftCroissants(o);
   <span class="admin-badge" data-pay={o.payment?.status}>
     {payBadge(o)}
   </span>
+  <span class="admin-badge" data-where={o.delivery ? 'home' : 'pickup'}>
+    {o.delivery ? 'A domicilio' : 'Recoge en Sant Boi'}
+  </span>
   {prepay && <span class="admin-badge">Paga con tarjeta (no recogió)</span>}
   {o.business && <span class="admin-badge">Negocio · precios B2B</span>}
   {o.subscription && <span class="admin-badge">Pan fijo</span>}
