@@ -2,7 +2,8 @@
 -- Thursday 24 in Wednesday 23's bake, several times each. For each of them,
 -- the latest live order moves to the 24th's bake (as «Cambiar de hornada»
 -- does) and the repeats are cancelled without email (as «Borrar sin avisar»).
--- It only acts if the repeats are true copies (same lines, same delivery);
+-- The latest is kept because a repeat noted later may correct the address or
+-- the phone. It only acts if the repeats are copies (same lines, same town);
 -- otherwise it stops the deploy and lists what it found, changing nothing.
 -- Without both bakes or without those orders (another database) it does nothing.
 DO $$
@@ -27,9 +28,7 @@ BEGIN
       lower(split_part(trim(o.snapshot->>'name'), ' ', 1)) AS person,
       coalesce((SELECT string_agg(i.product_id || 'x' || i.quantity, ',' ORDER BY i.product_id)
         FROM order_items i WHERE i.order_id = o.id), '')
-        || '|' || coalesce(o.snapshot->'delivery'->>'town', 'recogida')
-        || '|' || coalesce(o.snapshot->'delivery'->>'address', '')
-        || '|' || coalesce(o.snapshot->>'phone', '') AS shape
+        || '|' || coalesce(o.snapshot->'delivery'->>'town', 'recogida') AS shape
     FROM orders o
     WHERE o.bake_id = b23
       AND o.status = 'CONFIRMED'
