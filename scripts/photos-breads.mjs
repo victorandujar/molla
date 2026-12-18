@@ -27,6 +27,11 @@ const photos = {
   chocolate: { file: 'chocolate-crumb.jpg', crop: full },
   'pasas-pistachos': { file: 'pasas-pistachos-crumb.jpg', crop: full },
   'pan-de-leche': { file: 'pan-de-leche-crumb.jpg', crop: full },
+  // Foto del obrador (rebanadas sobre madera, desde arriba): las dos del centro.
+  pa_de_coca: {
+    file: 'pa-de-coca-crumb.jpg',
+    crop: { left: 200, top: 880, width: 1020, height: 1020 },
+  },
 };
 await mkdir('public/images', { recursive: true });
 for (const [name, { file, crop }] of Object.entries(photos)) {

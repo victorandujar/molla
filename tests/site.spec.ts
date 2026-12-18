@@ -1826,6 +1826,51 @@ test('breads with a filling and the milk loaf: menu in both languages, order and
   await expect(stats).toContainText('Aceitunas negras y romero1');
 });
 
+test('pa de coca: a piece or a pack of two, on the menu, the ticket and the panel', async ({
+  page,
+}) => {
+  await page.goto('/es/');
+  const card = page.locator('#carta .bread-card[data-bread=pa_de_coca]');
+  await expect(card.getByRole('heading', { name: 'Pa de coca' })).toBeVisible();
+  await expect(card).toContainText('2,50€');
+  await expect(card).toContainText('Pieza suelta o pack de 2 piezas.');
+  await expect(page.locator('#carta')).toContainText(
+    'Harina de trigo, agua, sal y levadura.',
+  );
+  await page.locator('[data-buy=pa_de_coca] > [data-add]').click();
+  await page.locator('[data-buy=pa_de_coca_pack] > [data-add]').click();
+  // 2,50 + 4,50
+  await expect(page.locator('#total')).toContainText('7,00');
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Coca Pan');
+  await page.locator('#phone').fill('612 345 681');
+  await page.locator('#town').selectOption('sant-boi');
+  await page.locator('#address').fill('Carrer Major 3');
+  await page.locator('input[name=pickup]').check();
+  await page.locator('#reservation-form button[type=submit]').click();
+  await expect(page.locator('#confirmation')).toContainText('1 × Pa de coca');
+  await expect(page.locator('#confirmation')).toContainText(
+    '1 × Pa de coca · pack de 2',
+  );
+  const d = await readData();
+  expect(
+    d.orders[0].items.map((i: { product: string; quantity: number }) => [
+      i.product,
+      i.quantity,
+    ]),
+  ).toEqual([
+    ['pa_de_coca', 1],
+    ['pa_de_coca_pack', 1],
+  ]);
+  // 7,00 € of bread + the usual delivery fee under the free minimum.
+  expect(d.orders[0].total).toBe(800);
+  await page.goto('/gestio');
+  await page.locator('input[name=password]').fill('e2e-password-local');
+  await page.locator('form button[type=submit]').first().click();
+  const stats = page.locator('.admin-stats').first();
+  await expect(stats).toContainText('Pa de coca1');
+  await expect(stats).toContainText('Pa de coca · pack de 21');
+});
+
 test('search snippets fit: titles up to 60 characters, descriptions up to 160', async ({
   page,
 }) => {

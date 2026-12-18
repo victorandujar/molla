@@ -4,6 +4,7 @@ import {
   brand,
   isIntegral,
   isSourdoughVariant,
+  isPack,
   money,
   poolishOf,
   productById,
@@ -454,6 +455,12 @@ export const ui = {
           ingredients:
             'Harina de trigo, poolish, leche, mantequilla, azúcar, huevo y sal.',
         },
+        pa_de_coca: {
+          name: 'Pa de coca',
+          text: 'Masa muy hidratada, sin amasar, cortada a mano y cocida sobre piedra. Corteza fina que cruje y miga abierta. Piezas de unos 300 g.',
+          alt: 'Rebanadas de pa de coca vistas desde arriba, con la miga abierta y la corteza fina',
+          ingredients: 'Harina de trigo, agua, sal y levadura.',
+        },
       } satisfies Record<
         BaseExtraId,
         { name: string; text: string; alt: string; ingredients: string }
@@ -475,6 +482,12 @@ export const ui = {
         surcharge: `+${euros(SOURDOUGH_SURCHARGE_CENTS, 'es')}`,
         noteSourdough: `Masa blanca o integral (60 % de harina integral), al mismo precio. Con masa madre en vez de poolish, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'es')} más.`,
         noteWholegrain: `Con poolish o con masa madre. Con masa madre, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'es')} más.`,
+      },
+      // Pa de coca: pieza suelta o pack de 2.
+      format: {
+        piece: 'Pieza',
+        pack: 'Pack de 2',
+        note: 'Pieza suelta o pack de 2 piezas.',
       },
     },
     pastry: {
@@ -1131,6 +1144,12 @@ export const ui = {
           ingredients:
             'Farina de blat, poolish, llet, mantega, sucre, ou i sal.',
         },
+        pa_de_coca: {
+          name: 'Pa de coca',
+          text: "Massa molt hidratada, sense pastar, tallada a mà i courada sobre pedra. Crosta fina que cruix i molla oberta. Peces d'uns 300 g.",
+          alt: 'Llesques de pa de coca vistes des de dalt, amb la molla oberta i la crosta fina',
+          ingredients: 'Farina de blat, aigua, sal i llevat.',
+        },
       } satisfies Record<
         BaseExtraId,
         { name: string; text: string; alt: string; ingredients: string }
@@ -1152,6 +1171,12 @@ export const ui = {
         surcharge: `+${euros(SOURDOUGH_SURCHARGE_CENTS, 'ca')}`,
         noteSourdough: `Massa blanca o integral (60 % de farina integral), al mateix preu. Amb massa mare en lloc de poolish, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'ca')} més.`,
         noteWholegrain: `Amb poolish o amb massa mare. Amb massa mare, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'ca')} més.`,
+      },
+      // Pa de coca: pieza suelta o pack de 2.
+      format: {
+        piece: 'Peça',
+        pack: 'Pack de 2',
+        note: 'Peça solta o pack de 2 peces.',
       },
     },
     pastry: {
@@ -1803,6 +1828,12 @@ export const ui = {
           ingredients:
             'Wheat flour, poolish, milk, butter, sugar, egg and salt.',
         },
+        pa_de_coca: {
+          name: 'Pa de coca',
+          text: 'A very wet dough, never kneaded, cut by hand and baked on stone. Thin, crackling crust and an open crumb. Pieces of about 300 g.',
+          alt: 'Slices of pa de coca seen from above, with an open crumb and a thin crust',
+          ingredients: 'Wheat flour, water, salt and yeast.',
+        },
       } satisfies Record<
         BaseExtraId,
         { name: string; text: string; alt: string; ingredients: string }
@@ -1824,6 +1855,12 @@ export const ui = {
         surcharge: `+${euros(SOURDOUGH_SURCHARGE_CENTS, 'en')}`,
         noteSourdough: `White or wholegrain dough (60 % wholegrain flour), same price. With sourdough instead of poolish, ${euros(SOURDOUGH_SURCHARGE_CENTS, 'en')} more.`,
         noteWholegrain: `With poolish or with sourdough. Sourdough is ${euros(SOURDOUGH_SURCHARGE_CENTS, 'en')} more.`,
+      },
+      // Pa de coca: pieza suelta o pack de 2.
+      format: {
+        piece: 'Piece',
+        pack: 'Pack of 2',
+        note: 'A single piece or a pack of two.',
       },
     },
     pastry: {
@@ -2183,6 +2220,8 @@ export const ui = {
 // one «· masa madre» (also for the «Integral 60 %»).
 export const extraBreadName = (lang: Lang, id: string) => {
   const t = ui[lang].breads;
+  if (isPack(id))
+    return `${t.extra[id.slice(0, -'_pack'.length) as BaseExtraId].name} · ${t.format.pack.toLowerCase()}`;
   const plain = poolishOf(id);
   const name =
     plain === 'integral'

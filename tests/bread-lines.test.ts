@@ -23,6 +23,8 @@ test('the panel shows the nine breads, each with only its own choices', () => {
       ['chocolate', true, false, 2],
       ['pasas-pistachos', true, false, 2],
       ['pan-de-leche', false, false, 1],
+      ['pa_de_coca', false, false, 1],
+      ['pa_de_coca_pack', false, false, 1],
     ],
   );
   // Every product the cards make is a real one.

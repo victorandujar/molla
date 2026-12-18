@@ -13,6 +13,10 @@ export const WHOLEGRAIN_PRICE_CENTS = 500;
 // de nueces (en masa blanca o integral) se pueden pedir con masa madre, por
 // este suplemento sobre el precio del mismo pan con poolish.
 export const SOURDOUGH_SURCHARGE_CENTS = 100;
+// Pa de coca: pieza suelta (~300 g) o pack de 2. Precios propuestos,
+// pendientes de confirmar: se cambian solo aquí.
+export const COCA_PIECE_PRICE_CENTS = 250;
+export const COCA_PACK_PRICE_CENTS = 450;
 export const extraBreads = [
   { id: 'kalamata', price: 650 }, // Kalamata + romero (1,74 €, 27 %)
   { id: 'nueces', price: 700 }, // Nueces (1,97 €, 28 %)
@@ -20,6 +24,8 @@ export const extraBreads = [
   { id: 'chocolate', price: 800 }, // Chocolate (2,51 €, 31 %)
   { id: 'pasas-pistachos', price: 900 }, // Pasas + arándanos + pistachos (3,03 €, 34 %)
   { id: 'pan-de-leche', price: 850 }, // Pan de leche, 981 g de masa (30 %)
+  { id: 'pa_de_coca', price: COCA_PIECE_PRICE_CENTS }, // Pieza, ~300 g
+  { id: 'pa_de_coca_pack', price: COCA_PACK_PRICE_CENTS }, // Pack de 2 piezas
   // Los cinco panes con relleno también sobre la masa integral (la del
   // Integral 60 %), al mismo precio: el cliente elige blanca o integral.
   { id: 'kalamata-integral', price: 650 },
@@ -66,11 +72,14 @@ export const sourdoughOf = (id: string): SourdoughVariantId | null =>
   )
     ? (`${id}-masa-madre` as SourdoughVariantId)
     : null;
-// Cada pan de la carta (las variantes integral y con masa madre van dentro
-// de su tarjeta).
+// El pack de 2 del pa de coca: va dentro de la tarjeta de la pieza.
+export type PackId = Extract<ExtraBreadId, `${string}_pack`>;
+export const isPack = (id: string): id is PackId => id.endsWith('_pack');
+// Cada pan de la carta (las variantes integral, con masa madre y en pack van
+// dentro de su tarjeta).
 export type BaseExtraId = Exclude<
   ExtraBreadId,
-  IntegralBreadId | SourdoughVariantId
+  IntegralBreadId | SourdoughVariantId | PackId
 >;
 export const isIntegral = (id: string): id is IntegralBreadId =>
   id.endsWith('-integral');
@@ -80,7 +89,8 @@ export const integralOf = (id: string): IntegralBreadId | null =>
     : null;
 export const baseOf = (id: string) => id.replace(/-integral$/, '');
 export const baseExtraIds = extraBreadIds.filter(
-  (id): id is BaseExtraId => !isIntegral(id) && !isSourdoughVariant(id),
+  (id): id is BaseExtraId =>
+    !isIntegral(id) && !isSourdoughVariant(id) && !isPack(id),
 );
 const extraPrice = (id: ExtraBreadId) =>
   extraBreads.find((b) => b.id === id)!.price;
@@ -504,6 +514,28 @@ export const products = [
       'Harina de trigo, poolish, leche, mantequilla, azúcar, huevo y sal.',
     allergens: 'Contiene trigo (gluten), leche y huevo.',
     image: 'pan-de-leche',
+    available: true,
+  },
+  {
+    id: 'pa_de_coca',
+    name: 'Pa de coca',
+    subtitle: 'Pieza, aprox. 300 g',
+    price: extraPrice('pa_de_coca'),
+    weight: { approx: 300 } as Weight,
+    ingredients: 'Harina de trigo, agua, sal y levadura.',
+    allergens: 'Contiene trigo (gluten).',
+    image: 'pa_de_coca',
+    available: true,
+  },
+  {
+    id: 'pa_de_coca_pack',
+    name: 'Pa de coca · pack de 2',
+    subtitle: 'Dos piezas, aprox. 600 g',
+    price: extraPrice('pa_de_coca_pack'),
+    weight: { approx: 600 } as Weight,
+    ingredients: 'Harina de trigo, agua, sal y levadura.',
+    allergens: 'Contiene trigo (gluten).',
+    image: 'pa_de_coca',
     available: true,
   },
   {

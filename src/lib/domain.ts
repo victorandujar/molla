@@ -110,6 +110,9 @@ export const reservationSchema = z
     chocolate: loafField(),
     'pasas-pistachos': loafField(),
     'pan-de-leche': loafField(),
+    // Pa de coca: the piece and the pack of two.
+    pa_de_coca: loafField(),
+    pa_de_coca_pack: loafField(),
     // The same five filled breads on the wholegrain dough.
     'kalamata-integral': loafField(),
     'nueces-integral': loafField(),

@@ -25,6 +25,8 @@ export const panelBreads: PanelBread[] = (
     ['chocolate', true, false],
     ['pasas-pistachos', true, false],
     ['pan-de-leche', false, false],
+    ['pa_de_coca', false, false],
+    ['pa_de_coca_pack', false, false],
   ] as const
 ).map(([id, dough, ferment]) => ({
   id,

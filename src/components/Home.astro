@@ -316,6 +316,7 @@ const doughVariants = (
 // is the product id, which is also the order form's field.
 // A filled bread also comes on the wholegrain dough, and the olive and
 // walnut breads also with sourdough: same card, a button per version.
+const extraIdSet = new Set<string>(extraBreadIds);
 const extras = baseExtraIds.map((id) => {
   const e = t.breads.extra[id];
   const integralId = integralOf(id);
@@ -337,7 +338,25 @@ const extras = baseExtraIds.map((id) => {
         ]
       : []),
   ];
-  const variants = doughVariants(doughs);
+  // Pa de coca: the piece, or the pack of two at its own price.
+  const packId = `${id}_pack`;
+  const pack = extraIdSet.has(packId) ? productById(packId) : undefined;
+  const variants = pack
+    ? [
+        {
+          key: id,
+          product: productById(id)!,
+          name: e.name,
+          label: t.breads.format.piece,
+        },
+        {
+          key: packId,
+          product: pack,
+          name: extraBreadName(lang, packId),
+          label: `${t.breads.format.pack} · ${money(pack.price)}`,
+        },
+      ]
+    : doughVariants(doughs);
   return {
     key: id,
     field: id,
@@ -346,11 +365,14 @@ const extras = baseExtraIds.map((id) => {
     text: e.text,
     shots: [{ name: id, alt: e.alt }],
     variants: variants.length > 1 ? variants : [],
-    note: !integralId
-      ? null
-      : sourdoughOf(id)
-        ? t.breads.dough.noteSourdough
-        : t.breads.dough.note,
+    unit: pack ? t.breads.format.piece : null,
+    note: pack
+      ? t.breads.format.note
+      : !integralId
+        ? null
+        : sourdoughOf(id)
+          ? t.breads.dough.noteSourdough
+          : t.breads.dough.note,
   };
 });
 // The counter: the nine breads in one row, each on its round board. The
@@ -388,7 +410,6 @@ const menuBreads = [...breads, ...extras].map((b) => ({
         : null,
 }));
 // Every extra line of the ticket: each bread, or each of its versions.
-const extraIdSet = new Set<string>(extraBreadIds);
 const ticketExtras = menuBreads
   .flatMap((b): Variant[] =>
     b.variants.length
@@ -772,7 +793,8 @@ const jsonLd = [
                   <p class="bread-price">
                     <span aria-hidden="true">{tight(b.product.price)}</span>
                     <span class="visually-hidden">
-                      {money(b.product.price)} · {t.breads.unit}
+                      {money(b.product.price)} ·{' '}
+                      {('unit' in b && b.unit) || t.breads.unit}
                     </span>
                   </p>
                   {weightOf(b.product) && (
