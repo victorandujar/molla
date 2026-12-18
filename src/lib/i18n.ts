@@ -1146,7 +1146,7 @@ export const ui = {
         },
         pa_de_coca: {
           name: 'Pa de coca',
-          text: "Massa molt hidratada, sense pastar, tallada a mà i courada sobre pedra. Crosta fina que cruix i molla oberta. Peces d'uns 300 g.",
+          text: "Massa molt hidratada, sense pastar, tallada a mà i cuita sobre pedra. Crosta fina que cruix i molla oberta. Peces d'uns 300 g.",
           alt: 'Llesques de pa de coca vistes des de dalt, amb la molla oberta i la crosta fina',
           ingredients: 'Farina de blat, aigua, sal i llevat.',
         },
