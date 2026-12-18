@@ -1,7 +1,7 @@
 ---
 // What can be done with one order: delivered or back, cancel, not
 // collected, edit, move to another bake.
-import { paidOnline, orderSummary } from '../../lib/domain';
+import { paidOnline, orderSummary, ownerCanNote } from '../../lib/domain';
 import { bakeLabel } from '../../lib/gestio/format';
 import { money } from '../../lib/config';
 import OrderFields from './OrderFields.astro';
@@ -18,7 +18,10 @@ interface Props {
 const { order: o, bake, bakes, prepay, editing, editNotice } = Astro.props;
 const pending = o.status === 'CONFIRMED';
 const live = pending || o.status === 'COLLECTED';
-const others = bakes.filter((b) => b.id !== bake.id);
+// Only bakes not yet baked: the open one, Christmas, one that closed.
+const others = bakes
+  .filter((b) => b.id !== bake.id && ownerCanNote(b))
+  .sort((a, b) => a.pickupDate.localeCompare(b.pickupDate));
 ---
 
 <div class="admin-actions">
@@ -60,6 +63,26 @@ const others = bakes.filter((b) => b.id !== bake.id);
           Sí, cancelar {o.code}
         </button>
       </form>
+      {!paidOnline(o) && (
+        <form method="post">
+          <input type="hidden" name="action" value="status" />
+          <input type="hidden" name="id" value={o.id} />
+          <input type="hidden" name="bake" value={bake.id} />
+          <input type="hidden" name="quiet" value="1" />
+          <p>
+            ¿Es un pedido repetido o apuntado por error? Bórralo sin avisar al
+            cliente.
+          </p>
+          <button
+            class="button admin-danger"
+            name="to"
+            value="CANCELLED"
+            type="submit"
+          >
+            Borrar {o.code} sin avisar
+          </button>
+        </form>
+      )}
     </details>
   )}
   {pending && !prepay && (

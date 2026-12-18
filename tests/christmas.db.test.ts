@@ -106,6 +106,38 @@ test(
         dec17.find((b) => b.day === '2026-12-24')?.deadline,
         '2026-12-22T19:00:00.000Z',
       );
+
+      // The owner's panel notes an order in the bake it picks (the 24th),
+      // not in the one the shop shows (the 23rd).
+      const xmas24 = dec17.find((b) => b.day === '2026-12-24')!;
+      const noted = await store.reserve(
+        {
+          requestId: randomUUID(),
+          bakeId: xmas24.id,
+          name: 'Estel Prova',
+          email: '',
+          phone: '612345679',
+          quantity: 1,
+          banana: 0,
+          croissant: 0,
+          pain: 0,
+          product: 'clasica',
+          pickup: 'yes',
+          privacy: 'yes',
+          news: false,
+          ref: '',
+          website: '',
+          source: 'instagram',
+          delivery: 'pickup',
+          town: '',
+          address: '',
+          lang: 'es',
+        },
+        undefined,
+        { late: true, owner: true },
+      );
+      assert.equal(noted.bakeId, xmas24.id);
+      assert.equal(noted.pickupDate.slice(0, 10), '2026-12-24');
     } finally {
       await db.end();
       await store.sql?.end();

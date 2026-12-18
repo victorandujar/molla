@@ -541,6 +541,17 @@ export function lateBakeOpen(
     madridDate(new Date(deadline)) === madridDate(new Date(now))
   );
 }
+// A bake the owner can still note an order in by hand, whatever the shop
+// shows: not baked yet, its pickup day today or later (Madrid).
+export function ownerCanNote(
+  b: { status: BakeState; pickupDate: string },
+  now = Date.now(),
+) {
+  return (
+    b.status !== 'COMPLETED' &&
+    madridDate(new Date(b.pickupDate)) >= madridDate(new Date(now))
+  );
+}
 // Short pickup code such as 001-K7QM: bake number plus four characters
 // without look-alikes (no 0/O, 1/I/L), easy to say out loud or type.
 const codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

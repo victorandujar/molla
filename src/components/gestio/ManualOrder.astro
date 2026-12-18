@@ -1,7 +1,7 @@
 ---
 // An order that came by Instagram, WhatsApp or in person, noted by hand so
 // the bake counts every loaf. Once noted, the message to send back.
-import { lateBakeOpen } from '../../lib/domain';
+import { lateBakeOpen, ownerCanNote } from '../../lib/domain';
 import { bakeLabel, firstName } from '../../lib/gestio/format';
 import { orderMessage } from '../../lib/gestio/messages';
 import OrderFields from './OrderFields.astro';
@@ -11,17 +11,30 @@ import type { AdminOrder, ActiveBake } from '../../lib/store';
 import type { Notices } from '../../lib/gestio/notices';
 interface Props {
   active: ActiveBake;
+  // The bake chosen at the top of the panel: the order goes there.
+  bake: ActiveBake;
   bakes: ActiveBake[];
   orders: AdminOrder[];
   notices: Notices;
 }
-const { active, bakes, orders, notices: n } = Astro.props;
-// The open bake, and the one that closed earlier today (an order that came
-// in after 20:00), never one closed on a past day.
+const { active, bake, bakes, orders, notices: n } = Astro.props;
+// Every bake not yet baked (the open one, Christmas, one that closed), oldest
+// first; never one already baked.
 const choices = [
-  ...bakes.filter((b) => b.id !== active.id && lateBakeOpen(b)),
+  ...bakes.filter(
+    (b) => b.id !== active.id && (lateBakeOpen(b) || ownerCanNote(b)),
+  ),
   active,
-];
+].sort((a, b) => a.pickupDate.localeCompare(b.pickupDate));
+const target = choices.find((b) => b.id === bake.id) ?? active;
+const stateOf = (b: ActiveBake) =>
+  b.id === active.id
+    ? ' (la de la tienda)'
+    : Date.parse(b.deadline) <= Date.now() ||
+        b.status === 'CLOSED' ||
+        b.status === 'SOLD_OUT'
+      ? ' (cerrada en la web)'
+      : ' (abierta)';
 const noted = n.noted ? orders.find((o) => o.id === n.noted) : undefined;
 const sources = [
   ['instagram', 'Instagram'],
@@ -37,9 +50,10 @@ const sources = [
   <h2 id="manual-title">Apuntar un pedido</h2>
   <p class="admin-meta">
     Para los pedidos que te llegan por Instagram, WhatsApp o en persona. Va a la
-    hornada que está abierta ({active.number}) y no envía ningún email. El mismo
-    día del cierre (después de las 20:00) también puedes apuntarlo en la hornada
-    que acaba de cerrar.
+    hornada que elijas abajo (de entrada, la que estás viendo:{' '}
+    <strong>{bakeLabel(target)}</strong>) y no envía ningún email. Puedes elegir
+    cualquier hornada que aún no se haya horneado, aunque esté cerrada en la
+    web.
   </p>
   <Notice text={n.manual} />
   {noted && (
@@ -53,23 +67,17 @@ const sources = [
     <summary class="button">+ Pedido manual</summary>
     <form method="post" class="admin-manual-form">
       <input type="hidden" name="action" value="manual" />
-      {choices.length > 1 ? (
-        <div class="field">
-          <label for="m-bake">Hornada</label>
-          <select id="m-bake" name="bake">
-            {choices.map((b) => (
-              <option value={b.id} selected={b.id === active.id}>
-                {bakeLabel(b)}
-                {b.id === active.id
-                  ? ' (abierta)'
-                  : ' (cerrada hoy a las 20:00)'}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : (
-        <input type="hidden" name="bake" value={active.id} />
-      )}
+      <div class="field">
+        <label for="m-bake">Hornada</label>
+        <select id="m-bake" name="bake">
+          {choices.map((b) => (
+            <option value={b.id} selected={b.id === target.id}>
+              {bakeLabel(b)}
+              {stateOf(b)}
+            </option>
+          ))}
+        </select>
+      </div>
       <div class="field">
         <label for="m-source">Por dónde llegó</label>
         <select id="m-source" name="source">

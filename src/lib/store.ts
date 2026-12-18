@@ -32,6 +32,7 @@ import {
   earlyBakesOpen,
   isEarlyBakeDate,
   lateBakeOpen,
+  ownerCanNote,
   loavesOf,
   orderItems,
   madridIso,
@@ -551,12 +552,19 @@ export async function reserve(
     }
     // Only the bake the page shows accepts orders, even if another is open,
     // and the early bakes (Christmas) on their own page.
+    // The owner's panel may note an order in any bake not yet baked: the
+    // one closed today or any other the owner picks (Christmas, next week).
     const late =
       opts.late &&
-      lateBakeOpen({
+      (lateBakeOpen({
         status: b.status,
         deadline: new Date(b.deadline).toISOString(),
-      });
+      }) ||
+        (!!opts.owner &&
+          ownerCanNote({
+            status: b.status,
+            pickupDate: new Date(b.pickup_date).toISOString(),
+          })));
     if (opts.late && !late) throw new AppError('bakeChanged');
     if (
       mustPrepay &&

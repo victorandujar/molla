@@ -10,7 +10,12 @@ import {
   reserve,
   setOrderStatus,
 } from '../../store';
-import { lateBakeOpen, reservationSchema } from '../../domain';
+import {
+  lateBakeOpen,
+  ownerCanNote,
+  paidOnline,
+  reservationSchema,
+} from '../../domain';
 import { AppError } from '../../messages';
 import { after, issue } from '../../http';
 import { refundIfPaid } from '../../checkout';
@@ -35,7 +40,11 @@ export const status: Action = async (form) => {
   if (to === 'COLLECTED' || to === 'CANCELLED' || to === 'CONFIRMED') {
     const changed = await setOrderStatus(field(form, 'id'), to);
     ok = !!changed;
-    if (changed && to === 'CANCELLED')
+    // `quiet`: a duplicate or an order noted by mistake, not paid by card:
+    // it goes without telling the customer.
+    if (changed && to === 'CANCELLED' && field(form, 'quiet') === '1') {
+      if (paidOnline(changed)) after(refundIfPaid(changed));
+    } else if (changed && to === 'CANCELLED')
       after(
         Promise.all([sendCancelledByOwner(changed), refundIfPaid(changed)]),
       );
@@ -98,7 +107,7 @@ export const edit: Action = async (form) => {
 
 // An order taken by Instagram, WhatsApp or in person, so the bake counts
 // every loaf. No emails: the customer already talked to the baker. It goes
-// to the open bake, or to the one closed earlier today if the owner picks it.
+// to the bake the owner picks (any not yet baked), or else the open one.
 export const manual: Action = async (form) => {
   let why = '';
   let bakeId = '';
@@ -106,10 +115,13 @@ export const manual: Action = async (form) => {
   try {
     const active = await currentBake();
     const chosen = field(form, 'bake') || active.id;
+    bakeId = chosen;
     const late =
       chosen !== active.id &&
-      (await listBakes()).some((b) => b.id === chosen && lateBakeOpen(b));
-    bakeId = late ? chosen : active.id;
+      (await listBakes()).some(
+        (b) => b.id === chosen && (lateBakeOpen(b) || ownerCanNote(b)),
+      );
+    if (chosen !== active.id && !late) throw new AppError('bakeChanged');
     const parsed = reservationSchema.safeParse({
       ...fields(form),
       ...breadFields(form),
