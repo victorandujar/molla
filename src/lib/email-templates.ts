@@ -99,6 +99,7 @@ const copy = {
     refunded: 'Te devuelvo el importe a la tarjeta (tarda unos días en verse).',
     shipping: 'envío',
     freeShipping: 'envío gratis',
+    discount: 'descuento',
     when: 'Cuándo',
     where: 'Dónde',
     pickupNote:
@@ -210,6 +211,7 @@ const copy = {
     refunded: 'Et retorno l’import a la targeta (triga uns dies a veure’s).',
     shipping: 'enviament',
     freeShipping: 'enviament gratis',
+    discount: 'descompte',
     when: 'Quan',
     where: 'On',
     pickupNote:
@@ -324,6 +326,7 @@ const copy = {
       'I’m refunding the amount to your card (it takes a few days to show).',
     shipping: 'delivery',
     freeShipping: 'free delivery',
+    discount: 'discount',
     when: 'When',
     where: 'Where',
     pickupNote:
@@ -529,11 +532,15 @@ const inviteText = (o: Order) => {
 // « (envío 1,50 €)» or « (envío gratis)» after a home delivery's total.
 // Orders made before the fee existed say nothing.
 export function shippingNote(o: Order) {
-  if (!o.delivery || o.shipping === undefined) return '';
   const t = copy[langOf(o)];
-  return o.shipping
-    ? ` (${t.shipping} ${money(o.shipping)})`
-    : ` (${t.freeShipping})`;
+  const parts = [
+    ...(!o.delivery || o.shipping === undefined
+      ? []
+      : [o.shipping ? `${t.shipping} ${money(o.shipping)}` : t.freeShipping]),
+    // A discount the owner set from the panel.
+    ...(o.discount ? [`${t.discount} −${money(o.discount)}`] : []),
+  ];
+  return parts.length ? ` (${parts.join(', ')})` : '';
 }
 
 export function confirmationSubject(o: Order) {

@@ -1680,6 +1680,77 @@ test('manual order: «envío 0 €» for an early customer, and on or off when e
   expect(order.shipping).toBe(0);
   expect(order.total).toBe(500);
 });
+test('manual order: a discount in euros, changed or taken away when editing', async ({
+  page,
+}) => {
+  await page.goto('/gestio');
+  await page.locator('input[name=password]').fill('e2e-password-local');
+  await page.locator('form button[type=submit]').first().click();
+  const manual = page.locator('#manual');
+  await manual.locator('summary').click();
+  await manual.locator('#m-clasica-0').fill('2');
+  await manual.locator('#m-delivery').selectOption('pickup');
+  await manual.locator('#m-name').fill('Clienta Descompte');
+  await manual.locator('#m-phone').fill('612345676');
+  // More than the order costs is refused, with the reason.
+  await manual.getByLabel('Descuento (€)').fill('20');
+  await manual.getByRole('button', { name: 'Apuntar pedido' }).click();
+  await expect(page.locator('#manual .admin-notice')).toContainText(
+    'El descuento tiene que ser',
+  );
+  expect((await readData()).orders).toHaveLength(0);
+  // The form stays open to fix it.
+  await manual.locator('#m-clasica-0').fill('2');
+  await manual.locator('#m-delivery').selectOption('pickup');
+  await manual.locator('#m-name').fill('Clienta Descompte');
+  await manual.locator('#m-phone').fill('612345676');
+  await manual.getByLabel('Descuento (€)').fill('2');
+  await expect(manual.locator('[data-order-total]')).toContainText(
+    'menos 2,00 € de descuento',
+  );
+  await manual.getByRole('button', { name: 'Apuntar pedido' }).click();
+  await expect(page.locator('#manual .admin-notice')).toContainText(
+    'Pedido apuntado',
+  );
+  let [order] = (await readData()).orders;
+  expect(order.discount).toBe(200);
+  expect(order.total).toBe(800);
+  // The message for the chat says it, and the total is what to collect.
+  const message = (await page.locator('#m-message').inputValue()).replace(
+    /\u00a0/g,
+    ' ',
+  );
+  expect(message).toContain('Descuento · −2,00 €');
+  expect(message).toContain('Total a pagar: 8,00 €');
+  const card = () =>
+    page.locator('#pedidos .admin-orders li', { hasText: order.code });
+  await expect(
+    card().locator('.admin-badge', { hasText: 'Descuento' }),
+  ).toBeVisible();
+  // The bake's money shows the discounts, already taken off.
+  await expect(page.locator('.admin-money')).toContainText(
+    'Descuentos (ya restados)',
+  );
+  // Editing: another amount…
+  await card().getByText('Editar pedido…').click();
+  await expect(card().getByLabel('Descuento (€)')).toHaveValue('2');
+  await card().getByLabel('Descuento (€)').fill('1,50');
+  await card()
+    .getByRole('button', { name: /Guardar cambios/ })
+    .click();
+  [order] = (await readData()).orders;
+  expect(order.discount).toBe(150);
+  expect(order.total).toBe(850);
+  // …or none.
+  await card().getByText('Editar pedido…').click();
+  await card().getByLabel('Descuento (€)').fill('');
+  await card()
+    .getByRole('button', { name: /Guardar cambios/ })
+    .click();
+  [order] = (await readData()).orders;
+  expect(order.discount).toBeUndefined();
+  expect(order.total).toBe(1000);
+});
 test('the hero button books one loaf in one tap and opens the order form', async ({
   page,
   request,

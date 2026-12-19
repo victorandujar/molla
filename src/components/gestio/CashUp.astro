@@ -24,6 +24,9 @@ const rows: [string, string][] = [
   ['Cobrado por Bizum', money(c.bizum)],
   ['Falta por cobrar', money(c.due)],
   ['Envíos', money(c.shipping)],
+  ...(c.discount
+    ? ([['Descuentos (ya restados)', money(c.discount)]] as [string, string][])
+    : []),
 ];
 if (c.vsPrevious !== null)
   rows.push([

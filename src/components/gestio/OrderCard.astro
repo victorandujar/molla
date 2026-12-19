@@ -26,6 +26,7 @@ const prepay = prepayPhones.has(phoneKey(o.phone));
   <p class="admin-name">
     {o.name} · {orderSummary(o)} = <strong>{money(o.total)}</strong>
     {o.delivery && !!o.shipping && <> (envío {money(o.shipping)} incluido)</>}
+    {!!o.discount && <> (descuento −{money(o.discount)} aplicado)</>}
   </p>
   <OrderContact order={o} />
   <p class="admin-meta">

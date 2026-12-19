@@ -100,7 +100,8 @@ test('Google Maps gets the stops in order, in legs that follow on', () => {
 
 test('money to collect leaves out what was paid by card', () => {
   const orders = [
-    order({ total: 1000 }),
+    // 12 € of bread with 2 € off: 10 € to collect.
+    order({ total: 1000, discount: 200 }),
     order({ total: 700, payment: { method: 'bizum', status: 'DUE' } }),
     order({ total: 1500, payment: card }),
     order({ total: 500, status: 'COLLECTED', business: true }),
@@ -120,6 +121,7 @@ test('money to collect leaves out what was paid by card', () => {
     cash: 500,
     bizum: 0,
     shipping: 0,
+    discount: 200,
     // Only live business orders: the cancelled one is out.
     business: 500,
   });

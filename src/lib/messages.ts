@@ -42,6 +42,8 @@ export const messages = {
     capacity:
       'Esta hornada ya no admite esa cantidad. Puedes apuntarte a la próxima.',
     bakeChanged: 'La hornada ha cambiado. Recarga la página.',
+    discount:
+      'El descuento tiene que ser una cantidad en euros (por ejemplo 2 o 1,50) y no puede pasar del total del pedido.',
     empty:
       'Añade al menos una hogaza, un banana bread o una pieza de bollería.',
     bananaCapacity:
@@ -86,6 +88,8 @@ export const messages = {
     capacity:
       'Aquesta fornada ja no admet aquesta quantitat. Pots apuntar-te a la propera.',
     bakeChanged: 'La fornada ha canviat. Recarrega la pàgina.',
+    discount:
+      'El descompte ha de ser una quantitat en euros (per exemple 2 o 1,50) i no pot passar del total de la comanda.',
     empty:
       'Afegeix com a mínim un pa, un banana bread o una peça de brioixeria.',
     bananaCapacity:
@@ -130,6 +134,8 @@ export const messages = {
     capacity:
       'This bake can no longer take that quantity. You can sign up for the next one.',
     bakeChanged: 'The bake has changed. Reload the page.',
+    discount:
+      'The discount must be an amount in euros (for example 2 or 1.50) and cannot exceed the order total.',
     empty: 'Add at least one loaf, a banana bread or a pastry.',
     bananaCapacity:
       'There is not that much banana bread left in this bake. Try fewer.',

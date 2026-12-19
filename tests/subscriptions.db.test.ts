@@ -19,18 +19,22 @@ test(
     const db = postgres(url!, { max: 1 });
     const subs = await import('../src/lib/subscriptions');
     const store = await import('../src/lib/store');
+    const { weeklyCyclePlan } = await import('../src/lib/domain');
     try {
       await db`TRUNCATE order_items, orders, subscriptions, customers, bakes CASCADE`;
       await db`INSERT INTO products(id,name,price) VALUES ('clasica','La de cada semana',500),('banana','Banana bread',1500),('banana-mitad','Banana bread · mitad',800) ON CONFLICT(id) DO UPDATE SET price=EXCLUDED.price`;
       const iso = (ms: number) => new Date(Date.now() + ms).toISOString();
-      const addBake = (
-        id: string,
-        number: string,
-        pickupInDays: number,
-        capacity = 5,
-      ) =>
-        db`INSERT INTO bakes(id,number,pickup_date,deadline,opens_at,capacity,status) VALUES (${id},${number},${iso(pickupInDays * day)},${iso(pickupInDays * day - 2 * day)},${iso(-day)},${capacity},'OPEN')`;
-      await addBake('hornada-010', '010', 5);
+      // The bake the calendar has on show now: any other would be replaced by
+      // it (currentBake reconciles with weeklyCyclePlan).
+      const plan = weeklyCyclePlan();
+      const standingDay =
+        new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Europe/Madrid',
+          weekday: 'short',
+        }).format(new Date(plan.pickupAt)) === 'Wed'
+          ? ('wed' as const)
+          : ('sat' as const);
+      await db`INSERT INTO bakes(id,number,pickup_date,deadline,opens_at,capacity,status) VALUES ('hornada-010','010',${plan.pickupAt},${plan.deadline},${iso(-day)},5,'OPEN')`;
       const input = (over: object) => ({
         name: 'Ana Prueba',
         email: 'ana@example.com',
@@ -46,6 +50,8 @@ test(
         website: '',
         source: 'direct' as const,
         lang: 'ca' as const,
+        // The pa fix of the bake's own day (Wednesday or Saturday).
+        day: standingDay,
         ...over,
       });
       const a = await subs.createSubscription(input({}));
@@ -119,9 +125,9 @@ test(
       )[0];
       if (still) assert.equal((await subs.cancelOrder(still.t)).result, 'late');
 
-      // Week 2: the new bake becomes the active one.
+      // Week 2: the next bake becomes the active one.
       await db`UPDATE bakes SET status='COMPLETED' WHERE id='hornada-010'`;
-      await addBake('hornada-011', '011', 12, 6);
+      await db`INSERT INTO bakes(id,number,pickup_date,deadline,opens_at,capacity,status) VALUES ('hornada-011','011',${plan.pickupAt},${plan.deadline},${iso(-day)},6,'OPEN')`;
       r = await subs.generateSubscriptionOrders();
       assert.equal(r.bakeId, 'hornada-011');
       const emails = r.placed.map((o) => o.email).sort();

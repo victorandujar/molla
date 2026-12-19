@@ -5,7 +5,7 @@ import { paidOnline, type Order } from '../domain';
 
 type Money = Pick<
   Order,
-  'status' | 'payment' | 'total' | 'shipping' | 'business'
+  'status' | 'payment' | 'total' | 'shipping' | 'business' | 'discount'
 >;
 
 export const liveOrders = <T extends Pick<Order, 'status'>>(orders: T[]) =>
@@ -27,6 +27,8 @@ export type BakeMoney = {
   cash: number;
   bizum: number;
   shipping: number;
+  // Discounts the owner gave, already taken off the totals.
+  discount: number;
   // What businesses (cafés, restaurants) ordered, at business prices.
   business: number;
 };
@@ -57,6 +59,7 @@ export function bakeMoney(orders: Money[]): BakeMoney {
       (o) => o.total,
     ),
     shipping: sum(live, (o) => o.shipping || 0),
+    discount: sum(live, (o) => o.discount || 0),
     business: sum(
       live.filter((o) => o.business),
       (o) => o.total,

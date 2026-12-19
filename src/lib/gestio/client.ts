@@ -49,6 +49,8 @@ function orderLines(root: ParentNode) {
     const freeShipping = form.querySelector<HTMLInputElement>(
       '[data-free-shipping]',
     );
+    const discountInput =
+      form.querySelector<HTMLInputElement>('[data-discount]');
     const out = form.querySelector<HTMLElement>('[data-order-total]');
     const summary = form.querySelector<HTMLElement>('[data-order-summary]');
     const list = summary?.querySelector('ul');
@@ -140,6 +142,10 @@ function orderLines(root: ParentNode) {
             !card.querySelector<HTMLElement>('[data-line][hidden]');
       }
       const total = rows.reduce((t, r) => t + r.cents, 0);
+      const typed = (discountInput?.value || '').trim().replace(',', '.');
+      const discount = /^\d{1,3}(\.\d{1,2})?$/.test(typed)
+        ? Math.round(Number(typed) * 100)
+        : 0;
       if (list && summary) {
         summary.hidden = !rows.length;
         list.replaceChildren(
@@ -157,7 +163,7 @@ function orderLines(root: ParentNode) {
       if (out) {
         out.hidden = false;
         out.textContent = rows.length
-          ? `Total ${b2b ? 'con precios de negocio' : 'con precios de la web'}: ${euros(total)}${b2b || freeShipping?.checked ? ', sin envío' : ' + envío si lo hay'}.`
+          ? `Total ${b2b ? 'con precios de negocio' : 'con precios de la web'}: ${euros(total)}${b2b || freeShipping?.checked ? ', sin envío' : ' + envío si lo hay'}${discount ? `, menos ${euros(discount)} de descuento` : ''}.`
           : 'Aún no hay nada en el pedido.';
       }
     };

@@ -142,6 +142,19 @@ export const reservationSchema = z
       .enum(['yes', ''])
       .default('')
       .transform((v) => v === 'yes'),
+    // A discount in euros («5», «1,50»), stored in cents. Only the owner's
+    // panel may set it; reserve() refuses it from the page.
+    discount: z
+      .string()
+      .trim()
+      .max(10)
+      .default('')
+      .refine((v) => v === '' || /^\d{1,3}([.,]\d{1,2})?$/.test(v), {
+        message: 'discount',
+      })
+      .transform((v) =>
+        v ? Math.round(Number(v.replace(',', '.')) * 100) : 0,
+      ),
     product: z.literal('clasica').default('clasica'),
     // Only the demo still asks for this tick; live orders state the delivery
     // day as plain text instead of making it another box to tick.
@@ -365,12 +378,17 @@ export type ReservationInput = Omit<
   | 'slot'
   | 'payment'
   | 'business'
+  | 'freeShipping'
+  | 'discount'
   | ExtraBreadId
 > &
   ExtraBreadCounts & {
     notes?: string;
     // Absent: a customer's order (only the owner's panel notes a business).
     business?: boolean;
+    // Absent: the usual delivery fee and no discount (panel only).
+    freeShipping?: boolean;
+    discount?: number;
     // Absent: paid on delivery.
     payment?: PaymentMethod;
     sourdough?: number;
@@ -608,6 +626,8 @@ export type Order = {
   business?: boolean;
   // Delivery at 0 €, set by the owner (early customers who never paid it).
   freeShipping?: boolean;
+  // Discount in cents set by the owner, already taken off `total`.
+  discount?: number;
   // PENDING_PAYMENT: paying by card, the loaves held until Mollie says paid.
   status: 'PENDING_PAYMENT' | 'CONFIRMED' | 'COLLECTED' | 'CANCELLED';
   createdAt: string;

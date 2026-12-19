@@ -100,14 +100,28 @@ export async function demo<T>(fn: (data: Demo) => T | Promise<T>): Promise<T> {
     const { readFile, mkdir, writeFile, rename } =
       await import('node:fs/promises');
     const path = `${process.cwd()}/.data/demo.json`;
-    let data: Demo;
-    try {
-      data = JSON.parse(await readFile(path, 'utf8'));
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
-      data = { orders: [], waitlist: [], limits: {} };
+    const read = () =>
+      readFile(path, 'utf8').catch((e: NodeJS.ErrnoException) => {
+        if (e.code !== 'ENOENT') throw e;
+        return '';
+      });
+    let before = await read();
+    let data: Demo = before
+      ? JSON.parse(before)
+      : { orders: [], waitlist: [], limits: {} };
+    let result = await fn(data);
+    // The file may change outside this queue (the e2e tests reset it between
+    // tests): run again on what it holds now rather than undo that write.
+    for (let tries = 0; tries < 3; tries++) {
+      const now = await read();
+      if (now === before) break;
+      before = now;
+      data = now ? JSON.parse(now) : { orders: [], waitlist: [], limits: {} };
+      result = await fn(data);
     }
-    const result = await fn(data);
+    // A read changes nothing: no need to write it back.
+    if (before && JSON.stringify(data) === JSON.stringify(JSON.parse(before)))
+      return result;
     await mkdir(`${process.cwd()}/.data`, { recursive: true });
     await writeFile(`${path}.tmp`, JSON.stringify(data), { mode: 0o600 });
     await rename(`${path}.tmp`, path);
@@ -397,6 +411,9 @@ export async function reserve(
   // Only the owner's panel notes a delivery at 0 €.
   if (input.freeShipping && !opts.owner) throw new AppError('invalid', 400);
   const freeShipping = !!input.freeShipping;
+  // So does a discount.
+  if (input.discount && !opts.owner) throw new AppError('invalid', 400);
+  const discount = input.discount || 0;
   const items = itemsFor(input, input.lang, business);
   // A bread off the menu (config.ts, `available: false`) cannot be ordered
   // from the page; the owner's panel still can.
@@ -413,6 +430,8 @@ export async function reserve(
     town && !business && !freeShipping
       ? shippingFor(town.id, subtotal, { standing: !!standing })
       : 0;
+  // Never more than what the order costs.
+  if (discount > subtotal + shipping) throw new AppError('discount');
   const rules = { owner: opts.owner, standing: !!standing };
   // The owner's panel and a pa fix are always paid on delivery.
   const method = opts.owner || standing ? 'cash' : input.payment || 'cash';
@@ -439,8 +458,9 @@ export async function reserve(
     quantity: loavesOf(input),
     product: items[0]!.product,
     productName: items[0]!.name,
-    total: subtotal + shipping,
+    total: subtotal + shipping - discount,
     shipping,
+    ...(discount ? { discount } : {}),
     items,
     pickupDate: bake.pickupDate,
     pickupAddress: town
@@ -827,6 +847,11 @@ export async function editOrder(
     else delete kept.business;
     if (freeShipping) kept.freeShipping = true;
     else delete kept.freeShipping;
+    // The discount is set, changed or taken away with the edit.
+    const discount = input.discount || 0;
+    if (discount > subtotal + shipping) throw new AppError('discount');
+    if (discount) kept.discount = discount;
+    else delete kept.discount;
     return {
       ...kept,
       name: input.name,
@@ -835,7 +860,7 @@ export async function editOrder(
       quantity: loavesOf(input),
       product: items[0]!.product,
       productName: items[0]!.name,
-      total: subtotal + shipping,
+      total: subtotal + shipping - discount,
       ...(o.shipping !== undefined ? { shipping } : {}),
       items,
       pickupAddress: town

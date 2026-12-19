@@ -58,6 +58,7 @@ export function orderMessage(o: Order) {
       (i) => `${i.quantity} × ${i.name} · ${money(i.quantity * i.unitPrice)}`,
     ),
     ...(o.delivery && o.shipping ? [`Envío · ${money(o.shipping)}`] : []),
+    ...(o.discount ? [`Descuento · −${money(o.discount)}`] : []),
     '',
     pay,
     `Entrega: ${when} · ${where}`,

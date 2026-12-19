@@ -25,6 +25,9 @@ const rows = [
       ]
     : []),
   { label: 'Envíos', value: m.shipping },
+  ...(m.discount
+    ? [{ label: 'Descuentos (ya restados)', value: m.discount }]
+    : []),
 ];
 ---
 
