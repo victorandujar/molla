@@ -23,6 +23,7 @@ const gifts = giftCroissants(o);
   </span>
   {prepay && <span class="admin-badge">Paga con tarjeta (no recogió)</span>}
   {o.business && <span class="admin-badge">Negocio · precios B2B</span>}
+  {o.freeShipping && o.delivery && <span class="admin-badge">Envío 0 €</span>}
   {o.subscription && <span class="admin-badge">Pan fijo</span>}
   {o.firstOrder && <span class="admin-badge">Primera · vale pan fijo</span>}
   {gifts > 0 && (

@@ -136,6 +136,12 @@ export const reservationSchema = z
       .enum(['yes', ''])
       .default('')
       .transform((v) => v === 'yes'),
+    // Delivery at 0 € for an early customer: only the owner's panel may set
+    // it; reserve() refuses it from the page.
+    freeShipping: z
+      .enum(['yes', ''])
+      .default('')
+      .transform((v) => v === 'yes'),
     product: z.literal('clasica').default('clasica'),
     // Only the demo still asks for this tick; live orders state the delivery
     // day as plain text instead of making it another box to tick.
@@ -600,6 +606,8 @@ export type Order = {
   source: string;
   // Noted from the panel for a business: business prices, no delivery fee.
   business?: boolean;
+  // Delivery at 0 €, set by the owner (early customers who never paid it).
+  freeShipping?: boolean;
   // PENDING_PAYMENT: paying by card, the loaves held until Mollie says paid.
   status: 'PENDING_PAYMENT' | 'CONFIRMED' | 'COLLECTED' | 'CANCELLED';
   createdAt: string;

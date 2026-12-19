@@ -394,6 +394,9 @@ export async function reserve(
   // Only the owner's panel notes a business order.
   if (input.business && !opts.owner) throw new AppError('invalid', 400);
   const business = !!input.business;
+  // Only the owner's panel notes a delivery at 0 €.
+  if (input.freeShipping && !opts.owner) throw new AppError('invalid', 400);
+  const freeShipping = !!input.freeShipping;
   const items = itemsFor(input, input.lang, business);
   // A bread off the menu (config.ts, `available: false`) cannot be ordered
   // from the page; the owner's panel still can.
@@ -404,9 +407,10 @@ export async function reserve(
     throw new AppError('productUnavailable');
   const town = input.delivery === 'home' ? townById(input.town) : undefined;
   const subtotal = subtotalOf(items);
-  // A business never pays the delivery fee.
+  // A business never pays the delivery fee, nor an early customer the owner
+  // marks with «envío 0 €».
   const shipping =
-    town && !business
+    town && !business && !freeShipping
       ? shippingFor(town.id, subtotal, { standing: !!standing })
       : 0;
   const rules = { owner: opts.owner, standing: !!standing };
@@ -456,6 +460,7 @@ export async function reserve(
     subscription: standing ? { token: standing.token } : undefined,
     source: input.source,
     ...(business ? { business: true } : {}),
+    ...(freeShipping ? { freeShipping: true } : {}),
     status: card ? 'PENDING_PAYMENT' : 'CONFIRMED',
     createdAt: new Date().toISOString(),
     payment,
@@ -810,14 +815,18 @@ export async function editOrder(
     // The fee follows the edited order, except on orders that never paid one:
     // a pa fix, or an order made before delivery had a fee.
     const subtotal = subtotalOf(items);
+    // «Envío 0 €», ticked or unticked in the panel, sets it to 0 or back.
+    const freeShipping = !!input.freeShipping;
     const shipping =
-      town && o.shipping !== undefined && !business
+      town && o.shipping !== undefined && !business && !freeShipping
         ? shippingFor(town.id, subtotal, { standing: !!o.subscription })
         : 0;
     const kept: Order = { ...o };
     delete kept.delivery;
     if (business) kept.business = true;
     else delete kept.business;
+    if (freeShipping) kept.freeShipping = true;
+    else delete kept.freeShipping;
     return {
       ...kept,
       name: input.name,

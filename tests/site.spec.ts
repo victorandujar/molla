@@ -1630,6 +1630,56 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
   );
   expect((await readData()).orders).toHaveLength(1);
 });
+test('manual order: «envío 0 €» for an early customer, and on or off when editing', async ({
+  page,
+}) => {
+  await page.goto('/gestio');
+  await page.locator('input[name=password]').fill('e2e-password-local');
+  await page.locator('form button[type=submit]').first().click();
+  const manual = page.locator('#manual');
+  await manual.locator('summary').click();
+  await manual.locator('#m-clasica-0').fill('1');
+  await manual.locator('#m-delivery').selectOption('home');
+  await manual.locator('#m-town').selectOption('sant-boi');
+  await manual.locator('#m-address').fill('Carrer Major 4');
+  await manual.locator('#m-name').fill('Primera Clienta');
+  await manual.locator('#m-phone').fill('612345677');
+  await manual.getByLabel('Envío 0 €').check();
+  await expect(manual.locator('[data-order-total]')).toContainText('sin envío');
+  await manual.getByRole('button', { name: 'Apuntar pedido' }).click();
+  await expect(page.locator('#manual .admin-notice')).toContainText(
+    'Pedido apuntado',
+  );
+  let [order] = (await readData()).orders;
+  expect(order.shipping).toBe(0);
+  expect(order.total).toBe(500);
+  expect(order.freeShipping).toBe(true);
+  const card = page.locator('#pedidos .admin-orders li', {
+    hasText: order.code,
+  });
+  await expect(
+    card.locator('.admin-badge', { hasText: 'Envío 0 €' }),
+  ).toBeVisible();
+  // The day's cash counts no delivery for it.
+  // Editing: untick it and the usual fee comes back…
+  await card.getByText('Editar pedido…').click();
+  await card.getByLabel('Envío 0 €').uncheck();
+  await card.getByRole('button', { name: /Guardar cambios/ }).click();
+  [order] = (await readData()).orders;
+  expect(order.shipping).toBe(100);
+  expect(order.total).toBe(600);
+  expect(order.freeShipping).toBeUndefined();
+  // …and tick it on an order that had a fee to take it away.
+  const again = page.locator('#pedidos .admin-orders li', {
+    hasText: order.code,
+  });
+  await again.getByText('Editar pedido…').click();
+  await again.getByLabel('Envío 0 €').check();
+  await again.getByRole('button', { name: /Guardar cambios/ }).click();
+  [order] = (await readData()).orders;
+  expect(order.shipping).toBe(0);
+  expect(order.total).toBe(500);
+});
 test('the hero button books one loaf in one tap and opens the order form', async ({
   page,
   request,

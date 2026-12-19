@@ -88,6 +88,7 @@ const halfBanana = {
   'data-price-half-business': priceFor('banana-mitad', true),
 };
 const business = !!order?.business;
+const freeShipping = !!order?.freeShipping;
 const home = order ? !!order.delivery : true;
 const town = deliveryTowns.find((t) => t.name === order?.delivery?.town)?.id;
 const evening =
@@ -110,6 +111,22 @@ const evening =
   <p class="admin-meta">
     Con los precios del catálogo para negocios y sin envío. Sin límite de 4
     panes por tipo: manda la capacidad de la hornada.
+  </p>
+</div>
+<div class="field admin-business">
+  <label>
+    <input
+      type="checkbox"
+      name="freeShipping"
+      value="yes"
+      checked={freeShipping}
+      data-free-shipping
+    />
+    Envío 0 €
+  </label>
+  <p class="admin-meta">
+    Para los primeros clientes: el pedido a domicilio no paga envío y no suma
+    nada de envío a lo que cobras en la jornada.
   </p>
 </div>
 <div class="order-lines" data-order-lines>

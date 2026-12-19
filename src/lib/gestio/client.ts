@@ -46,6 +46,9 @@ function orderLines(root: ParentNode) {
     if (!form) continue;
     box.classList.add('is-enhanced');
     const business = form.querySelector<HTMLInputElement>('[data-business]');
+    const freeShipping = form.querySelector<HTMLInputElement>(
+      '[data-free-shipping]',
+    );
     const out = form.querySelector<HTMLElement>('[data-order-total]');
     const summary = form.querySelector<HTMLElement>('[data-order-summary]');
     const list = summary?.querySelector('ul');
@@ -154,7 +157,7 @@ function orderLines(root: ParentNode) {
       if (out) {
         out.hidden = false;
         out.textContent = rows.length
-          ? `Total ${b2b ? 'con precios de negocio' : 'con precios de la web'}: ${euros(total)}${b2b ? ', sin envío' : ' + envío si lo hay'}.`
+          ? `Total ${b2b ? 'con precios de negocio' : 'con precios de la web'}: ${euros(total)}${b2b || freeShipping?.checked ? ', sin envío' : ' + envío si lo hay'}.`
           : 'Aún no hay nada en el pedido.';
       }
     };
