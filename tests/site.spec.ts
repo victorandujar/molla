@@ -85,8 +85,8 @@ test('reservation, validation and waitlist journey', async ({ page }) => {
   await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
   await page.locator('#email').fill('ana@example.com');
   await page.locator('#phone').fill('612345678');
-  // Home delivery is the default and asks for the town and the street.
-  await expect(page.locator('#address')).toBeVisible();
+  // Nothing is chosen yet: no address until home delivery is picked.
+  await expect(page.locator('#address')).toBeHidden();
   await page.locator('input[name=delivery][value=pickup]').check({
     force: true,
   });
@@ -174,6 +174,7 @@ test('croissants alone can be booked from the form', async ({ page }) => {
   await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
   await page.locator('#email').fill('ana@example.com');
   await page.locator('#phone').fill('612345678');
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await page.locator('#town').selectOption('sant-boi');
   await page.locator('#address').fill('Carrer Major 1, 2n 1a');
   await page.locator('input[name=pickup]').check();
@@ -212,6 +213,7 @@ test('delivery fee: pickup is free, 20 € makes it free, Barcelona only on Satu
   // No town yet: the note says what delivery costs.
   await expect(note).toContainText('Envío a domicilio desde 1');
   await expect(page.locator('#total')).toContainText('5,00');
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await page.locator('#town').selectOption('gava');
   await expect(page.locator('#total')).toContainText('6,50');
   await page.locator('input[name=delivery][value=pickup]').check({
@@ -275,6 +277,7 @@ test('an English visitor books in English and the order keeps the language', asy
   await page.getByLabel('Your name', { exact: true }).fill('Ann Test');
   await page.locator('#email').fill('ann@example.com');
   await page.locator('#phone').fill('612345678');
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await page.locator('#town').selectOption('sant-boi');
   await page.locator('#address').fill('Carrer Major 1, 2n 1a');
   await page.locator('input[name=pickup]').check();
@@ -298,6 +301,7 @@ test('a booking without email goes through and is keyed by phone', async ({
     .click();
   await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
   await page.locator('#phone').fill('612 345 678');
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await page.locator('#town').selectOption('sant-boi');
   await page.locator('#address').fill('Carrer Major 1, 2n 1a');
   await page.locator('.notes-more > summary').click();
@@ -882,6 +886,7 @@ test('Wednesday offers an evening round; Saturday does not', async ({
   await page
     .locator('#reservation-form [data-target=quantity][data-step="1"]')
     .click();
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await expect(page.locator('input[name=slot][value=midday]')).toBeChecked();
   await page.getByText('Tarde · de 18 a 20 h').click();
   await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
@@ -1415,6 +1420,7 @@ test('no banana bread gift anywhere; the first order still gets the pa fix vouch
   await page
     .locator('#reservation-form [data-target=quantity][data-step="1"]')
     .click();
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await page.locator('#town').selectOption('sant-boi');
   await page.locator('#address').fill('Carrer Major 1, 2n');
   await page.getByLabel('Tu nombre', { exact: true }).fill('Bea Prueba');
@@ -1850,6 +1856,7 @@ test('60 % wholegrain: on the menu, in the order and in the oven quota', async (
   await expect(page.locator('#total')).toContainText('30,00');
   await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Pan');
   await page.locator('#phone').fill('612 345 679');
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await page.locator('#town').selectOption('sant-boi');
   await page.locator('#address').fill('Carrer Major 2');
   await page.locator('input[name=pickup]').check();
@@ -1918,6 +1925,7 @@ test('breads with a filling and the milk loaf: menu in both languages, order and
   await expect(page.locator('#total')).toContainText('32,50');
   await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Pan');
   await page.locator('#phone').fill('612 345 680');
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await page.locator('#town').selectOption('sant-boi');
   await page.locator('#address').fill('Carrer Major 2');
   await page.locator('input[name=pickup]').check();
@@ -1967,6 +1975,7 @@ test('pa de coca: a piece or a pack of two, on the menu, the ticket and the pane
   await expect(page.locator('#total')).toContainText('7,00');
   await page.getByLabel('Tu nombre', { exact: true }).fill('Coca Pan');
   await page.locator('#phone').fill('612 345 681');
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
   await page.locator('#town').selectOption('sant-boi');
   await page.locator('#address').fill('Carrer Major 3');
   await page.locator('input[name=pickup]').check();
@@ -2052,6 +2061,39 @@ test('a missing field is said in words next to it, not left to the browser', asy
     'Escribe la dirección de entrega: calle, número y piso.',
   );
   await page.locator('#address').fill('Carrer Major 1, 2n');
+  await page.locator('input[name=pickup]').check();
+  await page.locator('#reservation-form button[type=submit]').click();
+  await expect(page.locator('#confirmation')).toBeVisible();
+});
+
+test('nothing is chosen for the customer: pickup or home, then a phone as typed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/es/');
+  await page.locator('[data-bake-cta]').click();
+  // Neither is ticked, and neither the address nor the pickup place shows.
+  await expect(page.locator('input[name=delivery]:checked')).toHaveCount(0);
+  await expect(page.locator('#address')).toBeHidden();
+  await expect(page.locator('[data-pickup-fields]')).toBeHidden();
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
+  await page.locator('#phone').fill('+34 612-345-678');
+  await page.locator('#reservation-form button[type=submit]').click();
+  const note = page.locator('#reservation-form .field-error');
+  await expect(note).toHaveText(
+    'Elige si lo recoges en Sant Boi o te lo llevo a casa.',
+  );
+  await expect(page.locator('.delivery-choice')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  // Choosing pickup clears it and names the place.
+  await page.getByText('Lo recojo yo', { exact: true }).click();
+  await expect(note).toBeHidden();
+  await expect(page.locator('#reservation-form .form-error')).toBeHidden();
+  await expect(page.locator('[data-pickup-fields]')).toContainText(
+    'Mercat de la Muntanyeta',
+  );
   await page.locator('input[name=pickup]').check();
   await page.locator('#reservation-form button[type=submit]').click();
   await expect(page.locator('#confirmation')).toBeVisible();

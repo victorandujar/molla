@@ -499,7 +499,11 @@ function renderShipping(subtotal: number, count: number) {
   const short = barcelonaShort(subtotal);
   note.hidden = count === 0;
   note.classList.toggle('is-warning', short > 0);
-  if (!home) note.textContent = note.dataset.textPickup || '';
+  const picked = form?.querySelector<HTMLInputElement>(
+    'input[name=delivery]:checked',
+  )?.value;
+  if (!home && picked === 'pickup')
+    note.textContent = note.dataset.textPickup || '';
   else if (!place) note.textContent = note.dataset.textPending || '';
   else if (short > 0)
     note.textContent = fill(note.dataset.textMinimum, { left: money(short) });
@@ -1490,15 +1494,17 @@ function showError(target: HTMLFormElement, error: unknown) {
 function syncDelivery(target: HTMLFormElement | null) {
   const homeFields = target?.querySelector<HTMLElement>('[data-home-fields]');
   if (!target || !homeFields) return;
-  const home =
-    target.querySelector<HTMLInputElement>('input[name=delivery]:checked')
-      ?.value === 'home';
+  // The order form starts with neither chosen: nothing shows until then.
+  const choice = target.querySelector<HTMLInputElement>(
+    'input[name=delivery]:checked',
+  )?.value;
+  const home = choice === 'home';
   homeFields.hidden = !home;
   // Pickup names the place instead: in front of the Mercat de la Muntanyeta.
   const pickupFields = target.querySelector<HTMLElement>(
     '[data-pickup-fields]',
   );
-  if (pickupFields) pickupFields.hidden = home;
+  if (pickupFields) pickupFields.hidden = choice !== 'pickup';
   homeFields
     .querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')
     .forEach((el) => (el.disabled = !home));
@@ -1531,9 +1537,7 @@ const fieldMessage = (el: HTMLInputElement | HTMLSelectElement) => {
   return key in fieldWords ? fieldWords[key] : fieldWords.invalid;
 };
 function firstInvalid(target: HTMLFormElement) {
-  for (const el of target.querySelectorAll<
-    HTMLInputElement | HTMLSelectElement
-  >('input, select, textarea')) {
+  for (const el of target.querySelectorAll('[aria-invalid]')) {
     el.removeAttribute('aria-invalid');
   }
   return (
@@ -1567,7 +1571,13 @@ form?.addEventListener('submit', async (event) => {
   const missing = firstInvalid(form);
   if (missing) {
     track('reservation_error');
-    missing.setAttribute('aria-invalid', 'true');
+    // A choice (pickup or home) is marked as a whole, and told under it.
+    const marked =
+      (missing instanceof HTMLInputElement &&
+        missing.type === 'radio' &&
+        missing.closest<HTMLElement>('[role=radiogroup]')) ||
+      missing;
+    marked.setAttribute('aria-invalid', 'true');
     showError(form, new Error(fieldMessage(missing)));
     // The same words right under the field, which may be far from the button.
     let note = form.querySelector<HTMLElement>('.field-error');
@@ -1577,19 +1587,21 @@ form?.addEventListener('submit', async (event) => {
     }
     note.textContent = fieldMessage(missing);
     note.hidden = false;
-    missing.after(note);
+    marked.after(note);
     // The field itself, so the customer can type straight away.
-    missing.scrollIntoView({ block: 'center' });
+    marked.scrollIntoView({ block: 'center' });
     missing.focus({ preventScroll: true });
     const fixed = () => {
       if (!missing.checkValidity()) return;
-      missing.removeAttribute('aria-invalid');
+      marked.removeAttribute('aria-invalid');
       if (note) note.hidden = true;
-      missing.removeEventListener('input', fixed);
-      missing.removeEventListener('change', fixed);
+      // The same words by the button go too: they would still say it.
+      form.querySelector<HTMLElement>('.form-error')!.hidden = true;
+      marked.removeEventListener('input', fixed);
+      marked.removeEventListener('change', fixed);
     };
-    missing.addEventListener('input', fixed);
-    missing.addEventListener('change', fixed);
+    marked.addEventListener('input', fixed);
+    marked.addEventListener('change', fixed);
     return;
   }
   if (barcelonaShort(c.total) > 0) {

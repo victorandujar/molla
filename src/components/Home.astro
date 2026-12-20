@@ -51,12 +51,14 @@ interface Props {
 }
 const { lang, bake: chosen, noindex = false } = Astro.props;
 const t = ui[lang];
+const fx = t.xp.order.form;
 // Google's average, written the way each language writes decimals: 4,9/5.
 const reviewScore = `${googleReviews.score.toLocaleString(localeOf(lang), {
   minimumFractionDigits: googleReviews.score % 1 ? 1 : 0,
 })}/5`;
 // How to pay: cash or Bizum when it arrives, or by card (Mollie) now.
 const card = cardEnabled();
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pay = {
   ca: {
     lead: 'Pagaré',
@@ -1410,6 +1412,7 @@ const jsonLd = [
               hidden
               data-text={t.reserve.referralNote}
             ></p>
+            <p class="step-label step-label-first">{fx.steps[0]}</p>
             <p class="sentence" data-sentence data-and={t.xp.sentence.and}>
               {t.xp.sentence.hi}{' '}
               <a class="slot" href="#carta" data-sentence-what>
@@ -1999,134 +2002,107 @@ const jsonLd = [
                 {t.reserve.moreProducts}
               </button>
             </div>
-            <p class="sentence">
-              <span
-                class="choice delivery-choice"
+            <fieldset class="form-step">
+              <legend class="step-label">{fx.steps[1]}</legend>
+              <div
+                class="choice-cards delivery-choice"
                 role="radiogroup"
                 aria-label={t.reserve.deliveryH}
               >
-                <label>
-                  <input type="radio" name="delivery" value="home" checked />
-                  <span>{t.xp.order.home}</span>
-                </label>
-                <label>
-                  <input type="radio" name="delivery" value="pickup" />
-                  <span>{t.xp.order.pickup}</span>
-                </label>
-              </span>
-              <span class="home-fields" data-home-fields>
-                {' '}
-                {t.xp.order.homeAt}{' '}
-                <label class="visually-hidden" for="town">
-                  {t.reserve.town}
-                </label>
-                <select id="town" name="town" required>
-                  <option value="">{t.reserve.townPick}</option>
-                  {deliveryTowns.map((town) =>
-                    town.zone === 4 ? (
-                      <option
-                        value={town.id}
-                        data-zone={town.zone}
-                        disabled={!barcelonaOpen}
-                      >
-                        {barcelonaOpen
-                          ? town.name
-                          : t.reserve.barcelonaSaturdays}
-                      </option>
-                    ) : (
-                      <option value={town.id} data-zone={town.zone}>
-                        {town.name}
-                      </option>
-                    ),
-                  )}
-                </select>
-                , {t.xp.order.street}{' '}
-                <label class="visually-hidden" for="address">
-                  {t.reserve.address}
-                </label>
-                <input
-                  id="address"
-                  name="address"
-                  autocomplete="street-address"
-                  minlength="5"
-                  maxlength="160"
-                  required
-                  placeholder={t.reserve.addressPlaceholder}
-                />
-                {wed && (
-                  <span
-                    class="choice slot-choice"
-                    role="radiogroup"
-                    aria-label={t.reserve.slotH}
-                  >
-                    {' '}
-                    {t.xp.order.slot}{' '}
-                    <label>
-                      <input type="radio" name="slot" value="midday" checked />
-                      <span>{t.reserve.slotMidday}</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="slot" value="evening" />
-                      <span>{t.reserve.slotEvening}</span>
-                    </label>
+                <label class="choice-card">
+                  <input type="radio" name="delivery" value="pickup" required />
+                  <span class="choice-face">
+                    <span class="choice-title">{t.xp.order.pickup}</span>
+                    <span class="choice-sub">{fx.pickupSub}</span>
                   </span>
-                )}
-              </span>
-              <span class="pickup-fields" data-pickup-fields hidden>
-                {t.xp.order.pickupAt(current.pickupWindow)}
-              </span>
-              . {t.xp.order.name}{' '}
-              <label class="visually-hidden" for="name">
-                {t.reserve.name}
-              </label>
-              <input
-                id="name"
-                name="name"
-                autocomplete="name"
-                minlength="2"
-                maxlength="100"
-                required
-                placeholder={
-                  { ca: 'el teu nom', es: 'tu nombre', en: 'your name' }[lang]
-                }
-              />{' '}
-              {t.xp.order.phone}{' '}
-              <label class="visually-hidden" for="phone">
-                {t.reserve.phone}
-              </label>
-              <input
-                id="phone"
-                name="phone"
-                type="tel"
-                autocomplete="tel"
-                minlength="9"
-                maxlength="22"
-                pattern="[0-9 \(\)\+\-]{9,22}"
-                required
-                placeholder="612 345 678"
-              />
-              .
-            </p>
-            <div class="order-extra">
-              <p class="field-line">
-                <label for="email">{t.xp.order.email}</label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autocomplete="email"
-                  maxlength="254"
-                  placeholder={lang === 'en' ? 'you@email.com' : 'tu@email.com'}
-                  aria-describedby="email-hint"
-                />
-                <span id="email-hint" class="visually-hidden">
-                  {t.reserve.emailHint}
-                </span>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="delivery" value="home" />
+                  <span class="choice-face">
+                    <span class="choice-title">{t.xp.order.home}</span>
+                    <span class="choice-sub">{fx.homeSub}</span>
+                  </span>
+                </label>
+              </div>
+              <p class="step-note pickup-fields" data-pickup-fields hidden>
+                {fx.pickupNote(pickupDay, current.pickupWindow)}
               </p>
-              <div class="notes-wrap" data-home-notes>
+              <div class="step-fields home-fields" data-home-fields hidden>
+                <div class="form-field">
+                  <label for="town">{t.reserve.town}</label>
+                  <select id="town" name="town" required>
+                    <option value="">{t.reserve.townPick}</option>
+                    {deliveryTowns.map((town) =>
+                      town.zone === 4 ? (
+                        <option
+                          value={town.id}
+                          data-zone={town.zone}
+                          disabled={!barcelonaOpen}
+                        >
+                          {barcelonaOpen
+                            ? town.name
+                            : t.reserve.barcelonaSaturdays}
+                        </option>
+                      ) : (
+                        <option value={town.id} data-zone={town.zone}>
+                          {town.name}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="address">{t.reserve.address}</label>
+                  <input
+                    id="address"
+                    name="address"
+                    autocomplete="street-address"
+                    minlength="5"
+                    maxlength="160"
+                    required
+                    aria-describedby="address-hint"
+                  />
+                  <span id="address-hint" class="form-hint">
+                    {t.reserve.addressPlaceholder}
+                  </span>
+                </div>
+                {wed && (
+                  <div class="form-field">
+                    <span class="form-label" id="slot-label">
+                      {t.reserve.slotH}
+                    </span>
+                    <div
+                      class="choice-cards choice-pills slot-choice"
+                      role="radiogroup"
+                      aria-labelledby="slot-label"
+                    >
+                      <label class="choice-card">
+                        <input
+                          type="radio"
+                          name="slot"
+                          value="midday"
+                          checked
+                        />
+                        <span class="choice-face">
+                          <span class="choice-title">
+                            {t.reserve.slotMidday}
+                          </span>
+                        </span>
+                      </label>
+                      <label class="choice-card">
+                        <input type="radio" name="slot" value="evening" />
+                        <span class="choice-face">
+                          <span class="choice-title">
+                            {t.reserve.slotEvening}
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                )}
                 <details class="notes-more">
                   <summary>{t.reserve.notesToggle}</summary>
-                  <div class="field">
+                  <div class="form-field">
                     <label for="notes">{t.reserve.notes}</label>
                     <input
                       id="notes"
@@ -2138,7 +2114,55 @@ const jsonLd = [
                   </div>
                 </details>
               </div>
-            </div>
+            </fieldset>
+            <fieldset class="form-step">
+              <legend class="step-label">{fx.steps[2]}</legend>
+              <div class="step-fields">
+                <div class="form-field">
+                  <label for="name">{t.reserve.name}</label>
+                  <input
+                    id="name"
+                    name="name"
+                    autocomplete="name"
+                    minlength="2"
+                    maxlength="100"
+                    required
+                  />
+                </div>
+                <div class="form-field">
+                  <label for="phone">{t.reserve.phone}</label>
+                  <input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    inputmode="tel"
+                    autocomplete="tel"
+                    minlength="9"
+                    maxlength="22"
+                    pattern="[0-9 \(\)\+\-]{9,22}"
+                    required
+                    aria-describedby="phone-hint"
+                  />
+                  <span id="phone-hint" class="form-hint">
+                    {fx.phoneHint}
+                  </span>
+                </div>
+                <div class="form-field">
+                  <label for="email">{fx.email}</label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    maxlength="254"
+                    aria-describedby="email-hint"
+                  />
+                  <span id="email-hint" class="form-hint">
+                    {t.reserve.emailHint}
+                  </span>
+                </div>
+              </div>
+            </fieldset>
             <div class="honey" aria-hidden="true">
               <label>
                 {t.reserve.honey}
@@ -2155,34 +2179,37 @@ const jsonLd = [
                 {t.reserve.pickupCheck(pickupDay, current.pickupWindow, wed)}
               </p>
             )}
-            <p class="sentence payment-sentence">
-              {pay.lead}{' '}
-              <span
-                class="choice payment-choice"
+            <fieldset class="form-step">
+              <legend class="step-label">{fx.steps[3]}</legend>
+              <div
+                class="choice-cards payment-choice"
                 role="radiogroup"
                 aria-label={pay.group}
               >
-                <label>
+                <label class="choice-card">
                   <input type="radio" name="payment" value="cash" checked />
-                  <span>
-                    {pay.cash} {pay.later}
+                  <span class="choice-face">
+                    <span class="choice-title">{cap(pay.cash)}</span>
+                    <span class="choice-sub">{cap(pay.later)}</span>
                   </span>
                 </label>
-                <label>
+                <label class="choice-card">
                   <input type="radio" name="payment" value="bizum" />
-                  <span>
-                    {pay.bizum} {pay.later}
+                  <span class="choice-face">
+                    <span class="choice-title">{cap(pay.bizum)}</span>
+                    <span class="choice-sub">{cap(pay.later)}</span>
                   </span>
                 </label>
                 {card && (
-                  <label>
+                  <label class="choice-card">
                     <input type="radio" name="payment" value="card" />
-                    <span>{pay.card}</span>
+                    <span class="choice-face">
+                      <span class="choice-title">{cap(pay.card)}</span>
+                    </span>
                   </label>
                 )}
-              </span>
-              .
-            </p>
+              </div>
+            </fieldset>
             {card && (
               <p class="check-note" data-card-note hidden>
                 {pay.cardNote}

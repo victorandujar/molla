@@ -534,6 +534,20 @@ export const ui = {
         total: 'Total · pagas al recibirlo',
         notify: 'Avísame de la próxima hornada:',
         pick: 'Añade:',
+        form: {
+          steps: [
+            '1 · Tu pedido',
+            '2 · ¿Cómo lo quieres?',
+            '3 · Tus datos',
+            '4 · ¿Cómo pagas?',
+          ],
+          pickupSub: 'En Sant Boi · sin envío',
+          homeSub: capital(shippingShort('es')),
+          pickupNote: (day: string, window: string) =>
+            `Lo recoges el ${day}, ${brand.pickupPlace.es}, en Sant Boi${window ? ` (${window})` : ''}.`,
+          phoneHint: 'Con o sin +34, con espacios o guiones: como lo escribas.',
+          email: 'Email · opcional',
+        },
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.es}, en Sant Boi${window ? ` (${window})` : ''}`,
         lede: (day: string, wed: boolean) =>
@@ -1223,6 +1237,20 @@ export const ui = {
         total: 'Total · pagues en rebre’l',
         notify: 'Avisa’m de la propera fornada:',
         pick: 'Afegeix:',
+        form: {
+          steps: [
+            '1 · La teva comanda',
+            '2 · Com la vols?',
+            '3 · Les teves dades',
+            '4 · Com pagues?',
+          ],
+          pickupSub: 'A Sant Boi · sense enviament',
+          homeSub: capital(shippingShort('ca')),
+          pickupNote: (day: string, window: string) =>
+            `El recolliràs el ${day}, ${brand.pickupPlace.ca}, a Sant Boi${window ? ` (${window})` : ''}.`,
+          phoneHint: 'Amb o sense +34, amb espais o guions: com l’escriguis.',
+          email: 'Correu · opcional',
+        },
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.ca}, a Sant Boi${window ? ` (${window})` : ''}`,
         lede: (day: string, wed: boolean) =>
@@ -1907,6 +1935,21 @@ export const ui = {
         total: 'Total · pay on delivery',
         notify: 'Tell me about the next bake:',
         pick: 'Add:',
+        form: {
+          steps: [
+            '1 · Your order',
+            '2 · How do you want it?',
+            '3 · Your details',
+            '4 · How will you pay?',
+          ],
+          pickupSub: 'In Sant Boi · no delivery fee',
+          homeSub: capital(shippingShort('en')),
+          pickupNote: (day: string, window: string) =>
+            `You pick it up on ${day}, ${brand.pickupPlace.en}, in Sant Boi${window ? ` (${window})` : ''}.`,
+          phoneHint:
+            'With or without +34, with spaces or hyphens: as you like.',
+          email: 'Email · optional',
+        },
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.en}, in Sant Boi${window ? ` (${windowFor(window, 'en')})` : ''}`,
         lede: (day: string, wed: boolean) =>

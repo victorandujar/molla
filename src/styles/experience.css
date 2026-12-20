@@ -1229,6 +1229,188 @@
   outline: 2px solid var(--orange);
   outline-offset: 4px;
 }
+/* ---------- El formulari per passos: triar, omplir, pagar ---------- */
+.order .form-step {
+  min-width: 0;
+  max-width: 640px;
+  margin: clamp(40px, 5vw, 64px) 0 0;
+  padding: 0;
+  border: 0;
+}
+.order .step-label {
+  display: block;
+  margin: 0 0 14px;
+  padding: 0;
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.order .step-label-first {
+  margin-bottom: 10px;
+}
+.choice-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.payment-choice {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.choice-card {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+/* The radio stays in the page for the keyboard and the form check. */
+.choice-card input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.choice-face {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 84px;
+  padding: 14px 16px;
+  box-shadow: inset 0 0 0 1.5px rgba(246, 239, 229, 0.55);
+  color: var(--paper);
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.choice-card:hover .choice-face {
+  box-shadow: inset 0 0 0 1.5px var(--paper);
+}
+.choice-card input:checked + .choice-face {
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+}
+.choice-card input:focus-visible + .choice-face {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+.choice-title {
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.choice-sub {
+  color: var(--on-cobalt);
+  font-size: var(--text-small);
+  line-height: 1.3;
+}
+.choice-card input:checked + .choice-face .choice-sub {
+  color: var(--muted);
+}
+.choice-pills .choice-face {
+  justify-content: center;
+  min-height: 52px;
+  padding: 10px 14px;
+}
+.choice-pills .choice-title {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+}
+.order #reservation-form .choice-cards[aria-invalid='true'] {
+  outline: 3px solid var(--orange);
+  outline-offset: 4px;
+}
+.step-fields {
+  display: grid;
+  gap: 20px;
+  margin-top: 20px;
+}
+.step-fields[hidden] {
+  display: none;
+}
+.step-note {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: rgba(246, 239, 229, 0.12);
+  color: var(--paper);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+.step-note[hidden] {
+  display: none;
+}
+.form-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.order .form-field > label,
+.order .form-label {
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.order .form-field input,
+.order .form-field select {
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  /* 16 px or more: the iPhone does not zoom in on focus. */
+  font-family: var(--sans);
+  font-size: 17px;
+  font-style: normal;
+}
+.order .form-field select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position:
+    calc(100% - 22px) 50%,
+    calc(100% - 16px) 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+.order .form-field input::placeholder {
+  color: var(--muted);
+}
+.order .form-field input:focus,
+.order .form-field select:focus {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+.form-hint {
+  color: var(--on-cobalt);
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+.order .form-step .notes-more summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.order .form-step .notes-more .form-field {
+  margin-top: 8px;
+}
 /* El que portes: un tiquet petit, per canviar quantitats. */
 .order-ticket {
   max-width: 640px;
