@@ -1440,10 +1440,15 @@ const jsonLd = [
                     aria-label={t.breads.more(b.name)}
                   >
                     <b aria-hidden="true">+</b>
-                    {b.name}
+                    <span class="chip-name">{b.name}</span>
                     <small>
                       {tight(b.product.price)}
-                      {weightOf(b.product) && ` · ${weightOf(b.product)}`}
+                      {weightOf(b.product) && (
+                        <>
+                          {' · '}
+                          <span class="nowrap">{weightOf(b.product)}</span>
+                        </>
+                      )}
                     </small>
                     <i class="chip-n" aria-hidden="true"></i>
                   </button>
@@ -1456,7 +1461,9 @@ const jsonLd = [
                 aria-label={`${t.catalog.add}: ${t.banana.h2a} ${t.banana.h2b} · ${t.ed.whole}`}
               >
                 <b aria-hidden="true">+</b>
-                {t.banana.h2a} · {t.ed.whole}
+                <span class="chip-name">
+                  {t.banana.h2a} · {t.ed.whole}
+                </span>
                 <small>{short(bananaWhole.price)}</small>
               </button>
               <button
@@ -1467,7 +1474,9 @@ const jsonLd = [
                 aria-label={`${t.catalog.add}: ${t.banana.h2a} ${t.banana.h2b} · ${t.ed.half}`}
               >
                 <b aria-hidden="true">+</b>
-                {t.banana.h2a} · {t.ed.half}
+                <span class="chip-name">
+                  {t.banana.h2a} · {t.ed.half}
+                </span>
                 <small>{short(bananaHalf.price)}</small>
               </button>
               {pastries.map((p) => (
@@ -1479,7 +1488,7 @@ const jsonLd = [
                   aria-label={`${t.pastry.add}: ${p.name}`}
                 >
                   <b aria-hidden="true">+</b>
-                  {p.name}
+                  <span class="chip-name">{p.name}</span>
                   <small>{tight(p.product.price)}</small>
                   <i class="chip-n" aria-hidden="true"></i>
                 </button>
