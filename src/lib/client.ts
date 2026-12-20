@@ -8,6 +8,7 @@ import {
   townById,
   windowFor,
 } from './delivery';
+import { messages } from './messages';
 type EventName =
   | 'landing_view'
   | 'view_current_bake'
@@ -255,7 +256,17 @@ const money = (cents: number) =>
 const requestId = form?.querySelector<HTMLInputElement>(
   'input[name=requestId]',
 );
-if (requestId) requestId.value = crypto.randomUUID();
+// crypto.randomUUID only exists from iOS 15.4: an older iPhone would stop
+// the whole script here and the «Reservar» button would do nothing.
+const uuid = () => {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+};
+if (requestId) requestId.value = uuid();
 const refInput = form?.querySelector<HTMLInputElement>('input[name=ref]');
 if (refInput && inviteCode) {
   refInput.value = inviteCode;
@@ -388,6 +399,18 @@ const read = (el: HTMLInputElement | null) =>
 // others leave free.
 const poolLeft = (pool: string) => Number(form?.dataset[`${pool}Pool`] || 0);
 const pastryLeft = () => poolLeft('pastry');
+// Pa de coca: two loose pieces become a pack of two, at the pack's price
+// (the server pairs them the same way).
+function pairPacks() {
+  for (const piece of extraInputs) {
+    const pack = fields[`${piece.name}_pack`];
+    if (!pack) continue;
+    while (read(piece) >= 2 && read(pack) < maxOf(pack)) {
+      piece.value = String(read(piece) - 2);
+      pack.value = String(read(pack) + 1);
+    }
+  }
+}
 const maxOf = (el: HTMLInputElement | null) => {
   const own = Number(el?.max || el?.dataset.max || 0);
   const pool = el?.dataset.pool;
@@ -837,6 +860,7 @@ function change(
   const before = cart().total;
   const units = next - read(input);
   input.value = String(next);
+  pairPacks();
   if (delta > 0) startOnce();
   render(delta > 0 ? origin : null);
   const value = Math.abs(cart().total - before) / 100;
@@ -1496,6 +1520,30 @@ form
 form
   ?.querySelector('button[type=submit]')
   ?.addEventListener('click', () => track('reservation_submit'));
+// The page checks the fields itself and says what is missing next to the
+// button, in its own language: the browser's bubble is easy to miss on a
+// phone (and speaks the phone's language), and the order looked stuck.
+// Without JavaScript the browser still checks them.
+if (form) form.noValidate = true;
+const fieldWords = messages[isCa ? 'ca' : isEn ? 'en' : 'es'];
+const fieldMessage = (el: HTMLInputElement | HTMLSelectElement) => {
+  const key = el.name as keyof typeof fieldWords;
+  return key in fieldWords ? fieldWords[key] : fieldWords.invalid;
+};
+function firstInvalid(target: HTMLFormElement) {
+  for (const el of target.querySelectorAll<
+    HTMLInputElement | HTMLSelectElement
+  >('input, select, textarea')) {
+    el.removeAttribute('aria-invalid');
+  }
+  return (
+    [
+      ...target.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+        'input, select, textarea',
+      ),
+    ].find((el) => el.willValidate && !el.checkValidity()) ?? null
+  );
+}
 form?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
@@ -1514,6 +1562,34 @@ form?.addEventListener('submit', async (event) => {
   ) {
     track('reservation_error');
     showError(form, new Error(words.empty));
+    return;
+  }
+  const missing = firstInvalid(form);
+  if (missing) {
+    track('reservation_error');
+    missing.setAttribute('aria-invalid', 'true');
+    showError(form, new Error(fieldMessage(missing)));
+    // The same words right under the field, which may be far from the button.
+    let note = form.querySelector<HTMLElement>('.field-error');
+    if (!note) {
+      note = document.createElement('span');
+      note.className = 'field-error';
+    }
+    note.textContent = fieldMessage(missing);
+    note.hidden = false;
+    missing.after(note);
+    // The field itself, so the customer can type straight away.
+    missing.scrollIntoView({ block: 'center' });
+    missing.focus({ preventScroll: true });
+    const fixed = () => {
+      if (!missing.checkValidity()) return;
+      missing.removeAttribute('aria-invalid');
+      if (note) note.hidden = true;
+      missing.removeEventListener('input', fixed);
+      missing.removeEventListener('change', fixed);
+    };
+    missing.addEventListener('input', fixed);
+    missing.addEventListener('change', fixed);
     return;
   }
   if (barcelonaShort(c.total) > 0) {

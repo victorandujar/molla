@@ -1301,6 +1301,27 @@
   background: var(--paper);
   color: var(--rust);
 }
+/* What is missing, right under the field. */
+.order #reservation-form .field-error {
+  display: block;
+  margin: 6px 0 10px;
+  padding: 8px 12px;
+  background: #fde9dd;
+  box-shadow: inset 3px 0 0 var(--rust);
+  color: #8a2d06;
+  font-family: var(--sans);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.order #reservation-form .field-error[hidden] {
+  display: none;
+}
+/* The field the order is missing, marked until it is fixed. */
+.order #reservation-form [aria-invalid='true'] {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
 /* Envia-ho: el botó gran, amb el total a dins. */
 .order #reservation-form > button[type='submit'],
 .order .go {
@@ -1331,6 +1352,9 @@
 }
 .order #confirmation:not([hidden]) {
   display: grid;
+  /* One column no wider than the box: a long button or code wraps instead
+     of pushing the page sideways on a phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   max-width: 640px;
   margin-top: 8px;

@@ -141,6 +141,33 @@ function orderLines(root: ParentNode) {
             !cardCount ||
             !card.querySelector<HTMLElement>('[data-line][hidden]');
       }
+      // Pa de coca: two loose pieces are a pack of two, at the pack's price,
+      // as the server will save them.
+      for (const r of [...rows]) {
+        const packKey = `${r.key}_pack`;
+        const packCard = box.querySelector<HTMLElement>(
+          `.bread-card[data-bread="${packKey}"]`,
+        );
+        const pairs = Math.floor(r.n / 2);
+        if (!packCard || !pairs) continue;
+        const packPrices: Prices = JSON.parse(packCard.dataset.prices || '{}');
+        const packPrice = packPrices[packKey]?.[b2b ? 1 : 0] ?? 0;
+        const piecePrice = r.cents / r.n;
+        r.n -= 2 * pairs;
+        r.cents = r.n * piecePrice;
+        if (!r.n) rows.splice(rows.indexOf(r), 1);
+        const pack = rows.find((x) => x.key === packKey);
+        if (pack) {
+          pack.n += pairs;
+          pack.cents += pairs * packPrice;
+        } else
+          rows.push({
+            key: packKey,
+            label: packCard.dataset.name || packKey,
+            n: pairs,
+            cents: pairs * packPrice,
+          });
+      }
       const total = rows.reduce((t, r) => t + r.cents, 0);
       const typed = (discountInput?.value || '').trim().replace(',', '.');
       const discount = /^\d{1,3}(\.\d{1,2})?$/.test(typed)

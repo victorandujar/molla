@@ -3148,9 +3148,13 @@ input::placeholder {
   text-align: center;
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 26px;
+  font-size: clamp(20px, 6vw, 26px);
   letter-spacing: 0.08em;
   color: var(--cobalt);
+  overflow-wrap: anywhere;
+}
+#confirmation .button {
+  white-space: normal;
 }
 
 #confirmation .confirmation-gift {

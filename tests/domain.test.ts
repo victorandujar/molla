@@ -926,3 +926,22 @@ test('a business order goes past the customer caps; a customer does not', () => 
     false,
   );
 });
+
+test('pa de coca: two loose pieces are a pack of two', () => {
+  const parse = (pieces: number, packs = 0) =>
+    reservationSchema.parse({
+      ...input,
+      quantity: 0,
+      pa_de_coca: pieces,
+      pa_de_coca_pack: packs,
+    });
+  assert.deepEqual(
+    [parse(1)].map((o) => [o.pa_de_coca, o.pa_de_coca_pack]),
+    [[1, 0]],
+  );
+  const two = parse(2);
+  assert.deepEqual([two.pa_de_coca, two.pa_de_coca_pack], [0, 1]);
+  assert.equal(loavesOf(two), 1);
+  const three = parse(3, 1);
+  assert.deepEqual([three.pa_de_coca, three.pa_de_coca_pack], [1, 2]);
+});

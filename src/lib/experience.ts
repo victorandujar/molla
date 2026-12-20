@@ -508,7 +508,7 @@ function sentence() {
     }
     what.textContent = parts.length
       ? parts.length > 1
-        ? `${parts.slice(0, -1).join(', ')} ${and} ${parts.at(-1)}`
+        ? `${parts.slice(0, -1).join(', ')} ${and} ${parts[parts.length - 1]}`
         : parts[0]!
       : empty;
   };

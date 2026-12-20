@@ -19,6 +19,7 @@ import {
   PASTRY_MAX_PER_ORDER,
   PASTRY_UNITS_PER_BAKE,
   extraBreadIds,
+  isPack,
   type ExtraBreadId,
 } from './config';
 export type { Lang };
@@ -205,7 +206,22 @@ export const reservationSchema = z
     message: 'address',
     path: ['address'],
   })
+  .transform(pairPacks)
   .transform((o) => (o.email ? o : { ...o, email: phoneKey(o.phone) }));
+// Pa de coca: two loose pieces are a pack of two, at the pack's price. The
+// web, the panel and the server all pair them the same way.
+export function pairPacks<T extends ExtraBreadCounts>(o: T): T {
+  const out = { ...o };
+  for (const id of extraBreadIds) {
+    if (!isPack(id)) continue;
+    const piece = id.slice(0, -'_pack'.length) as ExtraBreadId;
+    const pairs = Math.floor((out[piece] || 0) / 2);
+    if (!pairs) continue;
+    out[piece] = (out[piece] || 0) - 2 * pairs;
+    out[id] = (out[id] || 0) + pairs;
+  }
+  return out;
+}
 // Each bread's count in an order.
 function breadFields(
   o: {

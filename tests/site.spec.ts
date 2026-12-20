@@ -899,6 +899,9 @@ test('Wednesday offers an evening round; Saturday does not', async ({
     .locator('input[name=delivery][value=pickup]')
     .check({ force: true });
   await expect(page.locator('input[name=slot]').first()).toBeHidden();
+  // Let the page's last requests land before the data file changes under it.
+  await page.goto('about:blank');
+  await page.waitForTimeout(500);
 
   await writeFile(
     dataPath,
@@ -1990,6 +1993,114 @@ test('pa de coca: a piece or a pack of two, on the menu, the ticket and the pane
   const stats = page.locator('.admin-stats').first();
   await expect(stats).toContainText('Pa de coca1');
   await expect(stats).toContainText('Pa de coca · pack de 21');
+});
+
+test('pa de coca: two pieces become the pack of two, on the web and in the panel', async ({
+  page,
+}) => {
+  await page.goto('/es/');
+  await page.locator('[data-buy=pa_de_coca] > [data-add]').click();
+  await page.locator('[data-mini=pa_de_coca] [data-add]').click();
+  // The second piece makes a pack: 4,50 €, not 5,00 €.
+  await expect(page.locator('[data-count=pa_de_coca_pack]')).toHaveText(/^1 /);
+  await expect(page.locator('#total')).toContainText('4,50');
+  await page.goto('/gestio');
+  await page.locator('input[name=password]').fill('e2e-password-local');
+  await page.locator('form button[type=submit]').first().click();
+  const manual = page.locator('#manual');
+  await manual.locator('summary').click();
+  await manual.locator('#m-pa_de_coca-0').fill('2');
+  await expect(manual.locator('[data-order-total]')).toContainText('4,50');
+  await manual.locator('#m-delivery').selectOption('pickup');
+  await manual.locator('#m-name').fill('Coca Dos');
+  await manual.locator('#m-phone').fill('612345675');
+  await manual.getByRole('button', { name: 'Apuntar pedido' }).click();
+  await expect(page.locator('#manual .admin-notice')).toContainText(
+    'Pedido apuntado',
+  );
+  const [order] = (await readData()).orders;
+  expect(
+    order.items.map((i: { product: string; quantity: number }) => [
+      i.product,
+      i.quantity,
+    ]),
+  ).toEqual([['pa_de_coca_pack', 1]]);
+  expect(order.total).toBe(450);
+});
+
+test('a missing field is said in words next to it, not left to the browser', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/es/');
+  await page.locator('[data-bake-cta]').click();
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
+  await page.locator('#phone').fill('612345678');
+  await page.locator('input[name=delivery][value=home]').check({ force: true });
+  await page.locator('#reservation-form button[type=submit]').click();
+  const note = page.locator('#reservation-form .field-error');
+  await expect(note).toHaveText(
+    'Elige tu municipio para la entrega a domicilio.',
+  );
+  await expect(note).toBeInViewport();
+  await expect(page.locator('#town')).toHaveAttribute('aria-invalid', 'true');
+  // Fixing it takes the note away; the next missing one says so.
+  await page.locator('#town').selectOption('sant-boi');
+  await expect(note).toBeHidden();
+  await page.locator('#reservation-form button[type=submit]').click();
+  await expect(note).toHaveText(
+    'Escribe la dirección de entrega: calle, número y piso.',
+  );
+  await page.locator('#address').fill('Carrer Major 1, 2n');
+  await page.locator('input[name=pickup]').check();
+  await page.locator('#reservation-form button[type=submit]').click();
+  await expect(page.locator('#confirmation')).toBeVisible();
+});
+
+test('an older iPhone without crypto.randomUUID still books', async ({
+  page,
+}) => {
+  // iOS before 15.4 has no crypto.randomUUID.
+  await page.addInitScript(() => {
+    Object.defineProperty(Crypto.prototype, 'randomUUID', {
+      value: undefined,
+      configurable: true,
+    });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/es/');
+  await page.locator('[data-bake-cta]').click();
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Antiga');
+  await page.locator('#phone').fill('612345678');
+  await page
+    .locator('input[name=delivery][value=pickup]')
+    .check({ force: true });
+  await page.locator('input[name=pickup]').check();
+  await page.locator('#reservation-form button[type=submit]').click();
+  await expect(page.locator('#confirmation')).toBeVisible();
+  expect((await readData()).orders).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('the confirmation fits a phone: nothing sticks out sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/es/');
+  await page.locator('[data-bake-cta]').click();
+  await page.locator('[data-buy=croissant] > [data-add]').click();
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba');
+  await page.locator('#phone').fill('612345678');
+  await page
+    .locator('input[name=delivery][value=pickup]')
+    .check({ force: true });
+  await page.locator('input[name=pickup]').check();
+  await page.locator('#reservation-form button[type=submit]').click();
+  await expect(page.locator('#confirmation')).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
 });
 
 test('search snippets fit: titles up to 60 characters, descriptions up to 160', async ({
