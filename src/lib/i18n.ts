@@ -547,6 +547,9 @@ export const ui = {
             `Lo recoges el ${day}, ${brand.pickupPlace.es}, en Sant Boi${window ? ` (${window})` : ''}.`,
           phoneHint: 'Con o sin +34, con espacios o guiones: como lo escribas.',
           email: 'Email · opcional',
+          slotH: 'Franja del miércoles',
+          midday: 'Mediodía',
+          evening: 'Tarde',
         },
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.es}, en Sant Boi${window ? ` (${window})` : ''}`,
@@ -752,7 +755,7 @@ export const ui = {
       honey: 'Deja este campo vacío',
       demoCheck: 'Entiendo que estoy probando una reserva ficticia.',
       pickupCheck: (day: string, window: string, wed = false) =>
-        `Te lo entrego el ${day}: en la dirección que pongas ${wed ? `${hours.es} o ${evening}, según la franja que elijas,` : hours.es} si eliges entrega a domicilio, o delante del Mercat de la Muntanyeta, en Sant Boi de Llobregat${window ? ` (${window})` : ''}.`,
+        `Te lo entrego el ${day}: en la dirección que pongas ${wed ? `${hours.es} o ${evening}, según la franja que elijas,` : hours.es} si eliges entrega a domicilio, o delante del Mercat de la Muntanyeta, en Sant Boi de Llobregat${wed ? ` (${window || 'a mediodía'} o ${evening}, según la franja)` : window ? ` (${window})` : ''}.`,
       privacyA: 'He leído la',
       privacyNote: 'Al reservar aceptas la',
       privacyLink: 'privacidad y las condiciones',
@@ -1250,6 +1253,9 @@ export const ui = {
             `El recolliràs el ${day}, ${brand.pickupPlace.ca}, a Sant Boi${window ? ` (${window})` : ''}.`,
           phoneHint: 'Amb o sense +34, amb espais o guions: com l’escriguis.',
           email: 'Correu · opcional',
+          slotH: 'Franja del dimecres',
+          midday: 'Migdia',
+          evening: 'Tarda',
         },
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.ca}, a Sant Boi${window ? ` (${window})` : ''}`,
@@ -1451,7 +1457,7 @@ export const ui = {
       honey: 'Deixa aquest camp buit',
       demoCheck: 'Entenc que estic provant una reserva fictícia.',
       pickupCheck: (day: string, window: string, wed = false) =>
-        `Te l’entrego ${day}: a l’adreça que posis ${wed ? `${hours.ca} o ${evening}, segons la franja que triïs,` : hours.ca} si tries entrega a domicili, o davant del Mercat de la Muntanyeta, a Sant Boi de Llobregat${window ? ` (${window})` : ''}.`,
+        `Te l’entrego ${day}: a l’adreça que posis ${wed ? `${hours.ca} o ${evening}, segons la franja que triïs,` : hours.ca} si tries entrega a domicili, o davant del Mercat de la Muntanyeta, a Sant Boi de Llobregat${wed ? ` (${window || 'al migdia'} o ${evening}, segons la franja)` : window ? ` (${window})` : ''}.`,
       privacyA: 'He llegit la',
       privacyNote: 'En reservar acceptes la',
       privacyLink: 'privacitat i les condicions',
@@ -1949,6 +1955,9 @@ export const ui = {
           phoneHint:
             'With or without +34, with spaces or hyphens: as you like.',
           email: 'Email · optional',
+          slotH: 'Wednesday time slot',
+          midday: 'Midday',
+          evening: 'Evening',
         },
         pickupAt: (window: string) =>
           ` ${brand.pickupPlace.en}, in Sant Boi${window ? ` (${windowFor(window, 'en')})` : ''}`,
@@ -2152,7 +2161,7 @@ export const ui = {
       honey: 'Leave this field empty',
       demoCheck: 'I understand I am testing a fake order.',
       pickupCheck: (day: string, window: string, wed = false) =>
-        `I’ll deliver it on ${day}: to the address you give ${wed ? `${hours.en} or ${eveningEn}, depending on the slot you choose,` : hours.en} if you choose home delivery, or in front of the Mercat de la Muntanyeta, in Sant Boi de Llobregat${window ? ` (${windowFor(window, 'en')})` : ''}.`,
+        `I’ll deliver it on ${day}: to the address you give ${wed ? `${hours.en} or ${eveningEn}, depending on the slot you choose,` : hours.en} if you choose home delivery, or in front of the Mercat de la Muntanyeta, in Sant Boi de Llobregat${wed ? ` (${window ? windowFor(window, 'en') : 'at midday'} or ${eveningEn}, depending on the slot)` : window ? ` (${windowFor(window, 'en')})` : ''}.`,
       privacyA: 'I have read the',
       privacyNote: 'By ordering you accept the',
       privacyLink: 'privacy policy and terms',

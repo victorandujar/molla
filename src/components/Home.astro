@@ -42,6 +42,7 @@ import {
   isSaturday,
   isWednesday,
   shippingRates,
+  windowFor,
 } from '../lib/delivery';
 interface Props {
   lang: Lang;
@@ -59,6 +60,8 @@ const reviewScore = `${googleReviews.score.toLocaleString(localeOf(lang), {
 // How to pay: cash or Bizum when it arrives, or by card (Mollie) now.
 const card = cardEnabled();
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// "Mediodía · de 12 a 14 h" → "de 12 a 14 h".
+const afterDot = (s: string) => s.split(' · ').slice(1).join(' · ') || s;
 const pay = {
   ca: {
     lead: 'Pagaré',
@@ -2034,7 +2037,7 @@ const jsonLd = [
                 </label>
               </div>
               <p class="step-note pickup-fields" data-pickup-fields hidden>
-                {fx.pickupNote(pickupDay, current.pickupWindow)}
+                {fx.pickupNote(pickupDay, wed ? '' : current.pickupWindow)}
               </p>
               <div class="step-fields home-fields" data-home-fields hidden>
                 <div class="form-field">
@@ -2075,40 +2078,6 @@ const jsonLd = [
                     {t.reserve.addressPlaceholder}
                   </span>
                 </div>
-                {wed && (
-                  <div class="form-field">
-                    <span class="form-label" id="slot-label">
-                      {t.reserve.slotH}
-                    </span>
-                    <div
-                      class="choice-cards choice-pills slot-choice"
-                      role="radiogroup"
-                      aria-labelledby="slot-label"
-                    >
-                      <label class="choice-card">
-                        <input
-                          type="radio"
-                          name="slot"
-                          value="midday"
-                          checked
-                        />
-                        <span class="choice-face">
-                          <span class="choice-title">
-                            {t.reserve.slotMidday}
-                          </span>
-                        </span>
-                      </label>
-                      <label class="choice-card">
-                        <input type="radio" name="slot" value="evening" />
-                        <span class="choice-face">
-                          <span class="choice-title">
-                            {t.reserve.slotEvening}
-                          </span>
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                )}
                 <details class="notes-more">
                   <summary>{t.reserve.notesToggle}</summary>
                   <div class="form-field">
@@ -2123,6 +2092,49 @@ const jsonLd = [
                   </div>
                 </details>
               </div>
+              {wed && (
+                <div class="step-fields slot-fields" data-slot-fields hidden>
+                  <div class="form-field">
+                    <span class="form-label" id="slot-label">
+                      {fx.slotH}
+                    </span>
+                    <div
+                      class="choice-cards choice-pills slot-choice"
+                      role="radiogroup"
+                      aria-labelledby="slot-label"
+                    >
+                      <label class="choice-card">
+                        <input
+                          type="radio"
+                          name="slot"
+                          value="midday"
+                          checked
+                        />
+                        <span class="choice-face">
+                          <span class="choice-title">{fx.midday}</span>
+                          <span class="choice-sub" data-for="home">
+                            {afterDot(t.reserve.slotMidday)}
+                          </span>
+                          <span class="choice-sub" data-for="pickup">
+                            {current.pickupWindow
+                              ? windowFor(current.pickupWindow, lang)
+                              : afterDot(t.reserve.slotMidday)}
+                          </span>
+                        </span>
+                      </label>
+                      <label class="choice-card">
+                        <input type="radio" name="slot" value="evening" />
+                        <span class="choice-face">
+                          <span class="choice-title">{fx.evening}</span>
+                          <span class="choice-sub">
+                            {afterDot(t.reserve.slotEvening)}
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              )}
             </fieldset>
             <fieldset class="form-step">
               <legend class="step-label">{fx.steps[2]}</legend>

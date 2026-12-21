@@ -17,6 +17,20 @@ export const slotWindow = (slot: DeliverySlot, pickupDate: string) =>
   slot === 'evening' && isWednesday(pickupDate)
     ? eveningWindow
     : deliveryWindow;
+// The window of any order: Wednesday's evening round is for home delivery
+// and for pickup in Sant Boi alike; otherwise the midday one (pickup keeps
+// the bake's own window).
+export const orderWindow = (
+  slot: DeliverySlot,
+  pickupDate: string,
+  home: boolean,
+  pickupWindow: string,
+) =>
+  slot === 'evening' && isWednesday(pickupDate)
+    ? eveningWindow
+    : home
+      ? deliveryWindow
+      : pickupWindow;
 // "12:00–14:00" reads "de 12 a 14 h" in copy.
 // English keeps the clock: "12:00–14:00".
 export const windowHours = (window: string, lang?: 'ca' | 'es' | 'en') => {

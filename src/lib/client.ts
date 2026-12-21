@@ -1505,6 +1505,10 @@ function syncDelivery(target: HTMLFormElement | null) {
     '[data-pickup-fields]',
   );
   if (pickupFields) pickupFields.hidden = choice !== 'pickup';
+  // Wednesday's two slots are for both, with the hours of each.
+  const slotFields = target.querySelector<HTMLElement>('[data-slot-fields]');
+  if (slotFields) slotFields.hidden = !choice;
+  if (choice) target.dataset.delivery = choice;
   homeFields
     .querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')
     .forEach((el) => (el.disabled = !home));

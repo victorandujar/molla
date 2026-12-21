@@ -7,6 +7,7 @@ import {
   eveningWindow,
   isWednesday,
   slotWindow,
+  orderWindow,
   townById,
   townsInZone,
   windowHours,
@@ -29,6 +30,24 @@ test('the evening round only exists on Wednesdays', () => {
   assert.equal(slotWindow('evening', saturday), deliveryWindow);
   assert.equal(windowHours(eveningWindow), 'de 18 a 20 h');
   assert.ok(isMessageKey('slot'));
+});
+
+test('pickup in Sant Boi has the evening round on Wednesdays too', () => {
+  const bakeWindow = 'de 12:00 a 13:00';
+  assert.equal(
+    orderWindow('evening', wednesday, false, bakeWindow),
+    eveningWindow,
+  );
+  assert.equal(orderWindow('midday', wednesday, false, bakeWindow), bakeWindow);
+  assert.equal(orderWindow('evening', saturday, false, bakeWindow), bakeWindow);
+  assert.equal(
+    orderWindow('evening', wednesday, true, bakeWindow),
+    eveningWindow,
+  );
+  assert.equal(
+    orderWindow('midday', saturday, true, bakeWindow),
+    deliveryWindow,
+  );
 });
 
 test('an order defaults to midday and accepts the evening slot', () => {

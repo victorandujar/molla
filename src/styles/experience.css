@@ -1336,6 +1336,12 @@
 .step-fields[hidden] {
   display: none;
 }
+#reservation-form[data-delivery='pickup'] .slot-choice [data-for='home'],
+#reservation-form:not([data-delivery='pickup'])
+  .slot-choice
+  [data-for='pickup'] {
+  display: none;
+}
 .step-note {
   margin: 14px 0 0;
   padding: 12px 14px;

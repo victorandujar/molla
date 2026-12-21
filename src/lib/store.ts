@@ -21,7 +21,8 @@ import {
   isBarcelona,
   isWednesday,
   shippingFor,
-  slotWindow,
+  orderWindow,
+  eveningWindow,
   townById,
 } from './delivery';
 import { AppError } from './messages';
@@ -379,13 +380,13 @@ const assertPastry = (reserved: number, units: number) => {
   if (units > 0 && reserved + units > PASTRY_UNITS_PER_BAKE)
     throw new AppError('pastryCapacity');
 };
-// The evening round only runs on Wednesdays, and only for home delivery.
+// The evening round only runs on Wednesdays (home delivery and pickup).
 const assertSlot = (
   input: { slot?: string },
-  town: unknown,
+  _town: unknown,
   pickupDate: string,
 ) => {
-  if (town && input.slot === 'evening' && !isWednesday(pickupDate))
+  if (input.slot === 'evening' && !isWednesday(pickupDate))
     throw new AppError('slot');
 };
 // Barcelona: Saturdays only, from a minimum order. The owner's panel may
@@ -497,9 +498,12 @@ export async function reserve(
     pickupAddress: town
       ? ui[input.lang].reserve.deliveryLabel(town.name)
       : brand.pickupLabel[input.lang],
-    pickupWindow: town
-      ? slotWindow(input.slot ?? 'midday', bake.pickupDate)
-      : bake.pickupWindow,
+    pickupWindow: orderWindow(
+      input.slot ?? 'midday',
+      bake.pickupDate,
+      !!town,
+      bake.pickupWindow,
+    ),
     delivery: town
       ? {
           town: town.name,
@@ -536,11 +540,12 @@ export async function reserve(
       order.pickupDate = demoDates(d).pickupDate;
       assertSlot(input, town, order.pickupDate);
       assertBarcelona(input, town, order.pickupDate, subtotal, rules);
-      if (town)
-        order.pickupWindow = slotWindow(
-          input.slot ?? 'midday',
-          order.pickupDate,
-        );
+      order.pickupWindow = orderWindow(
+        input.slot ?? 'midday',
+        order.pickupDate,
+        !!town,
+        bake.pickupWindow,
+      );
       const status = d.bakeStatus || bake.status;
       assertCapacity(
         {
@@ -681,9 +686,12 @@ export async function reserve(
     order.pickupDate = new Date(b.pickup_date).toISOString();
     assertSlot(input, town, order.pickupDate);
     assertBarcelona(input, town, order.pickupDate, subtotal, rules);
-    order.pickupWindow = town
-      ? slotWindow(input.slot ?? 'midday', order.pickupDate)
-      : b.pickup_window || brand.pickupWindow;
+    order.pickupWindow = orderWindow(
+      input.slot ?? 'midday',
+      order.pickupDate,
+      !!town,
+      b.pickup_window || brand.pickupWindow,
+    );
     // The bake row is locked, so no concurrent reservation can take the same code.
     do order.code = pickupCode(b.number, randomBytes(4));
     while ((await tx`SELECT 1 FROM orders WHERE code=${order.code}`).length);
@@ -789,15 +797,14 @@ export async function moveOrder(id: string, toBakeId: string) {
     ...o,
     bakeId: toBakeId,
     pickupDate,
-    pickupWindow: o.delivery
-      ? slotWindow(
-          o.pickupWindow === slotWindow('evening', o.pickupDate) &&
-            isWednesday(o.pickupDate)
-            ? 'evening'
-            : 'midday',
-          pickupDate,
-        )
-      : window,
+    pickupWindow: orderWindow(
+      o.pickupWindow === eveningWindow && isWednesday(o.pickupDate)
+        ? 'evening'
+        : 'midday',
+      pickupDate,
+      !!o.delivery,
+      window,
+    ),
   });
   if (useDemo())
     return demo((d): Order | null => {
@@ -904,9 +911,12 @@ export async function editOrder(
       pickupAddress: town
         ? ui[lang].reserve.deliveryLabel(town.name)
         : brand.pickupLabel[lang],
-      pickupWindow: town
-        ? slotWindow(input.slot ?? 'midday', pickupDate)
-        : bakeWindow,
+      pickupWindow: orderWindow(
+        input.slot ?? 'midday',
+        pickupDate,
+        !!town,
+        bakeWindow,
+      ),
       ...(town
         ? {
             delivery: {

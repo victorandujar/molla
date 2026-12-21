@@ -98,7 +98,7 @@ const discount = order?.discount
 const home = order ? !!order.delivery : true;
 const town = deliveryTowns.find((t) => t.name === order?.delivery?.town)?.id;
 const evening =
-  !!order?.delivery &&
+  !!order &&
   order.pickupWindow === slotWindow('evening', order.pickupDate) &&
   order.pickupWindow !== deliveryWindow;
 ---
@@ -326,7 +326,7 @@ const evening =
   </select>
 </div>
 <div class="field">
-  <label for={id('slot')}>Franja (a domicilio)</label>
+  <label for={id('slot')}>Franja (domicilio o recogida)</label>
   <select id={id('slot')} name="slot">
     <option value="midday" selected={!evening}>
       Mediodía · {deliveryWindow}
