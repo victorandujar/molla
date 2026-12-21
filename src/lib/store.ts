@@ -10,7 +10,8 @@ import {
   standingVoucher,
   BANANA_HALVES_PER_BAKE,
   PASTRY_UNITS_PER_BAKE,
-  breadIds,
+  bannetonIds,
+  cocaPieces,
   extraBreadIds,
 } from './config';
 import { extraBreadName, ui } from './i18n';
@@ -26,6 +27,9 @@ import {
 import { AppError } from './messages';
 import {
   assertCapacity,
+  assertOven,
+  bannetonOf,
+  cocaOf,
   bananaSplit,
   earlyBakeDeadline,
   earlyBakes,
@@ -139,6 +143,8 @@ export type ActiveBake = typeof bake & {
   reserved: number;
   bananaReserved: number;
   pastryReserved: number;
+  // Pieces of pa de coca: outside the bannetons, inside the oven.
+  cocaReserved: number;
 };
 const pastryIds = ['croissant', 'pain-au-chocolat'];
 const halvesOf = (i: Pick<OrderItem, 'product' | 'quantity'>) =>
@@ -149,8 +155,29 @@ const halvesOf = (i: Pick<OrderItem, 'product' | 'quantity'>) =>
       : 0;
 const liveOrders = (d: Demo, bakeId: string) =>
   d.orders.filter((o) => o.bakeId === bakeId && o.status !== 'CANCELLED');
+// Loaves in bannetons, from the lines (older orders counted pa de coca in
+// `quantity`).
 const reservedIn = (d: Demo, bakeId: string) =>
-  liveOrders(d, bakeId).reduce((n, o) => n + o.quantity, 0);
+  liveOrders(d, bakeId).reduce(
+    (n, o) =>
+      n +
+      (o.items
+        ? o.items
+            .filter((i) => bannetonIds.includes(i.product))
+            .reduce((m, i) => m + i.quantity, 0)
+        : o.quantity),
+    0,
+  );
+const cocaIn = (d: Demo, bakeId: string) =>
+  liveOrders(d, bakeId).reduce(
+    (n, o) =>
+      n +
+      (o.items || []).reduce(
+        (m, i) => m + cocaPieces(i.product, i.quantity),
+        0,
+      ),
+    0,
+  );
 const bananaIn = (d: Demo, bakeId: string) =>
   liveOrders(d, bakeId).reduce(
     (n, o) => n + (o.items || []).reduce((m, i) => m + halvesOf(i), 0),
@@ -198,10 +225,12 @@ const demoBake = (d: Demo): ActiveBake => (
     reserved: reservedIn(d, bake.id),
     bananaReserved: bananaIn(d, bake.id),
     pastryReserved: pastryIn(d, bake.id),
+    cocaReserved: cocaIn(d, bake.id),
   }
 );
 const reservedSql = sql
-  ? sql`COALESCE((SELECT SUM(i.quantity) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=b.id AND o.status!='CANCELLED' AND i.product_id IN ${sql(breadIds)}),0)::int AS reserved,
+  ? sql`COALESCE((SELECT SUM(i.quantity) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=b.id AND o.status!='CANCELLED' AND i.product_id IN ${sql(bannetonIds)}),0)::int AS reserved,
+        COALESCE((SELECT SUM(CASE i.product_id WHEN 'pa_de_coca' THEN i.quantity WHEN 'pa_de_coca_pack' THEN i.quantity*2 ELSE 0 END) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=b.id AND o.status!='CANCELLED'),0)::int AS coca_reserved,
         COALESCE((SELECT SUM(CASE i.product_id WHEN 'banana' THEN i.quantity*2 WHEN 'banana-mitad' THEN i.quantity ELSE 0 END) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=b.id AND o.status!='CANCELLED'),0)::int AS banana_reserved,
         COALESCE((SELECT SUM(i.quantity) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=b.id AND o.status!='CANCELLED' AND i.product_id IN ('croissant','pain-au-chocolat')),0)::int AS pastry_reserved`
   : null;
@@ -226,6 +255,7 @@ const toBake = (b: postgres.Row): ActiveBake => ({
   reserved: b.reserved as number,
   bananaReserved: (b.banana_reserved as number) || 0,
   pastryReserved: (b.pastry_reserved as number) || 0,
+  cocaReserved: (b.coca_reserved as number) || 0,
 });
 // Card orders not paid in time give their loaves back. Cheap (a partial
 // index), so it runs wherever the stock is read; the payment is then marked
@@ -410,6 +440,7 @@ export async function reserve(
   const business = !!input.business;
   // Only the owner's panel notes a delivery at 0 €.
   if (input.freeShipping && !opts.owner) throw new AppError('invalid', 400);
+  if (input.ownerOrder && !opts.owner) throw new AppError('invalid', 400);
   const freeShipping = !!input.freeShipping;
   // So does a discount.
   if (input.discount && !opts.owner) throw new AppError('invalid', 400);
@@ -455,7 +486,7 @@ export async function reserve(
     email: input.email,
     phone: input.phone,
     // Loaves of every bread: what the bake's capacity counts.
-    quantity: loavesOf(input),
+    quantity: bannetonOf(input),
     product: items[0]!.product,
     productName: items[0]!.name,
     total: subtotal + shipping - discount,
@@ -518,8 +549,11 @@ export async function reserve(
           status: opts.owner && status === 'SOLD_OUT' ? 'OPEN' : status,
         },
         reservedIn(d, bake.id),
-        loavesOf(input),
+        bannetonOf(input),
+        Date.now(),
+        bannetonOf(input) === 0 && cocaOf(input) > 0,
       );
+      assertOven(reservedIn(d, bake.id) + cocaIn(d, bake.id), loavesOf(input));
       assertBanana(bananaIn(d, bake.id), input.banana);
       assertPastry(pastryIn(d, bake.id), input.croissant + input.pain);
       const seen = d.orders.some(
@@ -611,7 +645,8 @@ export async function reserve(
     )
       throw new AppError('bakeChanged');
     const [count] =
-      await tx`SELECT COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ${tx(breadIds)}),0)::int AS n,
+      await tx`SELECT COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ${tx(bannetonIds)}),0)::int AS n,
+        COALESCE(SUM(CASE i.product_id WHEN 'pa_de_coca' THEN i.quantity WHEN 'pa_de_coca_pack' THEN i.quantity*2 ELSE 0 END),0)::int AS coca,
         COALESCE(SUM(CASE i.product_id WHEN 'banana' THEN i.quantity*2 WHEN 'banana-mitad' THEN i.quantity ELSE 0 END),0)::int AS banana,
         COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ('croissant','pain-au-chocolat')),0)::int AS pastry
         FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.bake_id=${input.bakeId} AND o.status!='CANCELLED'`;
@@ -622,7 +657,7 @@ export async function reserve(
       b.status === 'SOLD_OUT' &&
       Date.parse(new Date(b.deadline).toISOString()) > Date.now();
     if (late || ownerInSoldOut) {
-      if ((count?.n || 0) + loavesOf(input) > b.capacity)
+      if ((count?.n || 0) + bannetonOf(input) > b.capacity)
         throw new AppError('capacity');
     } else
       assertCapacity(
@@ -633,8 +668,11 @@ export async function reserve(
           deadline: new Date(b.deadline).toISOString(),
         },
         count?.n || 0,
-        loavesOf(input),
+        bannetonOf(input),
+        Date.now(),
+        bannetonOf(input) === 0 && cocaOf(input) > 0,
       );
+    assertOven((count?.n || 0) + (count?.coca || 0), loavesOf(input));
     assertBanana(count?.banana || 0, input.banana);
     assertPastry(count?.pastry || 0, input.croissant + input.pain);
     const [seen] =
@@ -857,7 +895,7 @@ export async function editOrder(
       name: input.name,
       phone: input.phone,
       email: input.email,
-      quantity: loavesOf(input),
+      quantity: bannetonOf(input),
       product: items[0]!.product,
       productName: items[0]!.name,
       total: subtotal + shipping - discount,
@@ -884,10 +922,16 @@ export async function editOrder(
   const assertRoom = (
     before: Order,
     after: Order,
-    others: { n: number; banana: number; pastry: number },
+    others: { n: number; banana: number; pastry: number; coca: number },
     capacity: number,
   ) => {
-    const loaves = (o: Order) => o.quantity;
+    // From the lines: an older order counted its pa de coca in `quantity`.
+    const loaves = (o: Order) =>
+      orderItems(o)
+        .filter((i) => bannetonIds.includes(i.product))
+        .reduce((n, i) => n + i.quantity, 0);
+    const coca = (o: Order) =>
+      orderItems(o).reduce((n, i) => n + cocaPieces(i.product, i.quantity), 0);
     const halves = (o: Order) =>
       orderItems(o).reduce((n, i) => n + halvesOf(i), 0);
     const pastries = (o: Order) =>
@@ -896,6 +940,8 @@ export async function editOrder(
         .reduce((n, i) => n + i.quantity, 0);
     if (loaves(after) > loaves(before) && others.n + loaves(after) > capacity)
       throw new AppError('capacity');
+    if (loaves(after) + coca(after) > loaves(before) + coca(before))
+      assertOven(others.n + others.coca, loaves(after) + coca(after));
     if (halves(after) > halves(before))
       assertBanana(others.banana, halves(after));
     if (pastries(after) > pastries(before))
@@ -921,6 +967,7 @@ export async function editOrder(
           n: reservedIn(rest, before.bakeId),
           banana: bananaIn(rest, before.bakeId),
           pastry: pastryIn(rest, before.bakeId),
+          coca: cocaIn(rest, before.bakeId),
         },
         bake.capacity,
       );
@@ -947,7 +994,8 @@ export async function editOrder(
       (b.pickup_window as string | null) || brand.pickupWindow,
     );
     const [others] =
-      await tx`SELECT COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ${tx(breadIds)}),0)::int AS n,
+      await tx`SELECT COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ${tx(bannetonIds)}),0)::int AS n,
+        COALESCE(SUM(CASE i.product_id WHEN 'pa_de_coca' THEN i.quantity WHEN 'pa_de_coca_pack' THEN i.quantity*2 ELSE 0 END),0)::int AS coca,
         COALESCE(SUM(CASE i.product_id WHEN 'banana' THEN i.quantity*2 WHEN 'banana-mitad' THEN i.quantity ELSE 0 END),0)::int AS banana,
         COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ('croissant','pain-au-chocolat')),0)::int AS pastry
         FROM orders o JOIN order_items i ON i.order_id=o.id
@@ -959,6 +1007,7 @@ export async function editOrder(
         n: others?.n || 0,
         banana: others?.banana || 0,
         pastry: others?.pastry || 0,
+        coca: others?.coca || 0,
       },
       b.capacity as number,
     );
@@ -1390,7 +1439,7 @@ export async function settlePayment(
     }
     if (o.status === 'CANCELLED') {
       const [count] =
-        await tx`SELECT COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ${tx(breadIds)}),0)::int AS n
+        await tx`SELECT COALESCE(SUM(i.quantity) FILTER (WHERE i.product_id IN ${tx(bannetonIds)}),0)::int AS n
           FROM orders x JOIN order_items i ON i.order_id=x.id
           WHERE x.bake_id=${peek.bake_id as string} AND x.status!='CANCELLED' AND x.id!=${orderId}`;
       if ((count?.n || 0) + o.quantity > (b?.capacity as number)) {

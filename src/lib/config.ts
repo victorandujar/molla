@@ -101,6 +101,19 @@ export const breadIds = [
   'integral',
   ...extraBreadIds,
 ] as string[];
+// Pa de coca ferments outside the fridge, with no banneton: it is not in the
+// bake's capacity (bakes.capacity, the bannetons), only in the oven's total.
+export const cocaIds = ['pa_de_coca', 'pa_de_coca_pack'];
+export const bannetonIds = breadIds.filter((id) => !cocaIds.includes(id));
+// Pieces of pa de coca in a line: a pack is two.
+export const cocaPieces = (product: string, quantity: number) =>
+  product === 'pa_de_coca_pack'
+    ? quantity * 2
+    : product === 'pa_de_coca'
+      ? quantity
+      : 0;
+// Most breads one bake can take, bannetons and pa de coca together.
+export const OVEN_MAX_BREADS = 30;
 // Most loaves of each bread in one order, and of all breads together.
 export const LOAF_MAX_PER_ORDER = 4;
 export const BREAD_MAX_PER_ORDER = 6;

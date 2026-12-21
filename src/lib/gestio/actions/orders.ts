@@ -92,6 +92,8 @@ export const edit: Action = async (form) => {
       bakeId: bake || 'edit',
       privacy: 'yes',
       lang: 'es',
+      // The owner's own order: only the bake's limits, not a customer's.
+      ownerOrder: 'yes',
     });
     if (!parsed.success) why = issue(parsed.error, 'invalid');
     else if (!(await editOrder(id, parsed.data))) why = 'gone';
@@ -129,6 +131,8 @@ export const manual: Action = async (form) => {
       bakeId,
       privacy: 'yes',
       lang: 'es',
+      // The owner's own order: only the bake's limits, not a customer's.
+      ownerOrder: 'yes',
     });
     if (!parsed.success) why = issue(parsed.error, 'invalid');
     else

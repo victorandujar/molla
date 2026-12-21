@@ -1,6 +1,7 @@
 ---
 // What to bake: pieces of each product, and how full the oven is.
 import { bakeCounts } from '../../lib/gestio/production';
+import { OVEN_MAX_BREADS } from '../../lib/config';
 import type { AdminOrder, ActiveBake } from '../../lib/store';
 interface Props {
   bake: ActiveBake;
@@ -14,9 +15,15 @@ const { breads, others } = bakeCounts(orders, bake);
   <h2 id="bake-title">Qué hornear</h2>
   <dl class="admin-stats">
     <div>
-      <dt>Pan reservado (todos)</dt>
+      <dt>Panes en banneton</dt>
       <dd>
         {bake.reserved} / {bake.capacity}
+      </dd>
+    </div>
+    <div>
+      <dt>Horno: con pa de coca</dt>
+      <dd>
+        {bake.reserved + bake.cocaReserved} / {OVEN_MAX_BREADS}
       </dd>
     </div>
     {[...breads, ...others].map((c) => (

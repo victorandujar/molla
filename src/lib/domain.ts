@@ -11,6 +11,7 @@ import {
 import {
   BANANA_HALVES_PER_BAKE,
   BREAD_MAX_PER_ORDER,
+  OVEN_MAX_BREADS,
   BUSINESS_MAX_PER_PRODUCT,
   LOAF_MAX_PER_ORDER,
   BANANA_HALF_PRICE_CENTS,
@@ -143,6 +144,12 @@ export const reservationSchema = z
       .enum(['yes', ''])
       .default('')
       .transform((v) => v === 'yes'),
+    // The owner's own order (panel): no per-order caps, only the bake's.
+    // reserve() refuses it from the page.
+    ownerOrder: z
+      .enum(['yes', ''])
+      .default('')
+      .transform((v) => v === 'yes'),
     // A discount in euros («5», «1,50»), stored in cents. Only the owner's
     // panel may set it; reserve() refuses it from the page.
     discount: z
@@ -189,6 +196,7 @@ export const reservationSchema = z
   .refine(
     (o) =>
       o.business ||
+      o.ownerOrder ||
       (loavesOf(o) <= BREAD_MAX_PER_ORDER &&
         breadFields(o).every((n) => n <= LOAF_MAX_PER_ORDER) &&
         o.croissant <= 12 &&
@@ -252,6 +260,18 @@ export function loavesOf(
     (o.wholegrain || 0) +
     extraBreadIds.reduce((n, id) => n + (o[id] || 0), 0)
   );
+}
+// Pieces of pa de coca in an order (a pack is two): no banneton, so they
+// stay out of the bake's capacity and count only in the oven's total.
+export const cocaOf = (o: ExtraBreadCounts) =>
+  (o.pa_de_coca || 0) + 2 * (o.pa_de_coca_pack || 0);
+// Loaves that take a banneton: what the bake's capacity counts.
+export const bannetonOf = (o: Parameters<typeof loavesOf>[0]) =>
+  loavesOf(o) - (o.pa_de_coca || 0) - (o.pa_de_coca_pack || 0);
+// The oven: bannetons and pa de coca together, at most OVEN_MAX_BREADS.
+export function assertOven(baked: number, adding: number) {
+  if (adding > 0 && baked + adding > OVEN_MAX_BREADS)
+    throw new AppError('capacity');
 }
 // A standing order: the same bread every week (or every other week).
 export const subscriptionSchema = z
@@ -395,6 +415,7 @@ export type ReservationInput = Omit<
   | 'payment'
   | 'business'
   | 'freeShipping'
+  | 'ownerOrder'
   | 'discount'
   | ExtraBreadId
 > &
@@ -404,6 +425,7 @@ export type ReservationInput = Omit<
     business?: boolean;
     // Absent: the usual delivery fee and no discount (panel only).
     freeShipping?: boolean;
+    ownerOrder?: boolean;
     discount?: number;
     // Absent: paid on delivery.
     payment?: PaymentMethod;
@@ -507,8 +529,16 @@ export function publicStock(b: {
   reserved: number;
   bananaReserved: number;
   pastryReserved: number;
+  cocaReserved?: number;
 }) {
-  const loaves = Math.max(0, b.capacity - b.reserved);
+  // Bannetons left, and never more than the oven still takes.
+  const loaves = Math.max(
+    0,
+    Math.min(
+      b.capacity - b.reserved,
+      OVEN_MAX_BREADS - b.reserved - (b.cocaReserved || 0),
+    ),
+  );
   const halves = Math.max(0, BANANA_HALVES_PER_BAKE - b.bananaReserved);
   const pieces = Math.max(0, PASTRY_UNITS_PER_BAKE - b.pastryReserved);
   return {
@@ -563,9 +593,12 @@ export function assertCapacity(
   reserved: number,
   quantity: number,
   now = Date.now(),
+  // An order of only pa de coca needs no banneton: full bannetons do not
+  // close the bake for it (the oven's total still counts, assertOven).
+  cocaOnly = false,
 ) {
   if (
-    bakeState(b, reserved, now) !== 'OPEN' ||
+    bakeState(b, cocaOnly ? 0 : reserved, now) !== 'OPEN' ||
     reserved + quantity > b.capacity
   )
     throw new AppError('capacity');
