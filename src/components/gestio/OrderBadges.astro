@@ -29,7 +29,7 @@ const gifts = giftCroissants(o);
     <span class="admin-badge">Descuento −{money(o.discount)}</span>
   )}
   {o.subscription && <span class="admin-badge">Pan fijo</span>}
-  {o.firstOrder && <span class="admin-badge">Primera · vale pan fijo</span>}
+  {o.firstOrder && <span class="admin-badge">Primera</span>}
   {gifts > 0 && (
     <span class="admin-badge">
       🎁 {gifts} croissant{gifts > 1 ? 's' : ''} de regalo

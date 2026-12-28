@@ -3,12 +3,6 @@ import type postgres from 'postgres';
 import { AppError, toLang } from './messages';
 import { slotWindow, townById } from './delivery';
 import {
-  bannetonIds,
-  priceFor,
-  standingVoucher,
-  WEEKLY_LOAF_PRICE_CENTS,
-} from './config';
-import {
   bakeState,
   bakeStandingDay,
   cleanExtras,
@@ -474,7 +468,6 @@ async function markHandled(sub: Subscription, bakeId: string, skipped = false) {
 const requestFor = (
   sub: Subscription,
   bake: { id: string },
-  discount = 0,
 ): ReservationInput & { lang: Lang } => ({
   requestId: randomUUID(),
   bakeId: bake.id,
@@ -492,7 +485,6 @@ const requestFor = (
   news: false,
   ref: '',
   website: '',
-  discount,
   source: 'pafix',
   delivery: sub.delivery,
   town: sub.town,
@@ -500,44 +492,6 @@ const requestFor = (
   lang: sub.lang,
 });
 const isDuplicate = (e: unknown) => (e as { code?: string })?.code === '23505';
-
-// By card nobody is at the door to take the voucher off by hand: the 4th
-// loaf delivered to this customer goes at 0 € on its own (one, ever).
-async function voucherDiscount(sub: Subscription, exceptOrder = '') {
-  const loaves = standingLoaves(sub);
-  if (!standingVoucher.active || !loaves) return 0;
-  let before: number;
-  if (useDemo())
-    before = await demo((d) =>
-      d.orders
-        .filter(
-          (o) =>
-            o.subscription &&
-            (o.email === sub.email || o.subscription.token === sub.token) &&
-            o.status !== 'CANCELLED' &&
-            o.id !== exceptOrder,
-        )
-        .flatMap(orderItems)
-        .filter((i) => bannetonIds.includes(i.product))
-        .reduce((n, i) => n + i.quantity, 0),
-    );
-  else {
-    const [row] = await sql!`
-      SELECT COALESCE(SUM(i.quantity),0)::int AS n
-      FROM orders o JOIN order_items i ON i.order_id=o.id JOIN customers c ON c.id=o.customer_id
-      WHERE o.subscription_id IS NOT NULL AND (c.email=${sub.email} OR o.subscription_id=${sub.id})
-        AND o.status!='CANCELLED' AND i.product_id IN ${sql!(bannetonIds)} AND o.id::text!=${exceptOrder}`;
-    before = row!.n as number;
-  }
-  if (before >= 4 || before + loaves < 4) return 0;
-  // Any loaf counts; the free one is the cheapest of that delivery.
-  return Math.min(
-    ...(sub.quantity ? [WEEKLY_LOAF_PRICE_CENTS] : []),
-    ...standingExtras
-      .filter((e) => sub.extras?.[e.field] && bannetonIds.includes(e.product))
-      .map((e) => priceFor(e.product)),
-  );
-}
 
 // ---- Changes by the owner (panel) ---------------------------------------
 
@@ -641,10 +595,7 @@ export async function applyToOpenOrder(
         : 'midday',
     business: !!o.business,
     freeShipping: !!o.freeShipping,
-    discount: Math.max(
-      o.discount ?? 0,
-      card ? await voucherDiscount(sub, o.id) : 0,
-    ),
+    discount: o.discount ?? 0,
   });
   await setOrderMethod(o.id, card ? 'card' : 'cash');
   return order ? { kind: 'updated', order } : { kind: 'kept' };
@@ -783,10 +734,11 @@ export async function placeForSubscription(
   if (action !== 'place') return { kind: action };
   try {
     const card = sub.payment === 'card';
-    const order = await reserve(
-      requestFor(sub, bake, card ? await voucherDiscount(sub) : 0),
-      { id: sub.id, token: sub.token, card },
-    );
+    const order = await reserve(requestFor(sub, bake), {
+      id: sub.id,
+      token: sub.token,
+      card,
+    });
     await markHandled(sub, bake.id);
     return { kind: 'placed', order };
   } catch (e) {

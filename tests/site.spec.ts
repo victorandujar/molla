@@ -1539,7 +1539,7 @@ test('owner panel lists pa fix subscribers and can pause, resume and cancel them
   expect(result.violations).toEqual([]);
 });
 
-test('no banana bread gift anywhere; the first order still gets the pa fix voucher', async ({
+test('no banana bread gift nor free 4th loaf anywhere', async ({
   page,
   request,
 }) => {
@@ -1555,8 +1555,8 @@ test('no banana bread gift anywhere; the first order still gets the pa fix vouch
     /banana bread de regalo|dos trozos/i,
   );
   await expect(page.locator('.invite')).toHaveCount(0);
-  await expect(page.locator('.fix')).toContainText(
-    'Solo para el Pan fijo: cuando te haya entregado 3 panes, el 4.º corre de mi cuenta.',
+  await expect(page.locator('body')).not.toContainText(
+    /4\.º|corre de mi cuenta/,
   );
   await expect(page.locator('body')).not.toContainText('chutney');
   await expect(page.locator('body')).not.toContainText('suscripciones');

@@ -119,8 +119,6 @@ const copy = {
       '¿No vas a poder recibirlo? Cancela el pedido con un clic hasta el cierre de pedidos de la hornada, a las 20:00, sin dar explicaciones.',
     cancelLink: 'Cancelar el pedido →',
     fixCta: '¿Lo quieres cada semana? Pan fijo:',
-    fixCtaFirst:
-      'Solo para el Pan fijo: cuando te haya entregado 3 panes, el 4.º corre de mi cuenta. Apúntate:',
     standingKicker: 'Pan fijo',
     standingHeading: (name: string) => `${name}, esta semana te toca pan.`,
     standingIntro: (day: StandingDay) =>
@@ -247,8 +245,6 @@ const copy = {
       'No la podràs rebre? Cancel·la la comanda amb un clic fins al tancament de comandes de la fornada, a les 20:00, sense donar explicacions.',
     cancelLink: 'Cancel·lar la comanda →',
     fixCta: 'El vols cada setmana? Pa fix:',
-    fixCtaFirst:
-      'Només per al Pa fix: quan t’hagi entregat 3 pans, el 4t va de part meva. Apunta’t:',
     standingKicker: 'Pa fix',
     standingHeading: (name: string) => `${name}, aquesta setmana et toca pa.`,
     standingIntro: (day: StandingDay) =>
@@ -378,8 +374,6 @@ const copy = {
       'Won’t be able to receive it? Cancel the order with one click until the bake’s orders close, at 20:00, with no explanation needed.',
     cancelLink: 'Cancel the order →',
     fixCta: 'Want it every week? Weekly bread:',
-    fixCtaFirst:
-      'Weekly bread only: once I’ve delivered 3 loaves, the 4th is on me. Sign up:',
     standingKicker: 'Weekly bread',
     standingHeading: (name: string) =>
       `${name}, there’s bread for you this week.`,
@@ -617,7 +611,7 @@ ${
     : o.cancelToken
       ? `${t.cancelNote}\n${cancelUrl(o)}`
       : t.changesText(brand.contact)
-}${o.subscription ? '' : `\n${o.firstOrder ? t.fixCtaFirst : t.fixCta} ${asset(routes.standing[langOf(o)])}`}
+}${o.subscription ? '' : `\n${t.fixCta} ${asset(routes.standing[langOf(o)])}`}
 ${brand.whatsappChannel ? `\n${t.channel} ${brand.whatsappChannel}\n` : ''}
 ${t.thanks}
 ${brand.name}`;
@@ -718,7 +712,7 @@ export function confirmationHtml(o: Order) {
       )
     : closing(
         channel,
-        `${o.cancelToken ? `${esc(t.cancelNote)}<br>${link(cancelUrl(o), t.cancelLink)}` : t.changes}<br><br>${esc(o.firstOrder ? t.fixCtaFirst : t.fixCta)} ${link(asset(routes.standing[lang]), asset(routes.standing[lang]).replace(/^https?:\/\//, ''))}${
+        `${o.cancelToken ? `${esc(t.cancelNote)}<br>${link(cancelUrl(o), t.cancelLink)}` : t.changes}<br><br>${esc(t.fixCta)} ${link(asset(routes.standing[lang]), asset(routes.standing[lang]).replace(/^https?:\/\//, ''))}${
           brand.whatsappChannel ? `<br><br>${esc(t.channel)}` : ''
         }`,
       );
@@ -884,7 +878,7 @@ Si no está: ${o.delivery.notes}`
         }`
       : ''
   }
-Canal: ${o.source}${o.firstOrder ? `\n${ownerVoucher()}` : ''}${giftCroissants(o) ? `\n${ownerGift(o)}` : ''}
+Canal: ${o.source}${giftCroissants(o) ? `\n${ownerGift(o)}` : ''}
 Referencia interna: ${o.id}`;
 }
 
@@ -901,9 +895,6 @@ const ownerGift = (o: Order) => {
     .join(' y ');
   return `Regalo: ${n} croissant${n > 1 ? 's' : ''} sin cobrar (${why})`;
 };
-// What the baker adds to a first order: the card with the "pa fix" voucher.
-const ownerVoucher = () =>
-  `Primera comanda: añade la tarjeta con el vale del pan fijo. Vale solo para el pan fijo: cuando le hayas entregado 3 panes, el 4.º corre de tu cuenta (cuentan panes, no entregas: con 2 por entrega cae en la segunda); el descuento lo aplicas tú al cobrar ese 4.º pan`;
 
 export function ownerHtml(o: Order) {
   const tel = o.phone.replace(/[^\d+]/g, '');
@@ -933,9 +924,6 @@ export function ownerHtml(o: Order) {
           ] as [string, string][])
         : []),
       ['Canal', esc(o.source)],
-      ...(o.firstOrder
-        ? ([['Vale', esc(ownerVoucher())]] as [string, string][])
-        : []),
       ...(giftCroissants(o)
         ? ([['Regalo', `<strong>${esc(ownerGift(o))}</strong>`]] as [
             string,

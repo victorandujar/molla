@@ -2023,7 +2023,7 @@ details[open] > summary .fix-open i::after {
   align-items: start;
   padding-bottom: clamp(48px, 6vw, 96px);
 }
-.fix-home-copy > p:not(.fix-voucher) {
+.fix-home-copy > p {
   max-width: 44ch;
   margin-top: 0;
   font-size: clamp(17px, 1.3vw, 19px);
@@ -2076,8 +2076,7 @@ details[open] > summary .fix-open i::after {
   background: var(--cobalt);
   color: var(--paper);
 }
-.fix-config .size-choice label > span,
-#subscription-form .size-choice label > span {
+.fix-config .size-choice label > span {
   align-content: start;
 }
 @media (max-width: 900px) {
@@ -2101,12 +2100,8 @@ details[open] > summary .fix-open i::after {
 .fix-choice strong {
   font-size: 16px;
 }
-
-.fix-home .fix-voucher {
-  color: var(--paper);
-}
 /* The FAQ indents the text of every <details>: not this one. */
-.fix-home details p:not(.fix-voucher) {
+.fix-home details p {
   padding-inline: 0;
   padding-bottom: 0;
 }

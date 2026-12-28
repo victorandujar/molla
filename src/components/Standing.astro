@@ -9,7 +9,6 @@ import {
   productById,
   weightLabel,
   standingPlans,
-  standingVoucher,
 } from '../lib/config';
 import {
   BARCELONA_MINIMUM,
@@ -21,6 +20,8 @@ import {
 } from '../lib/delivery';
 import { cardEnabled } from '../lib/payments';
 import { standingSubtotal } from '../lib/domain';
+import { standingLines } from '../lib/standing-items';
+import '../styles/standing.css';
 import StandingBreads from './StandingBreads.astro';
 import { routes, ui, type Lang } from '../lib/i18n';
 interface Props {
@@ -69,27 +70,27 @@ const text = {
     lede: `Eliges una vez cuánto quieres y qué día: miércoles o sábado. Cada semana te preparo el pan y te lo llevo de ${hours}. Si una semana no lo quieres, lo saltas con un clic.`,
     howH: 'Cómo funciona',
     how: [
-      'Eliges cuántas hogazas quieres (y banana bread, si te apetece), el día (miércoles o sábado) y si lo quieres cada semana o una sí y otra no.',
-      'Te escribo cada semana para avisarte de lo que te toca. No tienes que hacer nada.',
-      `El día que elijas, de ${hours}, te lo llevo a casa o al trabajo.${payHow}`,
-      'Cuando quieras, saltas una semana, lo pausas o te das de baja.',
+      ['Eliges', 'Qué panes, qué día y cada cuánto. Una sola vez.'],
+      ['Te aviso', 'Cada semana te escribo con lo que te toca. No haces nada.'],
+      ['Te lo llevo', `El día que elijas, de ${hours}, a casa o al trabajo.`],
+      ['Cambias', 'Saltas una semana, lo pausas o te das de baja con un clic.'],
     ],
-    cancelH: 'Cancelar es un clic',
+    facts: ['Envío gratis', 'Sin permanencia', 'Cualquier pan de la carta'],
+    doubtsH: 'Lo que me suelen preguntar',
+    ticketH: 'Tu pan fijo',
+    empty: 'Elige tus panes',
+    payQ: '¿Cómo se paga?',
+    cancelH: '¿Cómo cancelo o salto una semana?',
     cancel: [
       'Sin llamar, sin escribir y sin explicar por qué. Cada email que te envío lleva un botón.',
       'Saltar una semana: un clic, hasta que cierro los pedidos (el lunes a las 20:00 para el miércoles; el jueves a las 20:00 para el sábado).',
       'Pausar o darte de baja del todo: un clic desde el enlace de tu email de bienvenida.',
       'Puedes volver a apuntarte cuando quieras.',
     ],
-    priceH: 'Qué cuesta',
+    priceH: '¿Qué cuesta?',
     price: `La hogaza de poolish (${loafWeight}) cuesta ${money(loaf)}; los demás panes, su precio de la carta; el banana bread, ${money(bananaWhole)} entero o ${money(bananaHalf)} la mitad. Con el Pan fijo el envío es siempre gratis (en un pedido suelto cuesta desde ${euros(shippingRates[1], 'es')}). En Barcelona reparto solo los sábados, desde ${euros(BARCELONA_MINIMUM, 'es')} por entrega. Si algún día cambian los precios te aviso con 14 días de antelación y puedes darte de baja.`,
-    voucherH: 'El vale del Pan fijo',
-    voucher:
-      'Tu primer pedido llega con una tarjeta con este vale. Solo para el Pan fijo: cuando te haya entregado 3 panes, el 4.º corre de mi cuenta. Cuentan los panes, no las entregas: con 2 panes por entrega, el 4.º llega en la segunda.',
-    voucherSkip:
-      'Si saltas una semana, no pierdes el vale. Cuenta los panes entregados.',
-    jump: 'Apuntarme',
-    capacityH: 'Hornadas pequeñas',
+    jump: 'Montar mi Pan fijo',
+    capacityH: '¿Y si la hornada está llena?',
     capacity:
       'Horneo en tandas pequeñas y los suscriptores tienen su pan reservado antes que nadie. Si una semana la hornada está completa, te lo digo, no te cobro nada y sigues con tu pan fijo la semana siguiente.',
     formH: 'Apúntate al pan fijo',
@@ -162,27 +163,34 @@ const text = {
     lede: `Tries una vegada quant en vols i quin dia: dimecres o dissabte. Cada setmana et preparo el pa i te’l porto de ${hours}. Si una setmana no en vols, el saltes amb un clic.`,
     howH: 'Com funciona',
     how: [
-      'Tries quants pans vols (i banana bread, si et ve de gust), el dia (dimecres o dissabte) i si el vols cada setmana o una sí i una no.',
-      'Cada setmana t’escric per avisar-te del que et toca. No has de fer res.',
-      `El dia que triïs, de ${hours}, te’l porto a casa o a la feina.${payHow}`,
-      'Quan vulguis, saltes una setmana, el pauses o te’n dones de baixa.',
+      ['Tries', 'Quins pans, quin dia i cada quan. Una sola vegada.'],
+      ['T’aviso', 'Cada setmana t’escric amb el que et toca. No fas res.'],
+      ['Te’l porto', `El dia que triïs, de ${hours}, a casa o a la feina.`],
+      [
+        'Canvies',
+        'Saltes una setmana, el pauses o et dones de baixa amb un clic.',
+      ],
     ],
-    cancelH: 'Cancel·lar és un clic',
+    facts: [
+      'Enviament gratis',
+      'Sense permanència',
+      'Qualsevol pa de la carta',
+    ],
+    doubtsH: 'El que em solen preguntar',
+    ticketH: 'El teu pa fix',
+    empty: 'Tria els teus pans',
+    payQ: 'Com es paga?',
+    cancelH: 'Com cancel·lo o salto una setmana?',
     cancel: [
       'Sense trucar, sense escriure i sense explicar per què. Cada correu que t’envio porta un botó.',
       'Saltar una setmana: un clic, fins que tanco les comandes (dilluns a les 20:00 per al dimecres; dijous a les 20:00 per al dissabte).',
       'Pausar-lo o donar-te de baixa del tot: un clic des de l’enllaç del teu correu de benvinguda.',
       'Pots tornar a apuntar-t’hi quan vulguis.',
     ],
-    priceH: 'Què costa',
+    priceH: 'Què costa?',
     price: `El pa de poolish (${loafWeight}) costa ${money(loaf)}; els altres pans, el seu preu de la carta; el banana bread, ${money(bananaWhole)} sencer o ${money(bananaHalf)} la meitat. Amb el Pa fix l’enviament és sempre gratis (en una comanda solta costa des de ${euros(shippingRates[1], 'ca')}). A Barcelona reparteixo només els dissabtes, des de ${euros(BARCELONA_MINIMUM, 'ca')} per entrega. Si algun dia canvien els preus t’aviso amb 14 dies d’antelació i pots donar-te de baixa.`,
-    voucherH: 'El val del Pa fix',
-    voucher:
-      'La teva primera comanda arriba amb una targeta amb aquest val. Només per al Pa fix: quan t’hagi entregat 3 pans, el 4t va de part meva. Compten els pans, no les entregues: amb 2 pans per entrega, el 4t arriba a la segona.',
-    voucherSkip:
-      'Si saltes una setmana, no perds el val. Compta els pans entregats.',
-    jump: 'Apuntar-me',
-    capacityH: 'Fornades petites',
+    jump: 'Muntar el meu Pa fix',
+    capacityH: 'I si la fornada és plena?',
     capacity:
       'Cuino en tandes petites i els subscriptors tenen el pa reservat abans que ningú. Si una setmana la fornada és plena, t’ho dic, no et cobro res i continues amb el teu pa fix la setmana següent.',
     formH: 'Apunta’t al pa fix',
@@ -255,27 +263,30 @@ const text = {
     lede: `You choose once how much you want and which day: Wednesday or Saturday. Every week I make the bread and bring it to you between ${from} and ${to}. If one week you don’t want it, skip it with one click.`,
     howH: 'How it works',
     how: [
-      'Choose how many loaves you want (and banana bread, if you fancy it), the day (Wednesday or Saturday) and whether you want it every week or every other week.',
-      'I write to you every week to tell you what’s coming. You don’t have to do anything.',
-      `On the day you choose, between ${from} and ${to}, I bring it to your home or work.${payHow}`,
-      'Whenever you like, skip a week, pause it or cancel.',
+      ['You choose', 'Which breads, which day and how often. Just once.'],
+      ['I write', 'Every week I tell you what’s coming. You do nothing.'],
+      [
+        'I bring it',
+        `On your day, between ${from} and ${to}, to your home or work.`,
+      ],
+      ['You change it', 'Skip a week, pause it or cancel with one click.'],
     ],
-    cancelH: 'Cancelling is one click',
+    facts: ['Free delivery', 'No commitment', 'Any bread on the menu'],
+    doubtsH: 'What people ask me',
+    ticketH: 'Your weekly bread',
+    empty: 'Choose your breads',
+    payQ: 'How do I pay?',
+    cancelH: 'How do I cancel or skip a week?',
     cancel: [
       'No calling, no writing and no explaining why. Every email I send you has a button.',
       'Skip a week: one click, until I close orders (Monday at 20:00 for Wednesday; Thursday at 20:00 for Saturday).',
       'Pause or cancel completely: one click from the link in your welcome email.',
       'You can sign up again whenever you like.',
     ],
-    priceH: 'What it costs',
+    priceH: 'What does it cost?',
     price: `The poolish loaf (${loafWeight}) costs ${money(loaf)}; the other breads, their menu price; the banana bread, ${money(bananaWhole)} whole or ${money(bananaHalf)} for half. With a standing order delivery is always free (a one-off order pays from ${euros(shippingRates[1], 'en')}). In Barcelona I deliver on Saturdays only, from ${euros(BARCELONA_MINIMUM, 'en')} per delivery. If prices ever change I’ll give you 14 days’ notice and you can cancel.`,
-    voucherH: 'The Weekly bread voucher',
-    voucher:
-      'Your first order comes with a card with this voucher. Weekly bread only: once I’ve delivered 3 loaves, the 4th is on me. It counts loaves, not deliveries: with 2 loaves per delivery, the 4th comes on the second.',
-    voucherSkip:
-      'If you skip a week, you don’t lose the voucher. It counts delivered loaves.',
-    jump: 'Sign me up',
-    capacityH: 'Small bakes',
+    jump: 'Set up my weekly bread',
+    capacityH: 'What if the bake is full?',
     capacity:
       'I bake in small batches and subscribers have their bread reserved before anyone else. If one week the bake is full, I’ll tell you, I won’t charge you anything and you carry on with your Weekly bread the following week.',
     formH: 'Sign up for weekly bread',
@@ -340,6 +351,16 @@ const text = {
   },
 }[lang];
 const privacyHref = routes.privacy[lang];
+// «1. Title» → the number in its square, then the title.
+const step = (title: string) =>
+  title.replace(/^(\d)\. /, '<b class="fix-num">$1</b> ');
+const plan = chosen ?? standingPlans[0]!;
+const doubts: [string, string[]][] = [
+  [text.cancelH, text.cancel],
+  [text.payQ, [payHow!.trim()]],
+  [text.priceH, [text.price]],
+  [text.capacityH, [text.capacity]],
+];
 const service = {
   '@context': 'https://schema.org',
   '@type': 'Service',
@@ -377,58 +398,29 @@ const service = {
   lede={text.lede}
   jsonLd={[service]}
 >
-  <div class="article-grid">
-    <div class="prose">
-      <p class="article-links">
-        <a class="button" href="#alta-pa-fix">
-          {text.jump}
-          <span class="button-arrow" aria-hidden="true">
-            ↓
-          </span>
-        </a>
-      </p>
-      <h2>{text.howH}</h2>
-      <ol>
-        {text.how.map((step) => (
-          <li>{step}</li>
-        ))}
-      </ol>
-
-      <h2>{text.cancelH}</h2>
-      <ul>
-        {text.cancel.map((line) => (
-          <li>{line}</li>
-        ))}
-      </ul>
-
-      <h2>{text.priceH}</h2>
-      <p>{text.price}</p>
-
-      {standingVoucher.active && (
-        <>
-          <h2>{text.voucherH}</h2>
-          <p>{text.voucher}</p>
-          <p>{text.voucherSkip}</p>
-        </>
-      )}
-
-      <h2>{text.capacityH}</h2>
-      <p>{text.capacity}</p>
-    </div>
-    <figure class="article-photo">
+  <Fragment slot="hero">
+    <p class="article-lede">{text.lede}</p>
+    <a class="button article-hero-cta" href="#alta-pa-fix">
+      {text.jump}
+      <span class="button-arrow" aria-hidden="true">
+        ↓
+      </span>
+    </a>
+    <ul class="fix-hero-facts">
+      {text.facts.map((fact) => (
+        <li>{fact}</li>
+      ))}
+    </ul>
+    <figure class="fix-hero-photo">
       <Photo
         name="person"
         alt={text.photo}
-        sizes="(max-width: 860px) calc(100vw - 40px), 40vw"
+        sizes="(max-width: 900px) calc(100vw - 40px), 40vw"
       />
     </figure>
-  </div>
+  </Fragment>
 
-  <section
-    class="standing-panel"
-    id="alta-pa-fix"
-    aria-labelledby="standing-title"
-  >
+  <section class="fix-signup" id="alta-pa-fix" aria-labelledby="standing-title">
     <h2 id="standing-title">{text.formH}</h2>
     {isDemo && <p class="form-intro">{text.demo}</p>}
     {canSubmit ? (
@@ -440,232 +432,251 @@ const service = {
         data-whole={bananaWhole}
         data-half={bananaHalf}
       >
-        <input type="hidden" name="source" value="direct" />
-        <input type="hidden" name="returnPath" value={routes.standing[lang]} />
-        <fieldset class="size-choice delivery-choice plan-choice">
-          <legend>{text.planH}</legend>
-          {standingPlans.map((p, i) => (
+        <div class="fix-steps">
+          <input type="hidden" name="source" value="direct" />
+          <input
+            type="hidden"
+            name="returnPath"
+            value={routes.standing[lang]}
+          />
+          <fieldset class="size-choice delivery-choice plan-choice">
+            <legend set:html={step(text.planH)} />
+            {standingPlans.map((p, i) => (
+              <label>
+                <input
+                  type="radio"
+                  name="plan"
+                  value={p.id}
+                  data-plan={JSON.stringify({
+                    quantity: p.quantity,
+                    banana: p.banana,
+                    ...p.extras,
+                  })}
+                  checked={p === chosen}
+                />
+                <span>
+                  <strong>{ui[lang].fix.plans[i]}</strong>
+                  <em>{text.planNames[i]}</em>
+                  <b>{money(standingSubtotal(p))}</b>
+                </span>
+              </label>
+            ))}
             <label>
               <input
                 type="radio"
                 name="plan"
-                value={p.id}
-                data-plan={JSON.stringify({
-                  quantity: p.quantity,
-                  banana: p.banana,
-                  ...p.extras,
-                })}
-                checked={p === chosen}
+                value="custom"
+                checked={!chosen}
               />
               <span>
-                <strong>{ui[lang].fix.plans[i]}</strong>
-                <em>{text.planNames[i]}</em>
-                <b>{money(standingSubtotal(p))}</b>
-              </span>
-            </label>
-          ))}
-          <label>
-            <input type="radio" name="plan" value="custom" checked={!chosen} />
-            <span>
-              <strong>{text.custom}</strong>
-              <em>{text.customHint}</em>
-            </span>
-          </label>
-        </fieldset>
-        <div data-custom-plan>
-          <StandingBreads
-            lang={lang}
-            prefix="sub"
-            value={chosen ?? standingPlans[0]!}
-          />
-        </div>
-        <fieldset class="size-choice delivery-choice">
-          <legend>{text.dayH}</legend>
-          <label>
-            <input type="radio" name="day" value="sat" checked={!wednesday} />
-            <span>
-              <strong>{text.sat}</strong>
-              <em>{text.satHint}</em>
-            </span>
-          </label>
-          <label>
-            <input type="radio" name="day" value="wed" checked={wednesday} />
-            <span>
-              <strong>{text.wed}</strong>
-              <em>{text.wedHint}</em>
-            </span>
-          </label>
-        </fieldset>
-        <fieldset class="size-choice delivery-choice">
-          <legend>{text.frequency}</legend>
-          <label>
-            <input
-              type="radio"
-              name="frequency"
-              value="weekly"
-              checked={!biweekly}
-            />
-            <span>
-              <strong>{text.weekly}</strong>
-            </span>
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="frequency"
-              value="biweekly"
-              checked={biweekly}
-            />
-            <span>
-              <strong>{text.biweekly}</strong>
-            </span>
-          </label>
-        </fieldset>
-        <fieldset class="size-choice delivery-choice">
-          <legend>{text.deliveryH}</legend>
-          <label>
-            <input type="radio" name="delivery" value="home" checked />
-            <span>
-              <strong>{text.home}</strong>
-              <em>{text.homeHint}</em>
-            </span>
-          </label>
-          <label>
-            <input type="radio" name="delivery" value="pickup" />
-            <span>
-              <strong>{text.pickup}</strong>
-              <em>{text.pickupHint}</em>
-            </span>
-          </label>
-        </fieldset>
-        <div class="form-columns address-columns" data-home-fields>
-          <div class="field">
-            <label for="sub-town">{text.town}</label>
-            <select id="sub-town" name="town" required>
-              <option value="">{text.townPick}</option>
-              {deliveryTowns.map((town) => (
-                <option value={town.id} data-zone={town.zone}>
-                  {town.zone === 4 ? text.barcelona : town.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div class="field">
-            <label for="sub-address">{text.address}</label>
-            <input
-              id="sub-address"
-              name="address"
-              autocomplete="street-address"
-              minlength="5"
-              maxlength="160"
-              required
-              placeholder={text.addressPlaceholder}
-            />
-          </div>
-        </div>
-        <p class="sub-step">{text.whoH}</p>
-        <div class="field">
-          <label for="sub-name">{text.name}</label>
-          <input
-            id="sub-name"
-            name="name"
-            autocomplete="name"
-            minlength="2"
-            maxlength="100"
-            required
-          />
-        </div>
-        <div class="form-columns">
-          <div class="field">
-            <label for="sub-email">{text.email}</label>
-            <input
-              id="sub-email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              maxlength="254"
-              required
-              placeholder={lang === 'en' ? 'you@email.com' : 'tu@email.com'}
-            />
-          </div>
-          <div class="field">
-            <label for="sub-phone">{text.phone}</label>
-            <input
-              id="sub-phone"
-              name="phone"
-              type="tel"
-              autocomplete="tel"
-              minlength="9"
-              maxlength="22"
-              pattern="[0-9 \(\)\+\-]{9,22}"
-              required
-              placeholder="612 345 678"
-            />
-          </div>
-        </div>
-        <div class="honey" aria-hidden="true">
-          <label>
-            {text.honey}
-            <input name="website" tabindex="-1" autocomplete="off" />
-          </label>
-        </div>
-        {card && (
-          <fieldset class="size-choice delivery-choice">
-            <legend>{text.payH}</legend>
-            <label>
-              <input type="radio" name="payment" value="card" checked />
-              <span>
-                <strong>{text.cardT}</strong>
-                <em>{text.cardS}</em>
-              </span>
-            </label>
-            <label>
-              <input type="radio" name="payment" value="cash" />
-              <span>
-                <strong>{text.cashT}</strong>
-                <em>{text.cashS}</em>
+                <strong>{text.custom}</strong>
+                <em>{text.customHint}</em>
               </span>
             </label>
           </fieldset>
-        )}
-        <div class="order-total">
-          <span>
-            {text.per} · {text.free}
-          </span>
-          <output id="sub-total" aria-live="polite">
-            {money(standingSubtotal(chosen ?? standingPlans[0]!))}
-          </output>
+          <div data-custom-plan>
+            <StandingBreads lang={lang} prefix="sub" value={plan} />
+          </div>
+          <fieldset class="size-choice delivery-choice">
+            <legend set:html={step(text.dayH)} />
+            <label>
+              <input type="radio" name="day" value="sat" checked={!wednesday} />
+              <span>
+                <strong>{text.sat}</strong>
+                <em>{text.satHint}</em>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="day" value="wed" checked={wednesday} />
+              <span>
+                <strong>{text.wed}</strong>
+                <em>{text.wedHint}</em>
+              </span>
+            </label>
+          </fieldset>
+          <fieldset class="size-choice delivery-choice">
+            <legend set:html={step(text.frequency)} />
+            <label>
+              <input
+                type="radio"
+                name="frequency"
+                value="weekly"
+                checked={!biweekly}
+              />
+              <span>
+                <strong>{text.weekly}</strong>
+              </span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="frequency"
+                value="biweekly"
+                checked={biweekly}
+              />
+              <span>
+                <strong>{text.biweekly}</strong>
+              </span>
+            </label>
+          </fieldset>
+          <fieldset class="size-choice delivery-choice">
+            <legend set:html={step(text.deliveryH)} />
+            <label>
+              <input type="radio" name="delivery" value="home" checked />
+              <span>
+                <strong>{text.home}</strong>
+                <em>{text.homeHint}</em>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="delivery" value="pickup" />
+              <span>
+                <strong>{text.pickup}</strong>
+                <em>{text.pickupHint}</em>
+              </span>
+            </label>
+          </fieldset>
+          <div class="form-columns address-columns" data-home-fields>
+            <div class="field">
+              <label for="sub-town">{text.town}</label>
+              <select id="sub-town" name="town" required>
+                <option value="">{text.townPick}</option>
+                {deliveryTowns.map((town) => (
+                  <option value={town.id} data-zone={town.zone}>
+                    {town.zone === 4 ? text.barcelona : town.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div class="field">
+              <label for="sub-address">{text.address}</label>
+              <input
+                id="sub-address"
+                name="address"
+                autocomplete="street-address"
+                minlength="5"
+                maxlength="160"
+                required
+                placeholder={text.addressPlaceholder}
+              />
+            </div>
+          </div>
+          <p class="sub-step" set:html={step(text.whoH)} />
+          <div class="field">
+            <label for="sub-name">{text.name}</label>
+            <input
+              id="sub-name"
+              name="name"
+              autocomplete="name"
+              minlength="2"
+              maxlength="100"
+              required
+            />
+          </div>
+          <div class="form-columns">
+            <div class="field">
+              <label for="sub-email">{text.email}</label>
+              <input
+                id="sub-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+                required
+                placeholder={lang === 'en' ? 'you@email.com' : 'tu@email.com'}
+              />
+            </div>
+            <div class="field">
+              <label for="sub-phone">{text.phone}</label>
+              <input
+                id="sub-phone"
+                name="phone"
+                type="tel"
+                autocomplete="tel"
+                minlength="9"
+                maxlength="22"
+                pattern="[0-9 \(\)\+\-]{9,22}"
+                required
+                placeholder="612 345 678"
+              />
+            </div>
+          </div>
+          <div class="honey" aria-hidden="true">
+            <label>
+              {text.honey}
+              <input name="website" tabindex="-1" autocomplete="off" />
+            </label>
+          </div>
+          {card && (
+            <fieldset class="size-choice delivery-choice">
+              <legend set:html={step(text.payH)} />
+              <label>
+                <input type="radio" name="payment" value="card" checked />
+                <span>
+                  <strong>{text.cardT}</strong>
+                  <em>{text.cardS}</em>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="payment" value="cash" />
+                <span>
+                  <strong>{text.cashT}</strong>
+                  <em>{text.cashS}</em>
+                </span>
+              </label>
+            </fieldset>
+          )}
         </div>
-        <label class="check">
-          <input type="checkbox" name="terms" value="yes" required />
-          <span>
-            {text.termsA}{' '}
-            <a href={`${privacyHref}#pa-fix`} target="_blank">
-              {text.termsLink}
-            </a>{' '}
-            {text.termsB}
-          </span>
-        </label>
-        <label class="check">
-          <input type="checkbox" name="privacy" value="yes" required />
-          <span>
-            {text.privacyA}{' '}
-            <a href={privacyHref} target="_blank">
-              {text.privacyLink}
-            </a>
-            .
-          </span>
-        </label>
-        <p class="form-error" role="alert" tabindex="-1" hidden></p>
-        <button
-          type="submit"
-          class="button full"
-          data-cash={text.submit}
-          data-card={text.submitCard}
-        >
-          {card ? text.submitCard : text.submit}
-        </button>
-        <p class="form-footnote">{text.footnote}</p>
+        <aside class="fix-ticket" aria-labelledby="fix-ticket-title">
+          <h3 id="fix-ticket-title">{text.ticketH}</h3>
+          <ul data-lines data-empty={text.empty}>
+            {standingLines(plan, lang).map((line) => (
+              <li>{line}</li>
+            ))}
+          </ul>
+          <p class="fix-ticket-when" data-when>
+            {biweekly ? text.biweekly : text.weekly} ·{' '}
+            {wednesday ? text.wed : text.sat}
+          </p>
+          <div class="order-total">
+            <span>
+              {text.per} · {text.free}
+            </span>
+            <output id="sub-total" aria-live="polite">
+              {money(standingSubtotal(chosen ?? standingPlans[0]!))}
+            </output>
+          </div>
+          <label class="check">
+            <input type="checkbox" name="terms" value="yes" required />
+            <span>
+              {text.termsA}{' '}
+              <a href={`${privacyHref}#pa-fix`} target="_blank">
+                {text.termsLink}
+              </a>{' '}
+              {text.termsB}
+            </span>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="privacy" value="yes" required />
+            <span>
+              {text.privacyA}{' '}
+              <a href={privacyHref} target="_blank">
+                {text.privacyLink}
+              </a>
+              .
+            </span>
+          </label>
+          <p class="form-error" role="alert" tabindex="-1" hidden></p>
+          <button
+            type="submit"
+            class="button full"
+            data-cash={text.submit}
+            data-card={text.submitCard}
+          >
+            {card ? text.submitCard : text.submit}
+          </button>
+          <p class="form-footnote">{text.footnote}</p>
+        </aside>
       </form>
     ) : (
       <p>{text.closed}</p>
@@ -682,4 +693,44 @@ const service = {
       </a>
     </div>
   </section>
+
+  <Fragment slot="after">
+    <section class="fix-how" aria-labelledby="fix-how-title">
+      <div class="wrap">
+        <h2 id="fix-how-title">{text.howH}</h2>
+        <ol>
+          {text.how.map(([title, line], i) => (
+            <li>
+              <span aria-hidden="true">{i + 1}</span>
+              <h3>{title}</h3>
+              <p>{line}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+    <section class="faq" aria-labelledby="fix-doubts-title">
+      <div class="wrap faq-grid fix-doubts">
+        <div class="faq-head">
+          <h2 id="fix-doubts-title">{text.doubtsH}</h2>
+        </div>
+        <div class="faq-list">
+          {doubts.map(([question, answer], i) => (
+            <details open={i === 0}>
+              <summary>
+                <span class="faq-num" aria-hidden="true">
+                  0{i + 1}
+                </span>
+                {question}
+                <span class="faq-icon" aria-hidden="true" />
+              </summary>
+              {answer.map((line) => (
+                <p>{line}</p>
+              ))}
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  </Fragment>
 </Article>

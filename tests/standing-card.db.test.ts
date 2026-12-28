@@ -250,20 +250,20 @@ test(
       assert.ok(calls.includes('DELETE /customers/cst_1/mandates/mdt_first'));
       assert.equal((await fresh(a.id)).mandateId, null);
 
-      // The voucher: the 4th loaf goes at 0 € on its own, once.
+      // Four loaves are charged in full: there is no free one.
       await db`UPDATE bakes SET deadline=${plan.deadline}`;
       await db`TRUNCATE order_items, orders, subscriptions, customers CASCADE`;
       const v = await subs.createSubscription({
         ...input,
         quantity: 4,
-        email: 'vale@example.com',
+        email: 'four@example.com',
       });
       await authorise(v.id);
-      assert.equal((await orderOf(v.id)).snapshot.total, 1500);
+      assert.equal((await orderOf(v.id)).snapshot.total, 2000);
       done = (await subs.updateSubscription(v.id, {
         ...input,
         quantity: 4,
-        email: 'vale@example.com',
+        email: 'four@example.com',
         payment: 'cash',
       }))!;
       await subs.applyToOpenOrder(done.before, done.sub);

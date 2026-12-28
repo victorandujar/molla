@@ -201,7 +201,7 @@ async function chargeOne(id: string): Promise<'paid' | 'failed' | 'open'> {
   const claimed = await claimCharge(id);
   if (!claimed) return 'open';
   const { order, retry } = claimed;
-  // The voucher loaf alone: nothing to charge.
+  // The owner's discount covers it all: nothing to charge.
   if (order.total <= 0 || simulated()) {
     await finishCharge(id, 'paid');
     return 'paid';

@@ -28,6 +28,8 @@ const t = ui[lang];
 // A page that sells straight away (the delivery page, where Instagram lands)
 // puts its own offer under the title: photo, next bake, price and button.
 const hasOffer = Astro.slots.has('offer');
+// The pa fix page brings its own opening: lede, button and photo.
+const hasHero = Astro.slots.has('hero');
 const abs = (path: string) =>
   brand.site ? new URL(path, brand.site).href : undefined;
 const breadcrumbs = {
@@ -76,6 +78,8 @@ const breadcrumbs = {
             <slot name="offer" />
             <p class="article-lede">{lede}</p>
           </>
+        ) : hasHero ? (
+          <slot name="hero" />
         ) : (
           <>
             <p class="article-lede">{lede}</p>

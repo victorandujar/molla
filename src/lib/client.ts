@@ -1960,7 +1960,31 @@ if (subscriptionForm) {
       else cents += n * Number(el.dataset.price);
     }
     if (total) total.textContent = money(cents);
+    syncTicket();
   };
+  // The ticket beside the form: what has been chosen, line by line.
+  const lines = sub.querySelector<HTMLElement>('[data-lines]')!;
+  const when = sub.querySelector<HTMLElement>('[data-when]')!;
+  const label = (name: string) =>
+    sub
+      .querySelector(`input[name=${name}]:checked`)
+      ?.parentElement?.querySelector('strong')?.textContent ?? '';
+  function syncTicket() {
+    const items = breads
+      .filter((el) => el.value !== '0')
+      .map((el) => {
+        const name = el.labels[0]?.firstChild?.textContent?.trim() ?? '';
+        return `${el.selectedOptions[0]!.text.trim()} × ${name}`;
+      });
+    lines.replaceChildren(
+      ...(items.length ? items : [lines.dataset.empty || '']).map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }),
+    );
+    when.textContent = `${label('frequency')} · ${label('day')}`;
+  }
   sub
     .querySelectorAll('input[name=plan]')
     .forEach((el) => el.addEventListener('change', syncPlan));
@@ -1979,6 +2003,9 @@ if (subscriptionForm) {
     .forEach((el) => el.addEventListener('change', syncPayment));
   syncPayment();
   for (const el of breads) el.addEventListener('change', perDelivery);
+  sub
+    .querySelectorAll('input[name=day], input[name=frequency]')
+    .forEach((el) => el.addEventListener('change', syncTicket));
   syncPlan();
   // Barcelona only gets the Saturday round: choosing it picks Saturday.
   const syncBarcelona = () => {
@@ -1996,6 +2023,7 @@ if (subscriptionForm) {
     );
     if (wed) wed.disabled = bcn;
     if (bcn && sat) sat.checked = true;
+    syncTicket();
   };
   sub
     .querySelectorAll('select[name=town], input[name=delivery]')

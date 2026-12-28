@@ -196,7 +196,6 @@ Un cliente elige cantidad, día (miércoles o sábado), frecuencia (cada semana 
 - En el alta el cliente autoriza su tarjeta en Mollie con 0 €: ese día no se cobra nada. Mollie guarda la tarjeta; aquí solo se guardan la marca y las cuatro últimas cifras. Hasta que la autoriza no se le prepara nada, y un alta sin terminar se borra a los dos días.
 - Cada entrega se cobra sola al cerrar la hornada (`/api/cron/cycle` cada noche, y de respaldo `/api/cron/daily`). Quien salta antes del cierre no paga, así que no hay devoluciones.
 - Si la tarjeta no pasa, el pedido sigue adelante y se cobra al entregar: el cliente recibe un email con el enlace para cambiarla, a ti te llega otro y `/gestio` lo marca.
-- El 4.º pan gratis se descuenta solo en los que pagan con tarjeta. Cuenta cualquier hogaza, y la gratis es la más barata de esa entrega. En los que pagan al recibir lo sigues aplicando tú.
 - Al darse de baja se anula la autorización en Mollie.
 - Requisito: la cuenta de Mollie debe tener activas las tarjetas para pagos recurrentes. Sin `MOLLIE_API_KEY` solo se ofrece pagar al recibir.
 
@@ -239,18 +238,15 @@ Se configuran en Vercel → proyecto → Settings → Environment Variables, mar
 | `WHATSAPP_NUMBER`      | `34649907912` (con prefijo de país, sin `+` ni espacios) | Botón «Reservar por WhatsApp», «Tengo una pregunta» y teléfono en los datos estructurados |
 | `WHATSAPP_CHANNEL_URL` | enlace del canal (`https://whatsapp.com/channel/…`)      | Botón del canal en el pie, junto al aviso y en el email de confirmación                   |
 | `GOOGLE_PROFILE_URL`   | enlace público del Perfil de Empresa de Google           | Datos estructurados (`sameAs`)                                                            |
-| `PA_FIX_VOUCHER`       | `false` para quitar el vale                              | Vale del pan fijo: el 4.º pan corre de tu cuenta (por defecto activo)                     |
 | `ADMIN_PASSWORD`       | 16 caracteres o más                                      | Contraseña de `/gestio`                                                                   |
 | `FUNNEL_EMAILS`        | `false` para apagarlo (por defecto activo)               | Emails automáticos del embudo (avisos, «¿qué tal?», Pan fijo, resumen)                    |
 | `NEWSLETTER_DAYS`      | `6` (sábado) o `3,6`                                     | Hornadas que se anuncian a la lista                                                       |
 | `FUNNEL_MAX_PER_RUN`   | `80` (plan gratuito de Resend)                           | Tope de emails del embudo por ejecución                                                   |
 | `REFERRAL_GIFT`        | `false` para apagarlo (por defecto activo)               | «Convida un veí»: croissant de regalo para el invitado y para quien invita                |
 
-## Vale del pan fijo
+## Promociones terminadas
 
-La promoción del banana bread de regalo en la primera comanda terminó: la web, los emails y `/gestio` ya no la mencionan. Quien quiera banana bread lo añade a su pedido.
-
-Lo que sigue es el vale del pan fijo. Con la primera comanda de cada cliente (por email, sin contar las canceladas) entregas **la tarjeta con el vale**. El vale es solo para el Pan fijo, no para pedidos sueltos: cuando le hayas entregado 3 panes, el 4.º corre de tu cuenta. Cuentan panes, no entregas: con 2 panes por entrega, el 4.º cae en la segunda. Saltar una semana no lo hace perder. La web anuncia el vale en el bloque Pa fix y en `/pa-fix`; el email de confirmación de la primera comanda lo menciona y a ti te llega en el aviso «Nueva reserva» y como etiqueta «Primera · vale pan fijo» en `/gestio`. En los que pagan con tarjeta, el 4.º pan se descuenta solo. En los que pagan al recibir la web no lleva la cuenta: el descuento lo aplicas tú, a mano, al cobrar el 4.º pan entregado. `PA_FIX_VOUCHER=false` lo quita.
+La del banana bread de regalo en la primera comanda y la del 4.º pan gratis del Pan fijo ya no existen: ni la web, ni los emails, ni `/gestio` las mencionan, y ningún pedido se descuenta solo. Si quieres respetar una tarjeta ya entregada, pon el descuento a mano en el pedido.
 
 ## Combina Molla (prueba de 3-4 semanas)
 

@@ -83,7 +83,7 @@ Qué pasa después de enviar: se entiende (día, franja, dirección, total, «pa
 
 ## 5. Estrategia comercial y ticket medio
 
-La estructura ya es buena: un producto principal (hogaza 5 €), complementos de mayor margen (bollería, banana bread), combinaciones sin descuento, repetición con Pan fijo (el 4.º pan lo pagas tú tras 3) y boca a boca con «Convida un veí». No hace falta añadir productos.
+La estructura ya es buena: un producto principal (hogaza 5 €), complementos de mayor margen (bollería, banana bread), combinaciones sin descuento, repetición con Pan fijo y boca a boca con «Convida un veí». No hace falta añadir productos.
 
 Para subir el ticket **sin descuentos**:
 

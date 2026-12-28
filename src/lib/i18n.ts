@@ -623,8 +623,6 @@ export const ui = {
       bar: 'Cada semana, sin pensarlo',
       h2a: 'Tu pan cada semana.',
       h2b: 'Sin pensarlo.',
-      voucher:
-        'Solo para el Pan fijo: cuando te haya entregado 3 panes, el 4.º corre de mi cuenta.',
       cta: 'Apúntate al Pan fijo',
       lead: (p: string) =>
         `Los panes que quieras, cada semana o cada dos, desde ${p}. Te los llevo a casa.`,
@@ -1358,8 +1356,6 @@ export const ui = {
       bar: 'Cada setmana, sense pensar-hi',
       h2a: 'El teu pa cada setmana.',
       h2b: 'Sense pensar-hi.',
-      voucher:
-        'Només per al Pa fix: quan t’hagi entregat 3 pans, el 4t va de part meva.',
       cta: 'Apunta’t al Pa fix',
       lead: (p: string) =>
         `Els pans que vulguis, cada setmana o cada dues, des de ${p}. Te’ls porto a casa.`,
@@ -2084,8 +2080,6 @@ export const ui = {
       bar: 'Every week, no thinking',
       h2a: 'Your bread every week.',
       h2b: 'Without thinking.',
-      voucher:
-        'Weekly bread only: once I’ve delivered 3 loaves, the 4th is on me.',
       cta: 'Sign up for weekly bread',
       lead: (p: string) =>
         `The breads you like, every week or every two, from ${p}. I bring them to you.`,

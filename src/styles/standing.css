@@ -1,0 +1,282 @@
+/* La pàgina del Pa fix: foto a la portada, la comanda amb el seu tiquet, els
+   quatre passos en gran i els dubtes en un acordió. */
+.article-hero:has(.fix-hero-photo) {
+  padding-bottom: clamp(40px, 5vw, 72px);
+}
+.article-hero:has(.fix-hero-photo) > .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: repeat(5, auto) 1fr;
+  column-gap: clamp(32px, 6vw, 104px);
+  justify-items: start;
+}
+.article-hero:has(.fix-hero-photo) > .wrap > * {
+  grid-column: 1;
+}
+.article-hero:has(.fix-hero-photo) .breadcrumbs {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
+.article-hero:has(.fix-hero-photo) h1 {
+  font-size: clamp(48px, 6vw, 100px);
+}
+.article-hero:has(.fix-hero-photo) .kicker {
+  margin-top: clamp(28px, 3.4vw, 52px);
+}
+.article-hero > .wrap > .fix-hero-photo {
+  grid-column: 2;
+  grid-row: 2 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  min-height: 420px;
+  margin: clamp(28px, 3.4vw, 52px) 0 0;
+  overflow: clip;
+  position: relative;
+}
+.fix-hero-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.fix-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fix-hero-facts li::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.fix-signup {
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+.fix-signup > h2 {
+  font-size: clamp(44px, 6vw, 96px);
+  color: var(--cobalt);
+}
+#subscription-form:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(300px, 4fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: start;
+  margin-top: clamp(28px, 3.4vw, 52px);
+}
+/* Cada pas, amb el seu número i aire. */
+.fix-steps .size-choice {
+  margin-top: clamp(40px, 4vw, 60px);
+}
+.fix-steps > .size-choice:first-of-type {
+  margin-top: 0;
+}
+.fix-steps .size-choice legend,
+.fix-steps .sub-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  font-family: var(--sans);
+  font-size: clamp(21px, 1.8vw, 26px);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-transform: none;
+  color: var(--cobalt);
+}
+.fix-steps .sub-step {
+  margin-top: clamp(40px, 4vw, 60px);
+}
+.fix-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  background: var(--orange);
+  color: var(--night);
+  font-size: 19px;
+}
+.fix-steps .size-choice label > span {
+  align-content: start;
+  padding: 18px 20px;
+  background: var(--card);
+}
+.fix-steps .size-choice input:checked + span {
+  background: var(--cobalt);
+}
+.fix-steps .plan-choice label {
+  flex: 1 1 calc(50% - 10px);
+}
+.fix-steps .plan-choice label:last-child {
+  flex-basis: 100%;
+}
+.fix-steps .size-choice strong {
+  font-size: 18px;
+}
+.fix-steps .size-choice em {
+  font-size: 14.5px;
+}
+.fix-steps .plan-choice b {
+  margin-top: 10px;
+  font-size: 22px;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+}
+.fix-steps .bread-rows .bread-row select {
+  padding-inline: 14px;
+  background-color: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+/* El tiquet: el que has triat, sempre a la vista. */
+.fix-ticket {
+  position: sticky;
+  top: calc(var(--header-h) + 24px);
+  padding: clamp(24px, 2.4vw, 34px);
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.fix-ticket h3 {
+  font-size: clamp(32px, 2.8vw, 42px);
+}
+.fix-ticket ul {
+  margin: 20px 0 0;
+  padding: 0;
+  border-top: 1.5px solid var(--paper);
+  list-style: none;
+}
+.fix-ticket li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--on-cobalt-line);
+  font-size: 17px;
+  font-weight: 700;
+}
+.fix-ticket-when {
+  margin-top: 14px;
+  color: var(--on-cobalt);
+}
+.fix-ticket .order-total {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.fix-ticket .order-total span {
+  color: var(--on-cobalt);
+  letter-spacing: 0.06em;
+}
+.fix-ticket output {
+  font-size: 40px;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.fix-ticket .check,
+.fix-ticket .check a,
+.fix-ticket .form-footnote {
+  color: var(--paper);
+}
+.fix-ticket .check input {
+  accent-color: var(--orange);
+}
+.fix-ticket .button {
+  --bg: var(--orange);
+  --fg: var(--night);
+  --sweep: var(--paper);
+  --sweep-fg: var(--night);
+}
+/* Com funciona: quatre números grossos. */
+.fix-how {
+  padding-block: clamp(64px, 7vw, 112px);
+  background: var(--paper-2);
+  color: var(--cobalt);
+}
+.fix-how h2 {
+  font-size: clamp(44px, 6vw, 96px);
+}
+.fix-how ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(24px, 3vw, 48px);
+  margin: clamp(32px, 4vw, 60px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fix-how li {
+  padding-top: 18px;
+  border-top: 1.5px solid currentColor;
+}
+.fix-how li > span {
+  display: block;
+  font-family: var(--serif-it);
+  font-style: italic;
+  font-size: clamp(64px, 6.4vw, 104px);
+  line-height: 0.9;
+  color: var(--orange);
+}
+.fix-how h3 {
+  margin-top: 16px;
+  font-size: clamp(26px, 2.1vw, 32px);
+}
+.fix-how p {
+  margin-top: 8px;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.faq .fix-doubts {
+  margin-top: 0;
+}
+.faq .fix-doubts h2 {
+  font-size: clamp(44px, 5vw, 80px);
+}
+.fix-doubts details p + p {
+  margin-top: -14px;
+}
+@media (max-width: 900px) {
+  .article-hero:has(.fix-hero-photo) > .wrap,
+  #subscription-form:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .article-hero > .wrap > .fix-hero-photo {
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 0;
+    aspect-ratio: 5 / 4;
+  }
+  .fix-ticket {
+    position: static;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+  }
+  .fix-how ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .fix-how li {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding-block: 18px;
+  }
+  .fix-how li > span {
+    grid-row: 1 / 3;
+    font-size: 64px;
+  }
+  .fix-how h3 {
+    margin-top: 0;
+  }
+}

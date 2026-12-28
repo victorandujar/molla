@@ -7,7 +7,6 @@ import {
   priceFor,
   productById,
   referralGift,
-  standingVoucher,
   BANANA_HALVES_PER_BAKE,
   PASTRY_UNITS_PER_BAKE,
   bannetonIds,
@@ -571,7 +570,7 @@ export async function reserve(
       const seen = d.orders.some(
         (o) => o.email === input.email && o.status !== 'CANCELLED',
       );
-      order.firstOrder = standingVoucher.active && !seen && !business;
+      order.firstOrder = !seen && !business;
       do order.code = pickupCode(bake.number, randomBytes(4));
       while (d.orders.some((o) => o.code === order.code));
       if (referralGift.active && !business) {
@@ -689,7 +688,7 @@ export async function reserve(
     assertPastry(count?.pastry || 0, input.croissant + input.pain);
     const [seen] =
       await tx`SELECT 1 FROM orders o JOIN customers c ON c.id=o.customer_id WHERE c.email=${input.email} AND o.status!='CANCELLED' LIMIT 1`;
-    order.firstOrder = standingVoucher.active && !seen && !business;
+    order.firstOrder = !seen && !business;
     order.pickupDate = new Date(b.pickup_date).toISOString();
     assertSlot(input, town, order.pickupDate);
     assertBarcelona(input, town, order.pickupDate, subtotal, rules);

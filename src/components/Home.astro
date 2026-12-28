@@ -17,7 +17,6 @@ import {
   PASTRY_MAX_PER_ORDER,
   LOAF_MAX_PER_ORDER,
   standingPlans,
-  standingVoucher,
   googleReviews,
   baseExtraIds,
   extraBreadIds,
@@ -1122,9 +1121,6 @@ const jsonLd = [
                 <li>{fact}</li>
               ))}
             </ul>
-            {standingVoucher.active && (
-              <p class="fix-voucher">{t.fix.voucher}</p>
-            )}
           </div>
           <form
             class="fix-config"
@@ -2415,7 +2411,6 @@ const jsonLd = [
           data-whatsapp={brand.whatsapp || undefined}
         ></div>
         <p class="fix">
-          {standingVoucher.active && <span>{t.fix.voucher}</span>}{' '}
           <a href={routes.standing[lang]}>
             {t.fix.cta} <span aria-hidden="true">→</span>
           </a>

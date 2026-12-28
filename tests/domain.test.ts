@@ -640,15 +640,12 @@ test('pa fix and cancellation emails carry one-click private links', () => {
   );
   assert.match(subscriptionFull(sub).html, /no ha quedado sitio/);
 });
-test('first-order emails carry the pa fix voucher, never a banana bread gift', () => {
+test('first-order emails offer the pa fix, without any gift or free loaf', () => {
   const first = { ...order, firstOrder: true, lang: 'ca' as const };
   const html = confirmationHtml(first);
   // The banana bread welcome gift is over.
   assert.doesNotMatch(html, /Regal|dos trossos|dos dits/);
-  assert.match(
-    html,
-    /Només per al Pa fix: quan t’hagi entregat 3 pans, el 4t va de part meva/,
-  );
+  assert.doesNotMatch(html, /4t|va de part meva/);
   assert.doesNotMatch(html, /chutney/);
   assert.match(html, /\/pa-fix/);
   assert.doesNotMatch(confirmationText(first), /Regal|banana bread de/);
@@ -656,10 +653,7 @@ test('first-order emails carry the pa fix voucher, never a banana bread gift', (
   assert.doesNotMatch(es, /Regalo|dos trozos|dos dedos/);
   assert.match(es, /\/es\/pan-fijo/);
   const owner = ownerText({ ...order, firstOrder: true });
-  assert.match(
-    owner,
-    /Primera comanda: añade la tarjeta con el vale del pan fijo.*3 panes.*con 2 por entrega cae en la segunda.*lo aplicas tú al cobrar/,
-  );
+  assert.doesNotMatch(owner, /vale|4\.º/);
   assert.doesNotMatch(owner, /trozos|chutney/);
   assert.doesNotMatch(
     ownerHtml({ ...order, firstOrder: true }),

@@ -210,9 +210,6 @@ export const privacy = {
   retention: privacyText('PRIVACY_RETENTION'),
   transfers: privacyText('PRIVACY_TRANSFERS'),
 };
-// The "pa fix" voucher: after 3 loaves delivered, the 4th is on the house.
-// The baker hands the card with a customer's first order and applies the
-// discount by hand; PA_FIX_VOUCHER=false turns the offer off.
 // First target: this many loaves a week from pa fix (a fortnightly one counts
 // half). /gestio shows the progress.
 export const STANDING_GOAL_LOAVES = 10;
@@ -230,9 +227,6 @@ export const standingPlans: {
   { id: '1-0-kalamata', quantity: 1, banana: 0, extras: { kalamata: 1 } },
   { id: '1-1', quantity: 1, banana: 1 },
 ];
-export const standingVoucher = {
-  active: process.env.PA_FIX_VOUCHER !== 'false',
-};
 // "Convida un veí": a gift croissant for a friend's first order through a
 // customer's invite link, and another for that customer once the friend's
 // order is delivered. The baker adds them by hand (they show in /gestio and
