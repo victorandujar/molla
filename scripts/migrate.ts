@@ -14,6 +14,14 @@ if (
   console.log('Migraciones: solo en despliegues de Vercel. Omitidas.');
   process.exit(0);
 }
+// Earlier versions of a migration that `molla_dev` applied before the file was
+// corrected (022 only touches two real orders of production, so there it did
+// nothing). Never accepted in production: applied migrations are not edited.
+const earlier: Record<string, string> = {
+  '022_move_estel_aleix_to_24.sql':
+    'e6317070ab208c8376c708fa9673665cbb764e0def263ee64373b4011301139b',
+};
+const production = process.env.VERCEL_ENV === 'production';
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url)
   throw new Error('Configura DATABASE_URL_UNPOOLED (o DATABASE_URL) para este proyecto.');
@@ -37,7 +45,10 @@ try {
       const [old] =
         await tx`SELECT checksum FROM migrations WHERE name=${file}`;
       if (old) {
-        if (old.checksum !== hash)
+        if (
+          old.checksum !== hash &&
+          (production || old.checksum !== earlier[file])
+        )
           throw new Error(`No edites migraciones aplicadas: ${file}`);
         continue;
       }
