@@ -2,6 +2,7 @@
 // Hornada: the bake from taking orders to the cash-up. Where it stands, what
 // needs attention, what to bake, the money and every order.
 import PanelLayout from '../../components/gestio/PanelLayout.astro';
+import BakeTiles from '../../components/gestio/BakeTiles.astro';
 import PhaseBar from '../../components/gestio/PhaseBar.astro';
 import Attention from '../../components/gestio/Attention.astro';
 import CloseBake from '../../components/gestio/CloseBake.astro';
@@ -43,18 +44,30 @@ const phase = data && bakePhase(data.bake);
     <>
       <PhaseBar phase={phase} />
       <Notice text={n.close} />
-      <CloseBake bake={data.bake} />
       <Attention alerts={attention(data.orders, data.prepayPhones, phase)} />
-      <BakeCounts bake={data.bake} orders={data.orders} />
-      <MoneySummary orders={data.orders} />
-      <p>
+      <BakeTiles bake={data.bake} orders={data.orders} />
+      <div class="panel-tools">
+        <a class="button button-orange" href="#manual" data-open-manual>
+          + Apuntar pedido
+        </a>
         <a
           class="button"
           href={`/gestio/reparto?bake=${encodeURIComponent(data.bake.id)}`}
         >
           Ir al reparto →
         </a>
-      </p>
+        <a
+          class="button button-ghost"
+          href={`/gestio/amasado?bake=${encodeURIComponent(data.bake.id)}`}
+        >
+          Hoja de amasado
+        </a>
+        <CloseBake bake={data.bake} />
+      </div>
+      <div class="panel-two">
+        <BakeCounts bake={data.bake} orders={data.orders} />
+        <MoneySummary orders={data.orders} />
+      </div>
       <OrderList
         orders={data.orders}
         bake={data.bake}

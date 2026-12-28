@@ -269,3 +269,11 @@ document.addEventListener('submit', async (event) => {
     busy = false;
   }
 });
+
+// «+ Apuntar pedido», at the top of the bake, opens the form it goes to.
+document.querySelector('[data-open-manual]')?.addEventListener('click', () => {
+  const manual = document.querySelector<HTMLDetailsElement>(
+    '#manual .admin-manual',
+  );
+  if (manual) manual.open = true;
+});

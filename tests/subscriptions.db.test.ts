@@ -150,6 +150,15 @@ test(
         (await subs.setSubscriptionStatus(c.token, 'ACTIVE'))!.sub.status,
         'CANCELLED',
       );
+      // The private link asked for on the website: running ones only.
+      assert.deepEqual(
+        (await subs.liveSubscriptionsOf('ana@example.com')).map((x) => x.token),
+        [a.token],
+      );
+      assert.equal(
+        (await subs.liveSubscriptionsOf('cesc@example.com')).length,
+        0,
+      );
       const stats = await subs.subscriptionStats();
       assert.deepEqual([stats.active, stats.paused], [2, 0]);
     } finally {

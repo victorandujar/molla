@@ -64,29 +64,42 @@ const text = {
   es: {
     crumb: 'Pan fijo',
     title: `Suscripción de pan artesano en Sant Boi · Pan fijo · ${brand.name}`,
-    description: `Tu pan de masa madre o poolish cada semana en casa, en Sant Boi y el Baix Llobregat. Eliges el día, saltas o cancelas con un clic, con tarjeta o efectivo.`,
+    description: `Tu pan de masa madre o poolish cada semana en casa, en Sant Boi y el Baix Llobregat. Eliges el día, saltas o cancelas cuando quieras, con tarjeta o efectivo.`,
     kicker: 'Pan fijo · suscripción semanal',
     h1: 'Tu pan de cada semana, sin pensar en ello.',
-    lede: `Eliges una vez cuánto quieres y qué día: miércoles o sábado. Cada semana te preparo el pan y te lo llevo de ${hours}. Si una semana no lo quieres, lo saltas con un clic.`,
+    lede: `Eliges una vez cuánto quieres y qué día: miércoles o sábado. Cada semana te preparo el pan y te lo llevo de ${hours}. Si una semana no lo quieres, la saltas desde el email que te envío.`,
     howH: 'Cómo funciona',
     how: [
       ['Eliges', 'Qué panes, qué día y cada cuánto. Una sola vez.'],
       ['Te aviso', 'Cada semana te escribo con lo que te toca. No haces nada.'],
       ['Te lo llevo', `El día que elijas, de ${hours}, a casa o al trabajo.`],
-      ['Cambias', 'Saltas una semana, lo pausas o te das de baja con un clic.'],
+      [
+        'Cambias',
+        'Saltas una semana, pausas o te das de baja desde tu email. Para cambiar de pan, me escribes.',
+      ],
     ],
     facts: ['Envío gratis', 'Sin permanencia', 'Cualquier pan de la carta'],
     doubtsH: 'Lo que me suelen preguntar',
     ticketH: 'Tu pan fijo',
     empty: 'Elige tus panes',
     payQ: '¿Cómo se paga?',
-    cancelH: '¿Cómo cancelo o salto una semana?',
+    cancelH: '¿Cómo cancelo, salto una semana o cambio algo?',
     cancel: [
-      'Sin llamar, sin escribir y sin explicar por qué. Cada email que te envío lleva un botón.',
-      'Saltar una semana: un clic, hasta que cierro los pedidos (el lunes a las 20:00 para el miércoles; el jueves a las 20:00 para el sábado).',
-      'Pausar o darte de baja del todo: un clic desde el enlace de tu email de bienvenida.',
-      'Puedes volver a apuntarte cuando quieras.',
+      'Cada semana te llega un email con dos enlaces: «Saltar esta semana» y «Gestionar mi pan fijo», para pausarlo o darte de baja. Si no lo encuentras, pide tu enlace aquí abajo.',
+      'Puedes saltar hasta que cierro los pedidos: el lunes a las 20:00 para el miércoles y el jueves a las 20:00 para el sábado.',
+      'Para cambiar los panes, el día o la dirección, escríbeme y lo cambio yo.',
+      'No hay permanencia ni tienes que explicar por qué. Puedes volver a apuntarte cuando quieras.',
     ],
+    mine: {
+      h: '¿Ya tienes Pan fijo?',
+      p: 'Pon el email con el que te apuntaste y te envío tu enlace: desde ahí saltas una semana, lo pausas o te das de baja.',
+      email: 'Tu email',
+      send: 'Enviarme mi enlace',
+      sent: 'Si ese email tiene un Pan fijo, el enlace te llega en un minuto. Mira también en spam.',
+      change: 'Para cambiar los panes, el día o la dirección,',
+      write: 'escríbeme por WhatsApp',
+      message: 'Hola, Víctor. Quiero cambiar mi Pan fijo:',
+    },
     priceH: '¿Qué cuesta?',
     price: `La hogaza de poolish (${loafWeight}) cuesta ${money(loaf)}; los demás panes, su precio de la carta; el banana bread, ${money(bananaWhole)} entero o ${money(bananaHalf)} la mitad. Con el Pan fijo el envío es siempre gratis (en un pedido suelto cuesta desde ${euros(shippingRates[1], 'es')}). En Barcelona reparto solo los sábados, desde ${euros(BARCELONA_MINIMUM, 'es')} por entrega. Si algún día cambian los precios te aviso con 14 días de antelación y puedes darte de baja.`,
     jump: 'Montar mi Pan fijo',
@@ -145,7 +158,7 @@ const text = {
     privacyLink: 'política de privacidad',
     submit: 'Empezar mi pan fijo',
     footnote:
-      'Sin permanencia. Puedes saltar, pausar o darte de baja con un clic.',
+      'Sin permanencia. Saltas, pausas o te das de baja desde el enlace de tus emails.',
     closed: 'El pan fijo se abrirá junto con las reservas.',
     demo: 'Modo de prueba: usa datos ficticios.',
     doneH: 'Ya tienes tu pan fijo.',
@@ -157,10 +170,10 @@ const text = {
   ca: {
     crumb: 'Pa fix',
     title: `Subscripció de pa artesà a Sant Boi · Pa fix · ${brand.name}`,
-    description: `El teu pa de massa mare o poolish cada setmana a casa, a Sant Boi i el Baix Llobregat. Tries el dia, saltes o cancel·les amb un clic, amb targeta o efectiu.`,
+    description: `El teu pa de massa mare o poolish cada setmana a casa, a Sant Boi i el Baix Llobregat. Tries el dia, saltes o cancel·les quan vulguis, amb targeta o efectiu.`,
     kicker: 'Pa fix · subscripció setmanal',
     h1: 'El teu pa de cada setmana, sense pensar-hi.',
-    lede: `Tries una vegada quant en vols i quin dia: dimecres o dissabte. Cada setmana et preparo el pa i te’l porto de ${hours}. Si una setmana no en vols, el saltes amb un clic.`,
+    lede: `Tries una vegada quant en vols i quin dia: dimecres o dissabte. Cada setmana et preparo el pa i te’l porto de ${hours}. Si una setmana no en vols, la saltes des del correu que t’envio.`,
     howH: 'Com funciona',
     how: [
       ['Tries', 'Quins pans, quin dia i cada quan. Una sola vegada.'],
@@ -168,7 +181,7 @@ const text = {
       ['Te’l porto', `El dia que triïs, de ${hours}, a casa o a la feina.`],
       [
         'Canvies',
-        'Saltes una setmana, el pauses o et dones de baixa amb un clic.',
+        'Saltes una setmana, pauses o et dones de baixa des del teu correu. Per canviar de pa, m’escrius.',
       ],
     ],
     facts: [
@@ -180,13 +193,23 @@ const text = {
     ticketH: 'El teu pa fix',
     empty: 'Tria els teus pans',
     payQ: 'Com es paga?',
-    cancelH: 'Com cancel·lo o salto una setmana?',
+    cancelH: 'Com cancel·lo, salto una setmana o canvio alguna cosa?',
     cancel: [
-      'Sense trucar, sense escriure i sense explicar per què. Cada correu que t’envio porta un botó.',
-      'Saltar una setmana: un clic, fins que tanco les comandes (dilluns a les 20:00 per al dimecres; dijous a les 20:00 per al dissabte).',
-      'Pausar-lo o donar-te de baixa del tot: un clic des de l’enllaç del teu correu de benvinguda.',
-      'Pots tornar a apuntar-t’hi quan vulguis.',
+      'Cada setmana t’arriba un correu amb dos enllaços: «Saltar aquesta setmana» i «Gestionar el meu pa fix», per pausar-lo o donar-te de baixa. Si no el trobes, demana el teu enllaç aquí sota.',
+      'Pots saltar fins que tanco les comandes: dilluns a les 20:00 per al dimecres i dijous a les 20:00 per al dissabte.',
+      'Per canviar els pans, el dia o l’adreça, escriu-me i ho canvio jo.',
+      'No hi ha permanència ni has d’explicar per què. Pots tornar a apuntar-t’hi quan vulguis.',
     ],
+    mine: {
+      h: 'Ja tens Pa fix?',
+      p: 'Posa el correu amb què t’hi vas apuntar i t’envio el teu enllaç: des d’allà saltes una setmana, el pauses o et dones de baixa.',
+      email: 'El teu correu',
+      send: 'Enviar-me l’enllaç',
+      sent: 'Si aquest correu té un Pa fix, l’enllaç t’arriba en un minut. Mira també al correu brossa.',
+      change: 'Per canviar els pans, el dia o l’adreça,',
+      write: 'escriu-me per WhatsApp',
+      message: 'Hola, Víctor. Vull canviar el meu Pa fix:',
+    },
     priceH: 'Què costa?',
     price: `El pa de poolish (${loafWeight}) costa ${money(loaf)}; els altres pans, el seu preu de la carta; el banana bread, ${money(bananaWhole)} sencer o ${money(bananaHalf)} la meitat. Amb el Pa fix l’enviament és sempre gratis (en una comanda solta costa des de ${euros(shippingRates[1], 'ca')}). A Barcelona reparteixo només els dissabtes, des de ${euros(BARCELONA_MINIMUM, 'ca')} per entrega. Si algun dia canvien els preus t’aviso amb 14 dies d’antelació i pots donar-te de baixa.`,
     jump: 'Muntar el meu Pa fix',
@@ -245,7 +268,7 @@ const text = {
     privacyLink: 'política de privacitat',
     submit: 'Començar el meu pa fix',
     footnote:
-      'Sense permanència. Pots saltar, pausar o donar-te de baixa amb un clic.',
+      'Sense permanència. Saltes, pauses o et dones de baixa des de l’enllaç dels teus correus.',
     closed: 'El pa fix s’obrirà juntament amb les reserves.',
     demo: 'Mode de prova: fes servir dades fictícies.',
     doneH: 'Ja tens el teu pa fix.',
@@ -257,10 +280,10 @@ const text = {
   en: {
     crumb: 'Weekly bread',
     title: `Artisan bread subscription in Sant Boi · Weekly bread · ${brand.name}`,
-    description: `Your sourdough or poolish bread delivered every week, in Sant Boi and the Baix Llobregat. Choose the day, skip or cancel with one click, card or cash.`,
+    description: `Your sourdough or poolish bread delivered every week, in Sant Boi and the Baix Llobregat. Choose the day, skip weeks or cancel any time, card or cash.`,
     kicker: 'Weekly bread · weekly subscription',
     h1: 'Your bread every week, without thinking about it.',
-    lede: `You choose once how much you want and which day: Wednesday or Saturday. Every week I make the bread and bring it to you between ${from} and ${to}. If one week you don’t want it, skip it with one click.`,
+    lede: `You choose once how much you want and which day: Wednesday or Saturday. Every week I make the bread and bring it to you between ${from} and ${to}. If one week you don’t want it, skip it from the email I send you.`,
     howH: 'How it works',
     how: [
       ['You choose', 'Which breads, which day and how often. Just once.'],
@@ -269,20 +292,33 @@ const text = {
         'I bring it',
         `On your day, between ${from} and ${to}, to your home or work.`,
       ],
-      ['You change it', 'Skip a week, pause it or cancel with one click.'],
+      [
+        'You change it',
+        'Skip a week, pause or cancel from your email. To change the breads, write to me.',
+      ],
     ],
     facts: ['Free delivery', 'No commitment', 'Any bread on the menu'],
     doubtsH: 'What people ask me',
     ticketH: 'Your weekly bread',
     empty: 'Choose your breads',
     payQ: 'How do I pay?',
-    cancelH: 'How do I cancel or skip a week?',
+    cancelH: 'How do I cancel, skip a week or change something?',
     cancel: [
-      'No calling, no writing and no explaining why. Every email I send you has a button.',
-      'Skip a week: one click, until I close orders (Monday at 20:00 for Wednesday; Thursday at 20:00 for Saturday).',
-      'Pause or cancel completely: one click from the link in your welcome email.',
-      'You can sign up again whenever you like.',
+      'Every week you get an email with two links: “Skip this week” and “Manage my weekly bread”, to pause it or cancel. If you can’t find it, ask for your link below.',
+      'You can skip until I close orders: Monday at 20:00 for Wednesday and Thursday at 20:00 for Saturday.',
+      'To change the breads, the day or the address, write to me and I’ll do it.',
+      'There is no commitment and no need to explain why. You can sign up again whenever you like.',
     ],
+    mine: {
+      h: 'Already have weekly bread?',
+      p: 'Enter the email you signed up with and I’ll send you your link: skip a week, pause it or cancel from there.',
+      email: 'Your email',
+      send: 'Send me my link',
+      sent: 'If that email has a weekly bread, the link arrives in a minute. Check your spam folder too.',
+      change: 'To change the breads, the day or the address,',
+      write: 'write to me on WhatsApp',
+      message: 'Hi Víctor. I’d like to change my weekly bread:',
+    },
     priceH: 'What does it cost?',
     price: `The poolish loaf (${loafWeight}) costs ${money(loaf)}; the other breads, their menu price; the banana bread, ${money(bananaWhole)} whole or ${money(bananaHalf)} for half. With a standing order delivery is always free (a one-off order pays from ${euros(shippingRates[1], 'en')}). In Barcelona I deliver on Saturdays only, from ${euros(BARCELONA_MINIMUM, 'en')} per delivery. If prices ever change I’ll give you 14 days’ notice and you can cancel.`,
     jump: 'Set up my weekly bread',
@@ -340,7 +376,8 @@ const text = {
     privacyA: 'I have read the',
     privacyLink: 'privacy policy',
     submit: 'Start my weekly bread',
-    footnote: 'No commitment. You can skip, pause or cancel with one click.',
+    footnote:
+      'No commitment. Skip, pause or cancel from the link in your emails.',
     closed: 'Weekly bread will open together with orders.',
     demo: 'Test mode: use made-up details.',
     doneH: 'Your weekly bread is set up.',
@@ -405,6 +442,9 @@ const service = {
       <span class="button-arrow" aria-hidden="true">
         ↓
       </span>
+    </a>
+    <a class="fix-hero-mine" href="#mi-pa-fix">
+      {text.mine.h}
     </a>
     <ul class="fix-hero-facts">
       {text.facts.map((fact) => (
@@ -730,6 +770,58 @@ const service = {
             </details>
           ))}
         </div>
+      </div>
+    </section>
+    <section class="fix-mine" id="mi-pa-fix" aria-labelledby="fix-mine-title">
+      <div class="wrap">
+        <div>
+          <h2 id="fix-mine-title">{text.mine.h}</h2>
+          <p>{text.mine.p}</p>
+        </div>
+        <form
+          id="fix-link-form"
+          action={`/api/subscriptions/link?lang=${lang}`}
+          method="post"
+        >
+          <div class="field">
+            <label for="link-email">{text.mine.email}</label>
+            <input
+              id="link-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              maxlength="254"
+              required
+              placeholder={lang === 'en' ? 'you@email.com' : 'tu@email.com'}
+            />
+          </div>
+          <div class="honey" aria-hidden="true">
+            <label>
+              {text.honey}
+              <input name="website" tabindex="-1" autocomplete="off" />
+            </label>
+          </div>
+          <button type="submit" class="button button-orange full">
+            {text.mine.send}
+          </button>
+          <p class="form-error" role="alert" tabindex="-1" hidden></p>
+          <p class="fix-mine-sent" role="status" hidden>
+            {text.mine.sent}
+          </p>
+          {brand.whatsapp && (
+            <p>
+              {text.mine.change}{' '}
+              <a
+                href={`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(text.mine.message)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {text.mine.write}
+              </a>
+              .
+            </p>
+          )}
+        </form>
       </div>
     </section>
   </Fragment>

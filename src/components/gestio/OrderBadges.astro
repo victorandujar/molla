@@ -14,8 +14,9 @@ const gifts = giftCroissants(o);
 ---
 
 <div class="admin-order-top">
-  <strong class="admin-code">{o.code}</strong>
-  <span class="admin-badge">{statusLabels[o.status]}</span>
+  <span class="admin-badge" data-state={o.status}>
+    {statusLabels[o.status]}
+  </span>
   <span class="admin-badge" data-pay={o.payment?.status}>
     {payBadge(o)}
   </span>

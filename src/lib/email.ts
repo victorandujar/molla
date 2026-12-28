@@ -23,6 +23,7 @@ import {
   chargeFailed,
   subscriptionChanged,
   subscriptionFull,
+  subscriptionLink,
   subscriptionWelcome,
   waitlistConfirmation,
 } from './email-templates';
@@ -178,6 +179,13 @@ export const sendSubscriptionWelcome = (sub: Subscription, firstDay: string) =>
     sub.email,
     subscriptionWelcome(sub, firstDay),
     `sub-welcome-${sub.id}`,
+    brand.contact || undefined,
+  );
+export const sendManageLink = (sub: Subscription) =>
+  sendTo(
+    sub.email,
+    subscriptionLink(sub),
+    `sub-link-${sub.id}-${Date.now()}`,
     brand.contact || undefined,
   );
 export const sendSubscriptionChanged = (sub: Subscription) =>

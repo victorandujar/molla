@@ -1336,6 +1336,24 @@ test('pa fix with any bread of the menu, straight from an order or by hand', asy
   );
 });
 
+test('«¿ya tienes Pan fijo?»: the page sends the private link and never tells who has one', async ({
+  page,
+}) => {
+  await page.goto('/es/pan-fijo');
+  // Nothing on the page promises a button that is not there.
+  await expect(page.locator('main')).not.toContainText(/un clic/i);
+  await page.getByRole('link', { name: '¿Ya tienes Pan fijo?' }).click();
+  await page.locator('#link-email').fill('nadie@example.com');
+  await page.getByRole('button', { name: 'Enviarme mi enlace' }).click();
+  await expect(page.locator('.fix-mine-sent')).toContainText(
+    'Si ese email tiene un Pan fijo',
+  );
+  await expect(
+    page.getByRole('link', { name: 'escríbeme por WhatsApp' }),
+  ).toHaveAttribute('href', /wa\.me\/\d+\?text=/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test('a pa fix for the other day waits for a bake of its own day', async ({
   page,
   request,
@@ -1511,7 +1529,7 @@ test('owner panel lists pa fix subscribers and can pause, resume and cancel them
     hasText: 'Marta Fija',
   });
   await expect(card).toContainText('2 × La de cada semana');
-  await expect(card).toContainText(`un ${dayName.es[day]} sí y otro no`);
+  await expect(card).toContainText(`Un ${dayName.es[day]} sí y otro no`);
   await expect(card).toContainText('Carrer Major 1');
   await expect(card).toContainText('612345678');
   await card.getByRole('button', { name: 'Pausar' }).click();
@@ -1566,7 +1584,7 @@ test('no banana bread gift nor free 4th loaf anywhere', async ({
     page.locator('.fix').getByRole('link', { name: /Pan fijo/ }),
   ).toHaveAttribute('href', '/es/pan-fijo');
   await expect(page.locator('.form-footnote').first()).toContainText(
-    'Cancelas con un clic hasta el cierre.',
+    'Cancelas desde el email del pedido hasta el cierre.',
   );
   const book = (email: string) =>
     request.post('/api/reservations', {

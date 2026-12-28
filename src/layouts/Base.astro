@@ -21,6 +21,8 @@ interface Props {
   description?: string;
   image?: string;
   noindex?: boolean;
+  // The owner's panel: without the shop's header and footer.
+  bare?: boolean;
   ogType?: 'website' | 'article';
   jsonLd?: Record<string, unknown>[];
   // The home: a floating header with only what the page has.
@@ -33,6 +35,7 @@ const {
   description = ui[lang].meta.description,
   image = '/images/social.jpg',
   noindex = false,
+  bare = false,
   ogType = 'website',
   jsonLd = [],
   minimal = false,
@@ -247,164 +250,168 @@ const graph = [organization, website, webpage, ...jsonLd];
         {t.demo}
       </div>
     )}
-    <header class:list={['site-header', { 'is-float': minimal }]} data-header>
-      <div class="wrap header-inner">
-        <a class="wordmark" href={home} aria-label={t.home}>
-          {brand.name.toLowerCase()}
-          <span class="wordmark-dot">.</span>
-        </a>
-        <nav aria-label={lang === 'en' ? 'Main' : 'Principal'}>
-          {minimal ? (
-            <>
-              <a class="nav-hide" href="#carta">
-                {t.xp.nav.menu}
-              </a>
-              <a class="nav-hide" href="#pa-fix">
-                {t.nav.standing}
-              </a>
-              <a class="nav-hide" href="#fermentacio">
-                {t.xp.nav.how}
-              </a>
-            </>
-          ) : (
-            <>
-              <a class="nav-hide" href={`${home}#carta`}>
-                {t.xp.nav.menu}
-              </a>
-              <a class="nav-hide" href={routes.standing[lang]}>
-                {t.nav.standing}
-              </a>
-              <a class="nav-hide" href={`${routes.poolish[lang]}#proceso`}>
-                {t.nav.process}
-              </a>
-              <a class="nav-hide" href={routes.delivery[lang]}>
-                {t.nav.delivery}
-              </a>
-            </>
-          )}
-          {route && (
-            <span class="langs" role="group" aria-label={langGroup[lang]}>
-              {LANGS.map((l) =>
-                l === lang ? (
-                  <span class="lang-current" aria-current="true">
-                    {l.toUpperCase()}
-                  </span>
-                ) : (
-                  <a
-                    class="lang-switch"
-                    href={routes[route][l]}
-                    hreflang={l}
-                    lang={l}
-                    aria-label={langSwitchAria[l]}
-                  >
-                    {l.toUpperCase()}
-                  </a>
-                ),
-              )}
-            </span>
-          )}
-          <a
-            class="nav-order"
-            href={`${home}#reserva`}
-            data-event="click_reserve"
-            data-place="header"
-          >
-            {t.nav.order}
-            <span class="nav-count" data-cart-count hidden>
-              0
-            </span>
+    {!bare && (
+      <header class:list={['site-header', { 'is-float': minimal }]} data-header>
+        <div class="wrap header-inner">
+          <a class="wordmark" href={home} aria-label={t.home}>
+            {brand.name.toLowerCase()}
+            <span class="wordmark-dot">.</span>
           </a>
-        </nav>
-      </div>
-    </header>
+          <nav aria-label={lang === 'en' ? 'Main' : 'Principal'}>
+            {minimal ? (
+              <>
+                <a class="nav-hide" href="#carta">
+                  {t.xp.nav.menu}
+                </a>
+                <a class="nav-hide" href="#pa-fix">
+                  {t.nav.standing}
+                </a>
+                <a class="nav-hide" href="#fermentacio">
+                  {t.xp.nav.how}
+                </a>
+              </>
+            ) : (
+              <>
+                <a class="nav-hide" href={`${home}#carta`}>
+                  {t.xp.nav.menu}
+                </a>
+                <a class="nav-hide" href={routes.standing[lang]}>
+                  {t.nav.standing}
+                </a>
+                <a class="nav-hide" href={`${routes.poolish[lang]}#proceso`}>
+                  {t.nav.process}
+                </a>
+                <a class="nav-hide" href={routes.delivery[lang]}>
+                  {t.nav.delivery}
+                </a>
+              </>
+            )}
+            {route && (
+              <span class="langs" role="group" aria-label={langGroup[lang]}>
+                {LANGS.map((l) =>
+                  l === lang ? (
+                    <span class="lang-current" aria-current="true">
+                      {l.toUpperCase()}
+                    </span>
+                  ) : (
+                    <a
+                      class="lang-switch"
+                      href={routes[route][l]}
+                      hreflang={l}
+                      lang={l}
+                      aria-label={langSwitchAria[l]}
+                    >
+                      {l.toUpperCase()}
+                    </a>
+                  ),
+                )}
+              </span>
+            )}
+            <a
+              class="nav-order"
+              href={`${home}#reserva`}
+              data-event="click_reserve"
+              data-place="header"
+            >
+              {t.nav.order}
+              <span class="nav-count" data-cart-count hidden>
+                0
+              </span>
+            </a>
+          </nav>
+        </div>
+      </header>
+    )}
     <slot />
-    <footer class="site-footer">
-      <!-- El envoltorio: el único sitio donde aparece la miga del packaging. -->
-      <div class="wrapper-panel" data-wrapper>
-        <div class="wrapper-field">
-          <Crumb />
-        </div>
-        <Ribbon
-          words={t.hero.ribbon}
-          class="wrapper-ribbon wrapper-ribbon-top"
-        />
-        <Ribbon
-          words={t.hero.ribbon}
-          class="wrapper-ribbon wrapper-ribbon-bottom"
-          reverse
-        />
-        <a class="wrapper-label" href={home} aria-label={t.home} data-wave>
-          <span class="footer-mark">
-            {[...brand.name.toLowerCase()].map((c) => (
-              <span class="wave-letter">{c}</span>
-            ))}
-            <span class="wave-letter wave-dot">.</span>
-          </span>
-          <span class="wrapper-line">{t.footer.line}</span>
-        </a>
-      </div>
-      <div class="wrap footer-inner">
-        <p>
-          <span>{t.footer.area}</span>
-        </p>
-        <div class="footer-links">
-          <a href={routes.poolish[lang]}>Poolish</a>
-          <a href={routes.delivery[lang]}>{t.nav.delivery}</a>
-          <a href={routes.standing[lang]}>{t.nav.standing}</a>
-          <a href={routes.pickup[lang]}>{t.nav.pickup}</a>
-          <a href={routes.santaColoma[lang]}>{townLinks[lang].santaColoma}</a>
-          <a href={routes.santBoi[lang]}>{townLinks[lang].santBoi}</a>
-          <a href={routes.privacy[lang]}>{t.footer.privacy}</a>
-          {brand.whatsappChannel && (
-            <a
-              data-event="click_channel"
-              href={brand.whatsappChannel}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t.footer.channel} ↗
-            </a>
-          )}
-          {brand.instagram && (
-            <a
-              data-event="click_instagram"
-              href={brand.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Instagram ↗
-            </a>
-          )}
-          {brand.contact && (
-            <a href={`mailto:${brand.contact}`}>{t.footer.write}</a>
-          )}
-        </div>
-        <small>
-          <span>
-            © {new Date().getFullYear()} {brand.name}
-          </span>
-          {route && (
-            <span
-              class="langs footer-langs"
-              role="group"
-              aria-label={langGroup[lang]}
-            >
-              {LANGS.map((l) =>
-                l === lang ? (
-                  <span class="lang-current" aria-current="true">
-                    {langNames[l]}
-                  </span>
-                ) : (
-                  <a href={routes[route][l]} hreflang={l} lang={l}>
-                    {langNames[l]}
-                  </a>
-                ),
-              )}
+    {!bare && (
+      <footer class="site-footer">
+        {/* El envoltorio: el único sitio donde aparece la miga del packaging. */}
+        <div class="wrapper-panel" data-wrapper>
+          <div class="wrapper-field">
+            <Crumb />
+          </div>
+          <Ribbon
+            words={t.hero.ribbon}
+            class="wrapper-ribbon wrapper-ribbon-top"
+          />
+          <Ribbon
+            words={t.hero.ribbon}
+            class="wrapper-ribbon wrapper-ribbon-bottom"
+            reverse
+          />
+          <a class="wrapper-label" href={home} aria-label={t.home} data-wave>
+            <span class="footer-mark">
+              {[...brand.name.toLowerCase()].map((c) => (
+                <span class="wave-letter">{c}</span>
+              ))}
+              <span class="wave-letter wave-dot">.</span>
             </span>
-          )}
-        </small>
-      </div>
-    </footer>
+            <span class="wrapper-line">{t.footer.line}</span>
+          </a>
+        </div>
+        <div class="wrap footer-inner">
+          <p>
+            <span>{t.footer.area}</span>
+          </p>
+          <div class="footer-links">
+            <a href={routes.poolish[lang]}>Poolish</a>
+            <a href={routes.delivery[lang]}>{t.nav.delivery}</a>
+            <a href={routes.standing[lang]}>{t.nav.standing}</a>
+            <a href={routes.pickup[lang]}>{t.nav.pickup}</a>
+            <a href={routes.santaColoma[lang]}>{townLinks[lang].santaColoma}</a>
+            <a href={routes.santBoi[lang]}>{townLinks[lang].santBoi}</a>
+            <a href={routes.privacy[lang]}>{t.footer.privacy}</a>
+            {brand.whatsappChannel && (
+              <a
+                data-event="click_channel"
+                href={brand.whatsappChannel}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.footer.channel} ↗
+              </a>
+            )}
+            {brand.instagram && (
+              <a
+                data-event="click_instagram"
+                href={brand.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Instagram ↗
+              </a>
+            )}
+            {brand.contact && (
+              <a href={`mailto:${brand.contact}`}>{t.footer.write}</a>
+            )}
+          </div>
+          <small>
+            <span>
+              © {new Date().getFullYear()} {brand.name}
+            </span>
+            {route && (
+              <span
+                class="langs footer-langs"
+                role="group"
+                aria-label={langGroup[lang]}
+              >
+                {LANGS.map((l) =>
+                  l === lang ? (
+                    <span class="lang-current" aria-current="true">
+                      {langNames[l]}
+                    </span>
+                  ) : (
+                    <a href={routes[route][l]} hreflang={l} lang={l}>
+                      {langNames[l]}
+                    </a>
+                  ),
+                )}
+              </span>
+            )}
+          </small>
+        </div>
+      </footer>
+    )}
     <script src="../lib/client.ts"></script>
     <script src="../lib/motion.ts"></script>
   </body>

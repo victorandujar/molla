@@ -1,0 +1,47 @@
+---
+// The bake at a glance: orders, bread, deliveries left and money to collect.
+import { bakeMoney, liveOrders } from '../../lib/gestio/money';
+import { money } from '../../lib/config';
+import type { AdminOrder, ActiveBake } from '../../lib/store';
+interface Props {
+  bake: ActiveBake;
+  orders: AdminOrder[];
+}
+const { bake, orders } = Astro.props;
+const live = liveOrders(orders);
+const left = live.filter((o) => o.status === 'CONFIRMED').length;
+const tiles = [
+  { label: 'Pedidos', value: String(live.length), href: '#pedidos' },
+  {
+    label: 'Panes',
+    value: String(bake.reserved),
+    of: String(bake.capacity),
+    href: '#hornear',
+  },
+  {
+    label: 'Por entregar',
+    value: String(left),
+    href: `/gestio/reparto?bake=${encodeURIComponent(bake.id)}`,
+  },
+  {
+    label: 'Falta cobrar',
+    value: money(bakeMoney(orders).due),
+    href: '#dinero',
+    strong: true,
+  },
+];
+---
+
+<ul class="panel-tiles">
+  {tiles.map((t) => (
+    <li data-strong={t.strong ? '' : undefined}>
+      <a href={t.href}>
+        <span>{t.label}</span>
+        <strong>
+          {t.value}
+          {t.of && <small>/{t.of}</small>}
+        </strong>
+      </a>
+    </li>
+  ))}
+</ul>

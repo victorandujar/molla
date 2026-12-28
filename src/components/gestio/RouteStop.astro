@@ -96,11 +96,11 @@ const movable = n !== undefined;
   )}
   {!done && (
     <p class="route-links">
-      <a class="button" href={telHref(o.phone)}>
+      <a class="button button-ghost" href={telHref(o.phone)}>
         Llamar
       </a>
       <a
-        class="button"
+        class="button button-ghost"
         href={whatsappHref(o.phone, onTheWay(o))}
         target="_blank"
         rel="noopener noreferrer"

@@ -29,10 +29,8 @@ const mails = [
 ] as const;
 const rows: [string, string | number][] = [
   ...steps.map(([k, label]): [string, number] => [label, events[k] || 0]),
-  [
-    'Pan fijo activos',
-    `${standing.active} (${standing.loaves} hogazas/semana)`,
-  ],
+  ['Pan fijo activos', standing.active],
+  ['Hogazas fijas por semana', standing.loaves],
   ['Pan fijo en pausa', standing.paused],
   ['Avisos confirmados', waitlist.confirmed],
   ['Avisos sin confirmar', waitlist.pending],

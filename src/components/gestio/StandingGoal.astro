@@ -14,11 +14,10 @@ const shown = Number.isInteger(loaves)
 
 <div class="admin-goal">
   <p>
-    Objetivo:{' '}
     <strong>
       {shown} / {STANDING_GOAL_LOAVES}
     </strong>{' '}
-    panes fijos por semana
+    <span>panes fijos por semana</span>
   </p>
   <meter
     min="0"
@@ -26,5 +25,7 @@ const shown = Number.isInteger(loaves)
     value={Math.min(loaves, STANDING_GOAL_LOAVES)}
     aria-label="Panes fijos por semana"
   ></meter>
-  <p class="admin-meta">Un pan fijo cada dos semanas cuenta como medio.</p>
+  <p class="admin-meta">
+    Tu objetivo. Un pan fijo cada dos semanas cuenta como medio.
+  </p>
 </div>

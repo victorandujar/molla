@@ -22,8 +22,8 @@ const language = { ca: 'catalán', es: 'castellano', en: 'inglés' };
   <ul class="admin-orders">
     {candidates.map((c) => (
       <li data-status="CONFIRMED">
-        <div class="admin-order-top">
-          <strong class="admin-code">{c.name}</strong>
+        <div class="card-head">
+          <h3 class="card-name">{c.name}</h3>
           <span class="admin-badge">
             {plural(c.orders, 'pedido', 'pedidos')}
           </span>

@@ -19,18 +19,33 @@ interface Props {
 }
 const { order: o, prepayPhones, editedOrder, ...rest } = Astro.props;
 const prepay = prepayPhones.has(phoneKey(o.phone));
+const emailLabel = {
+  PENDING: 'Email por enviar',
+  SENT: 'Email enviado',
+  FAILED: 'El email ha fallado',
+  DISABLED: 'Sin email',
+} as const;
 ---
 
 <li data-status={o.status} id={`pedido-${o.id}`}>
+  <div class="card-head">
+    <div>
+      <h3 class="card-name">{o.name}</h3>
+      <span class="admin-code">{o.code}</span>
+    </div>
+    <strong class="card-total">{money(o.total)}</strong>
+  </div>
   <OrderBadges order={o} prepay={prepay} />
-  <p class="admin-name">
-    {o.name} · {orderSummary(o)} = <strong>{money(o.total)}</strong>
-    {o.delivery && !!o.shipping && <> (envío {money(o.shipping)} incluido)</>}
-    {!!o.discount && <> (descuento −{money(o.discount)} aplicado)</>}
-  </p>
+  <p class="card-items">{orderSummary(o)}</p>
+  {((o.delivery && !!o.shipping) || !!o.discount) && (
+    <p class="admin-meta">
+      {o.delivery && !!o.shipping && <>Envío {money(o.shipping)} incluido. </>}
+      {!!o.discount && <>Descuento −{money(o.discount)} aplicado.</>}
+    </p>
+  )}
   <OrderContact order={o} />
   <p class="admin-meta">
-    Email {o.emailStatus.toLowerCase()} · Recordatorio{' '}
+    {emailLabel[o.emailStatus]} · Recordatorio{' '}
     {o.reminderSentAt ? 'enviado' : 'no enviado'} · {o.source}
   </p>
   {(o.status === 'CONFIRMED' || o.status === 'COLLECTED') && (

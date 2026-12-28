@@ -1,30 +1,403 @@
-/* Gestión (/gestio): pensada para el móvil en el punto de recogida. */
+/* Gestión (/gestio): el estil de la web, pensat primer per al mòbil. */
 .admin {
-  padding-block: 32px 96px;
-  max-width: 760px;
+  min-height: 100vh;
+  padding-bottom: 96px;
 }
-.admin h1 {
-  font-size: clamp(2.2rem, 7vw, 3.2rem);
-  margin: 0 0 8px;
+.admin summary {
+  display: block;
+  padding: 0;
+  font-size: inherit;
+  cursor: pointer;
+}
+.admin details {
+  border: 0;
+}
+.admin details p {
+  max-width: none;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+/* Capçalera cobalt, com a les pàgines de la web. */
+.panel-head {
+  padding-block: 18px clamp(26px, 3.4vw, 48px);
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.panel-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1.5px solid var(--paper);
+}
+.admin .wordmark {
+  color: var(--paper);
+}
+.panel-top > span,
+.panel-kicker,
+.panel-window,
+.panel-top button {
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.panel-top form {
+  margin-left: auto;
+}
+.panel-top button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.panel-head h1 {
+  margin-top: clamp(20px, 2.6vw, 36px);
+  font-size: clamp(42px, 6.4vw, 92px);
+}
+.panel-bake {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 40px;
+}
+.panel-kicker {
+  margin-top: clamp(20px, 2.6vw, 36px);
+}
+.panel-bake h1 {
+  margin-top: 10px;
+}
+.panel-window {
+  margin-top: 14px;
+}
+.admin-bakes {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.admin-bakes a {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 10px;
+  box-shadow: inset 0 0 0 1.5px var(--on-cobalt-line);
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+}
+.admin-bakes a[aria-current] {
+  background: var(--orange);
+  box-shadow: none;
+  color: var(--night);
+}
+.panel-body {
+  padding-top: clamp(24px, 3vw, 40px);
 }
 .admin h2 {
-  font-size: 1.6rem;
-  margin: 40px 0 16px;
+  margin: clamp(44px, 5vw, 72px) 0 18px;
+  font-size: clamp(32px, 3.6vw, 52px);
+  color: var(--cobalt);
 }
-.admin-manual {
+.admin .panel-body > section:first-child > h2 {
+  margin-top: 0;
+}
+.admin h3 {
+  margin: 28px 0 10px;
+  font-size: 21px;
+}
+.admin-meta {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.admin section > .admin-meta {
+  max-width: 68ch;
+  margin-bottom: 16px;
+}
+.admin-notice {
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  background: var(--cobalt);
+  color: var(--paper);
+  font-weight: 700;
+}
+/* Entrar: tota la pantalla en cobalt. */
+.admin.is-locked {
+  display: grid;
+  place-items: center;
+  padding: 40px var(--gutter);
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.admin-login {
+  width: min(380px, 100%);
+}
+.admin-login h1 {
+  margin-top: 28px;
+  font-size: clamp(64px, 14vw, 104px);
+}
+.admin-login .field input {
+  color: var(--ink);
+}
+.admin-login .button {
   margin-top: 16px;
 }
-/* El mensaje del pedido apuntado, listo para copiar y pegar en el chat. */
+/* Fitxes: comandes, pans fixos i clients. */
+.admin-orders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr));
+  gap: 16px;
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-orders > li {
+  padding: clamp(18px, 1.8vw, 26px);
+  background: var(--card);
+  border-top: 5px solid var(--orange);
+  scroll-margin-top: 72px;
+}
+.admin-orders
+  > li:has(form.admin-manual-form):has(.admin-actions > details[open]) {
+  grid-column: 1 / -1;
+}
+.admin-orders > li[data-status='COLLECTED'] {
+  border-top-color: var(--cobalt);
+}
+.admin-orders > li[data-status='CANCELLED'] {
+  border-top-color: var(--line-strong);
+}
+/* Faded text failed contrast: cancelled ones are struck through instead. */
+.admin-orders > li[data-status='CANCELLED'] .card-name,
+.admin-orders > li[data-status='CANCELLED'] .card-total {
+  text-decoration: line-through;
+}
+.admin-orders p {
+  overflow-wrap: anywhere;
+}
+.admin-orders li > p {
+  margin: 10px 0 0;
+}
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.admin .card-name {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.admin-code {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--muted);
+}
+.card-total {
+  flex: none;
+  font-size: 25px;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-align: right;
+  color: var(--cobalt);
+}
+.card-total small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.card-items {
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.admin-orders li > .card-when {
+  margin-top: 2px;
+}
+.admin-order-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.admin-badge {
+  padding: 4px 10px;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  font-size: 13px;
+  font-weight: 700;
+}
+.admin-badge[data-state] {
+  background: var(--orange);
+  box-shadow: none;
+  color: var(--night);
+}
+.admin-badge[data-state='COLLECTED'],
+.admin-badge[data-state='ACTIVE'],
+.admin-badge[data-pay='PAID'] {
+  background: var(--cobalt);
+  box-shadow: none;
+  color: var(--paper);
+}
+.admin-badge[data-state='CANCELLED'] {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.admin-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+.admin-contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--cobalt);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+/* Accions: la principal plena, la resta en contorn, el perill en rovell. */
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.admin-actions .button,
+.admin-actions summary {
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.admin-actions summary {
+  display: inline-flex;
+  align-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--cobalt);
+  color: var(--cobalt);
+}
+.admin-actions summary:hover {
+  padding-left: 16px;
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.admin-actions details[data-main] > summary {
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.admin-actions details[data-danger] > summary {
+  box-shadow: inset 0 0 0 1.5px var(--rust);
+  color: var(--rust);
+}
+.admin-actions details[data-danger] > summary:hover {
+  background: var(--rust);
+  color: var(--paper);
+}
+.admin-actions details[open] {
+  flex: 1 0 100%;
+}
+.admin-actions details form {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-top: 14px;
+}
+.admin-actions details form.admin-manual-form {
+  justify-items: stretch;
+}
+.admin-actions select {
+  max-width: 100%;
+}
+.admin-actions .text-link {
+  min-height: 46px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.button.admin-danger {
+  --bg: var(--rust);
+}
+.admin-message {
+  margin-top: 8px;
+}
+.admin-message > summary,
+.panel-more > summary {
+  display: inline-block;
+  padding: 10px 0;
+  color: var(--cobalt);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.panel-more {
+  margin-top: 6px;
+}
+/* Formularis. */
+.admin-manual > summary,
+.admin-close > summary {
+  display: inline-flex;
+  padding: 0 26px;
+  font-size: var(--text-small);
+}
+.admin-manual > summary:hover,
+.admin-close > summary:hover {
+  padding-left: 26px;
+}
+.admin-manual-form {
+  display: grid;
+  gap: 4px;
+  max-width: 760px;
+  margin-top: 20px;
+}
+.admin-manual > .admin-manual-form {
+  padding: clamp(18px, 2.4vw, 34px);
+  background: var(--card);
+}
+.admin-close form,
+form.admin-close {
+  max-width: 640px;
+  margin-top: 14px;
+}
+.admin-close form .button {
+  margin-top: 12px;
+}
+/* El missatge de la comanda, a punt per copiar i enganxar al xat. */
 .admin-copy {
   display: grid;
   gap: 8px;
-  margin-top: 16px;
+  margin-block: 14px;
 }
 .admin-copy textarea {
   width: 100%;
-  padding: 12px 14px;
-  border: 1.5px solid var(--cobalt);
-  background: var(--card);
+  padding: 14px 16px;
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--cobalt);
+  background: #fff;
   color: var(--ink);
   font: inherit;
   line-height: 1.5;
@@ -35,20 +408,8 @@
 .admin-copy .button {
   justify-self: start;
 }
-.admin-manual summary {
-  display: inline-flex;
-  cursor: pointer;
-  list-style: none;
-}
-.admin-manual summary::-webkit-details-marker {
-  display: none;
-}
-.admin h3 {
-  font-size: 1.15rem;
-  margin: 28px 0 8px;
-}
+/* Correus. */
 .admin-mail-stop {
-  margin-top: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -59,216 +420,95 @@
   flex: 1 1 240px;
   margin: 0;
 }
-.admin-mail-kinds {
-  display: grid;
-  gap: 8px;
+.admin-mail {
+  border-bottom: 1px solid var(--line-strong);
 }
-.admin-mail summary {
-  cursor: pointer;
-  padding: 8px 0;
+.admin .admin-mail > summary {
+  padding: 14px 0;
+  font-size: 16.5px;
 }
 .admin-mail-list {
-  list-style: none;
-  padding: 0;
-  margin: 8px 0 0;
   display: grid;
-  gap: 6px;
+  gap: 1px;
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
 }
 .admin-mail-list li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  padding: 8px 12px;
+  padding: 12px 14px;
   background: var(--card);
   overflow-wrap: anywhere;
+}
+.panel-customer .admin-mail-list li {
+  background: var(--paper);
 }
 .admin-mail-list li > span:first-child {
   flex: 1 1 200px;
 }
-.admin-mail-list form {
+.admin-mail-list .text-link {
   margin: 0;
-}
-.admin-close {
-  margin: 16px 0 24px;
-}
-.admin-close summary {
-  display: inline-flex;
-  cursor: pointer;
-  list-style: none;
-}
-.admin-close summary::-webkit-details-marker {
-  display: none;
-}
-.admin-close form {
-  max-width: 640px;
-  margin-top: 12px;
-}
-.admin-manual-form {
-  display: grid;
-  gap: 4px;
-  max-width: 640px;
-  margin-top: 20px;
-}
-.admin-login {
-  max-width: 360px;
-  display: grid;
-  gap: 16px;
-}
-.admin-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-}
-.admin-head p {
-  margin: 0;
-  color: var(--muted);
-}
-.admin-head button {
-  background: none;
   border: 0;
   cursor: pointer;
 }
-.admin-bakes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
-}
-.admin-bakes a {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  text-decoration: none;
-}
-.admin-bakes a[aria-current] {
-  background: var(--cobalt);
-  border-color: var(--cobalt);
-  color: var(--card);
-}
-.admin-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-  margin: 24px 0 0;
-}
-.admin-stats div {
-  background: var(--card);
-  border-radius: 0;
-  padding: 12px 14px;
-}
-.admin-stats dt {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-.admin-stats dd {
-  margin: 4px 0 0;
-  font-family: var(--display);
-  font-size: 1.6rem;
-  font-weight: 800;
-}
-.admin-notice {
-  margin: 20px 0 0;
-  padding: 12px 14px;
-  border-radius: 0;
-  background: var(--cobalt);
-  color: var(--card);
-}
-.admin-orders {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 12px;
-}
-.admin-orders li {
-  background: var(--card);
-  border-radius: 0;
-  padding: 16px;
-  border-left: 6px solid var(--orange);
-}
-.admin-orders li[data-status='COLLECTED'] {
-  border-left-color: var(--cobalt);
-}
-/* Faded text failed contrast: cancelled ones are struck through instead. */
-.admin-orders li[data-status='CANCELLED'] {
-  border-left-color: var(--line);
-}
-.admin-orders li[data-status='CANCELLED'] .admin-code {
-  text-decoration: line-through;
-}
-.admin-order-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.admin-code {
-  font-family: var(--display);
-  font-size: 1.6rem;
-  letter-spacing: 0.04em;
-  color: var(--cobalt);
-}
-.admin-badge {
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.admin-orders p {
-  margin: 6px 0 0;
-  overflow-wrap: anywhere;
-}
-.admin-contact {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-}
-.admin-meta {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-.admin-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px 20px;
-  margin-top: 14px;
-}
-.admin-actions details {
-  border: 0;
-}
-.admin-actions summary {
-  cursor: pointer;
-  padding: 12px 0;
-  font-family: var(--body);
-  font-size: 1rem;
-  color: var(--crust);
-}
-.admin-actions .text-link {
-  background: none;
-  border: 0;
-  padding: 12px 0;
-  margin: 0;
-  cursor: pointer;
-}
-.admin-actions details p {
-  padding: 0 0 12px;
-}
-.button.admin-danger {
-  --bg: var(--crust);
-}
-
-/* /gestio: progress towards the weekly pa fix target. */
+/* L'objectiu del pa fix. */
 .admin-goal {
-  margin: 12px 0 20px;
+  margin-bottom: 22px;
+  padding: clamp(20px, 2.6vw, 36px);
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.admin-goal p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 19px;
+}
+.admin-goal strong {
+  font-family: var(--display);
+  font-size: clamp(52px, 7vw, 92px);
+  font-weight: 800;
+  line-height: 0.95;
 }
 .admin-goal meter {
   display: block;
   width: 100%;
   height: 14px;
-  margin-top: 8px;
+  margin: 18px 0 12px;
+  border: 0;
+  background: var(--on-cobalt-line);
+  appearance: none;
+}
+.admin-goal meter::-webkit-meter-bar {
+  height: 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--on-cobalt-line);
+}
+.admin-goal meter::-webkit-meter-optimum-value {
+  border-radius: 0;
+  background: var(--orange);
+}
+.admin-goal meter::-moz-meter-bar {
+  background: var(--orange);
+}
+.admin-goal .admin-meta {
+  color: var(--on-cobalt);
+}
+.admin .bread-row select {
+  padding-inline: 14px;
+  border: 0;
+  background-color: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+.admin .bread-rows summary {
+  display: flex;
+  padding: 14px 0;
+  font-size: 16px;
 }
 /* «Pedido de negocio»: the checkbox on one line with its label. */
 .admin-business label {
@@ -462,7 +702,6 @@
   margin-top: 16px;
   padding: 12px 14px;
   background: var(--paper);
-  border-left: 3px solid var(--cobalt);
 }
 .order-summary-title {
   margin: 0 0 6px;

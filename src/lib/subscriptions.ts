@@ -151,6 +151,18 @@ export async function subscriptionByToken(
   return row ? toSubscription(row) : null;
 }
 
+// The pa fix still running under an email (active or paused).
+export async function liveSubscriptionsOf(
+  email: string,
+): Promise<Subscription[]> {
+  const all = await listSubscriptions();
+  return all.filter(
+    (s) =>
+      s.email.toLowerCase() === email &&
+      (s.status === 'ACTIVE' || s.status === 'PAUSED'),
+  );
+}
+
 // Cancels the orders of a subscription that are still open (before the
 // bake's deadline). Past orders and the ones already baked stay as they are.
 async function cancelOpenOrders(sub: Subscription): Promise<Order[]> {

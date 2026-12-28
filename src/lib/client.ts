@@ -1251,10 +1251,10 @@ function showConfirmation(order: any, gaItems = cartItems()) {
     fixText.className = 'invite-text';
     const price = money(prices.loaf);
     fixText.textContent = isCa
-      ? `El mateix pa, el mateix dia: ${price} el pa, enviament gratis, i saltes o cancel·les amb un clic.`
+      ? `El mateix pa, el mateix dia: ${price} el pa, enviament gratis, i saltes o cancel·les des dels teus correus.`
       : isEn
-        ? `The same bread, on the same day: ${price} a loaf, free delivery, and you skip or cancel with one click.`
-        : `El mismo pan, el mismo día: ${price} la hogaza, envío gratis, y saltas o cancelas con un clic.`;
+        ? `The same bread, on the same day: ${price} a loaf, free delivery, and you skip or cancel from your emails.`
+        : `El mismo pan, el mismo día: ${price} la hogaza, envío gratis, y saltas o cancelas desde tus emails.`;
     const fixLink = document.createElement('a');
     fixLink.className = 'button button-orange';
     fixLink.href = isCa
@@ -1784,6 +1784,25 @@ waitlist?.addEventListener('submit', async (event) => {
     showError(waitlist, error);
     button.disabled = false;
     button.textContent = label;
+  }
+});
+// «¿Ya tienes Pan fijo?»: the private link, by email.
+const linkForm = document.querySelector<HTMLFormElement>('#fix-link-form');
+linkForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = linkForm.querySelector<HTMLButtonElement>(
+    'button[type=submit]',
+  )!;
+  if (button.disabled) return;
+  button.disabled = true;
+  linkForm.querySelector<HTMLElement>('.form-error')!.hidden = true;
+  try {
+    await submit(linkForm);
+    button.hidden = true;
+    linkForm.querySelector<HTMLElement>('.fix-mine-sent')!.hidden = false;
+  } catch (error) {
+    showError(linkForm, error);
+    button.disabled = false;
   }
 });
 async function refreshBake() {

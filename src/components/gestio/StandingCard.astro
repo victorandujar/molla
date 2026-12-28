@@ -31,14 +31,32 @@ const label = {
   id={`sub-${s.id}`}
   data-status={s.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED'}
 >
-  <div class="admin-order-top">
-    <strong class="admin-code">{s.name}</strong>
-    <span class="admin-badge">{label[s.status]}</span>
+  <div class="card-head">
+    <h3 class="card-name">{s.name}</h3>
+    {live && (
+      <strong class="card-total">
+        {money(standingSubtotal(s))} <small>por entrega</small>
+      </strong>
+    )}
   </div>
-  <p class="admin-name">
-    {items} ·{' '}
-    {standingFrequency('es', s.frequency, standingDayOf(s)).toLowerCase()}
-    {s.skipRemaining > 0 && ' · salta la próxima entrega'}
+  <div class="admin-order-top">
+    <span class="admin-badge" data-state={s.status}>
+      {label[s.status]}
+    </span>
+    {s.skipRemaining > 0 && (
+      <span class="admin-badge">Salta la próxima entrega</span>
+    )}
+    {live && (
+      <span class="admin-badge">
+        {s.payment === 'card'
+          ? `Tarjeta automática (${s.cardLabel})`
+          : 'Paga al entregar'}
+      </span>
+    )}
+  </div>
+  <p class="card-items">{items}</p>
+  <p class="card-when">
+    {standingFrequency('es', s.frequency, standingDayOf(s))}
   </p>
   <p class="admin-contact">
     <a href={telHref(s.phone)}>{s.phone}</a>
@@ -52,14 +70,6 @@ const label = {
       ? `A domicilio · ${townById(s.town)?.name ?? s.town} · ${s.address}`
       : 'Recogida en Sant Boi'}
   </p>
-  {live && (
-    <p class="admin-meta">
-      {money(standingSubtotal(s))} por entrega ·{' '}
-      {s.payment === 'card'
-        ? `Tarjeta automática (${s.cardLabel})`
-        : 'Paga al entregar'}
-    </p>
-  )}
   {live && (
     <p class="admin-meta">
       {order
@@ -81,7 +91,7 @@ const label = {
           <input type="hidden" name="action" value="sub-skip" />
           <input type="hidden" name="sub" value={s.id} />
           <button
-            class="button"
+            class="button button-ghost"
             name="to"
             value={s.skipRemaining > 0 ? 'clear' : 'skip'}
             type="submit"
@@ -96,7 +106,7 @@ const label = {
         <input type="hidden" name="action" value="sub" />
         <input type="hidden" name="sub" value={s.id} />
         <button
-          class="button"
+          class="button button-ghost"
           name="to"
           value={s.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'}
           type="submit"
@@ -104,7 +114,7 @@ const label = {
           {s.status === 'ACTIVE' ? 'Pausar' : 'Reanudar'}
         </button>
       </form>
-      <details>
+      <details data-danger>
         <summary>Dar de baja…</summary>
         <form method="post">
           <input type="hidden" name="action" value="sub" />

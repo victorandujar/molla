@@ -18,15 +18,17 @@ const { customer: c } = Astro.props;
 ---
 
 <li class="panel-customer">
+  <div class="card-head">
+    <h3 class="card-name">{c.name}</h3>
+    <strong class="card-total">{money(c.spent)}</strong>
+  </div>
   <div class="admin-order-top">
-    <strong class="admin-code">{c.name}</strong>
     <span class="admin-badge">{plural(c.count, 'pedido', 'pedidos')}</span>
     {c.standing && <span class="admin-badge">Pan fijo</span>}
     {c.prepay && <span class="admin-badge">Paga con tarjeta (no recogió)</span>}
   </div>
-  <p class="admin-name">
-    Ha gastado <strong>{money(c.spent)}</strong>
-    {c.lastDate && <> · último {pickupDay(c.lastDate)}</>}
+  <p class="admin-meta">
+    {c.lastDate && <>Último: {pickupDay(c.lastDate)}</>}
     {c.towns.length > 0 && <> · {c.towns.join(', ')}</>}
   </p>
   <p class="admin-contact">
@@ -36,7 +38,7 @@ const { customer: c } = Astro.props;
     </a>
     {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
   </p>
-  <details>
+  <details class="panel-more">
     <summary>Ver sus pedidos</summary>
     <ul class="admin-mail-list">
       {c.orders.map((o) => (

@@ -512,6 +512,11 @@ export const waitlistSchema = z.object({
   source: z.enum(sources).default('direct'),
   lang,
 });
+// Asking for the private link of a pa fix.
+export const standingLinkSchema = z.object({
+  email: waitlistSchema.shape.email,
+  website: z.string().max(0).default(''),
+});
 // Orders built in code (pa fix, tests) may leave the delivery notes and the
 // other breads out.
 export type ReservationInput = Omit<

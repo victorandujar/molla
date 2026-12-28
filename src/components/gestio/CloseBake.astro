@@ -12,7 +12,7 @@ const { bake } = Astro.props;
 {closable(bake) &&
   (bake.status === 'OPEN' ? (
     <details class="admin-close">
-      <summary class="button">Cerrar la hornada ya</summary>
+      <summary class="button button-ghost">Cerrar la hornada ya</summary>
       <form method="post">
         <input type="hidden" name="action" value="close-early" />
         <input type="hidden" name="bake" value={bake.id} />

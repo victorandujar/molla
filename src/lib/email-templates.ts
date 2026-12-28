@@ -964,6 +964,39 @@ const payLine = (sub: Subscription) => {
   return sub.payment === 'card' ? t.card(sub.cardLabel || '····') : t.cash;
 };
 
+// Asked for on the website by someone who could not find the link.
+export function subscriptionLink(sub: Subscription) {
+  const t = {
+    es: {
+      subject: 'Tu enlace del Pan fijo',
+      heading: 'Aquí tienes tu Pan fijo.',
+      text: 'Con este botón entras a tu página: salta una semana, ponlo en pausa o date de baja. Para cambiar los panes, el día o la dirección, respóndeme a este email y lo hago yo. Si no lo has pedido tú, no hagas nada.',
+    },
+    ca: {
+      subject: 'El teu enllaç del Pa fix',
+      heading: 'Aquí tens el teu Pa fix.',
+      text: 'Amb aquest botó entres a la teva pàgina: salta una setmana, posa’l en pausa o dona’t de baixa. Per canviar els pans, el dia o l’adreça, respon-me a aquest correu i ho faig jo. Si no l’has demanat tu, no facis res.',
+    },
+    en: {
+      subject: 'Your weekly bread link',
+      heading: 'Here is your weekly bread.',
+      text: 'This button opens your page: skip a week, pause it or cancel. To change the breads, the day or the address, reply to this email and I’ll do it. If you didn’t ask for this, do nothing.',
+    },
+  }[sub.lang];
+  const w = copy[sub.lang];
+  const url = manageUrl(sub.token, sub.lang);
+  return {
+    subject: t.subject,
+    html: layout(
+      sub.lang,
+      t.subject,
+      intro(w.welcomeKicker, esc(t.heading), esc(t.text)) +
+        closing(button(esc(url), w.welcomeButton), ''),
+    ),
+    text: `${w.hello} ${firstName(sub.name)},\n\n${t.text}\n\n${url}\n\n${brand.name}`,
+  };
+}
+
 // The owner changed it from the panel at the customer's request.
 export function subscriptionChanged(sub: Subscription) {
   const t = copy[sub.lang];

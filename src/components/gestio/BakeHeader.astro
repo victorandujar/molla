@@ -13,30 +13,25 @@ const { bake, bakes } = Astro.props;
 const path = Astro.url.pathname;
 ---
 
-<div class="admin-head">
+<div class="panel-bake">
   <div>
-    <p class="kicker">
+    <p class="panel-kicker">
       Hornada {bake.number} · {ui.es.status[bakeState(bake, bake.reserved)]}
     </p>
     <h1>{pickupDay(bake.pickupDate)}</h1>
-    <p>{bake.pickupWindow || 'Franja sin definir'}</p>
+    <p class="panel-window">{bake.pickupWindow || 'Franja sin definir'}</p>
   </div>
-  <form method="post">
-    <input type="hidden" name="action" value="logout" />
-    <button class="text-link" type="submit">
-      Salir
-    </button>
-  </form>
+  {bakes.length > 1 && (
+    <nav class="admin-bakes" aria-label="Hornadas">
+      {bakes.map((b) => (
+        <a
+          href={`${path}?bake=${encodeURIComponent(b.id)}`}
+          aria-current={b.id === bake.id ? 'page' : undefined}
+          title={pickupDay(b.pickupDate)}
+        >
+          {b.number}
+        </a>
+      ))}
+    </nav>
+  )}
 </div>
-{bakes.length > 1 && (
-  <nav class="admin-bakes" aria-label="Hornadas">
-    {bakes.map((b) => (
-      <a
-        href={`${path}?bake=${encodeURIComponent(b.id)}`}
-        aria-current={b.id === bake.id ? 'page' : undefined}
-      >
-        {b.number}
-      </a>
-    ))}
-  </nav>
-)}

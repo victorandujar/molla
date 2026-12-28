@@ -1,106 +1,210 @@
-/* Gestión: pestañas, fases de la hornada, avisos, dinero y clientes. */
+/* Gestión: pestanyes, moment de la fornada, xifres, avisos i diners. */
 .panel-tabs {
   position: sticky;
   top: 0;
   z-index: 5;
-  display: grid;
-  grid-template-columns: repeat(5, auto);
-  margin: 20px calc(-1 * var(--gutter)) 0;
-  padding: 0 var(--gutter);
   background: var(--paper);
-  border-bottom: 1.5px solid var(--line-strong);
+  border-bottom: 1.5px solid var(--cobalt);
+}
+.panel-tabs .wrap {
+  display: flex;
+  gap: clamp(0px, 3vw, 44px);
 }
 .panel-tabs a {
-  padding: 14px 4px;
-  text-align: center;
+  padding: 18px 2px 14px;
+  border-bottom: 5px solid transparent;
+  color: var(--ink-2);
+  font-size: 17px;
   font-weight: 700;
-  color: var(--muted);
+  font-stretch: 108%;
+  text-align: center;
   text-decoration: none;
-  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+.panel-tabs a:hover {
+  color: var(--cobalt);
 }
 .panel-tabs a[aria-current='page'] {
-  color: var(--ink);
   border-bottom-color: var(--orange);
+  color: var(--cobalt);
 }
 .panel-phases {
-  list-style: none;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  margin: 24px 0 0;
+  gap: 6px;
+  margin: 0 0 24px;
   padding: 0;
+  list-style: none;
   counter-reset: phase;
 }
 .panel-phases li {
   counter-increment: phase;
-  padding: 10px 8px;
-  font-size: 0.8rem;
+  padding-top: 10px;
+  border-top: 5px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.25;
-  background: var(--paper-2);
-  color: var(--muted);
-}
-.panel-phases li::before {
-  content: counter(phase) '. ';
 }
 .panel-phases li[data-state='past'] {
-  background: var(--card);
+  border-top-color: var(--cobalt);
 }
 .panel-phases li[data-state='now'] {
-  background: var(--cobalt);
-  color: var(--card);
+  border-top-color: var(--orange);
+  color: var(--ink);
+  font-weight: 800;
 }
 .panel-attention {
-  margin-top: 24px;
-  padding: 16px;
-  border: 2px solid var(--orange);
-  background: var(--card);
+  margin-bottom: 24px;
+  padding: clamp(18px, 2vw, 28px);
+  background: var(--orange);
+  color: var(--night);
 }
-.panel-attention h2 {
-  margin: 0 0 8px;
-  font-size: 1.2rem;
+.admin .panel-attention h2 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 2.4vw, 34px);
+  color: inherit;
 }
 .panel-attention ul {
+  display: grid;
+  gap: 8px;
   margin: 0;
-  padding-left: 1.2em;
+  padding: 0;
+  list-style: none;
 }
-.panel-attention li + li {
-  margin-top: 6px;
+.panel-attention li {
+  padding-top: 8px;
+  border-top: 1px solid rgba(20, 21, 25, 0.35);
 }
 .panel-attention li[data-tone='urgent'] {
-  color: var(--rust);
-  font-weight: 700;
+  font-weight: 800;
 }
 .panel-attention a {
   color: inherit;
+  text-underline-offset: 4px;
 }
-.admin-stats div[data-zero] dd {
-  color: var(--muted);
-  font-weight: 600;
+/* La fornada d'un cop d'ull. */
+.panel-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel-tiles a {
+  display: grid;
+  gap: 10px;
+  height: 100%;
+  padding: clamp(16px, 1.8vw, 26px);
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+}
+.panel-tiles a:hover {
+  box-shadow: inset 0 0 0 2px var(--cobalt);
+}
+.panel-tiles span {
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.panel-tiles strong {
+  font-family: var(--display);
+  font-size: clamp(38px, 4.6vw, 66px);
+  font-weight: 800;
+  line-height: 0.95;
+  white-space: nowrap;
+  color: var(--cobalt);
+}
+.panel-tiles small {
+  font-size: 0.5em;
+}
+.panel-tiles li[data-strong] a {
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.panel-tiles li[data-strong] strong {
+  color: inherit;
+}
+.panel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+}
+.panel-tools .admin-close[open] {
+  flex: 1 0 100%;
+}
+.panel-two {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 0 clamp(28px, 4vw, 64px);
+  align-items: start;
+}
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.admin-stats div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--card);
+}
+.admin-stats dt {
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.admin-stats dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--cobalt);
+  overflow-wrap: anywhere;
 }
 .admin-money {
   margin: 0;
-  background: var(--card);
+  border-top: 1.5px solid var(--cobalt);
 }
 .admin-money div {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
 .admin-money dd {
   margin: 0;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
 }
 .admin-money div[data-strong] {
+  padding: 16px 18px;
   background: var(--cobalt);
-  color: var(--card);
-  font-size: 1.15rem;
+  color: var(--paper);
+  font-size: 19px;
+  font-weight: 700;
 }
 .admin-money div[data-strong] dd {
+  font-size: 28px;
   font-weight: 800;
+}
+#caja .admin-money {
+  max-width: 760px;
+}
+.panel-search {
+  max-width: 640px;
+  margin-bottom: 14px;
 }
 .panel-search label {
   display: block;
@@ -120,10 +224,39 @@
   color: var(--ink);
   font: inherit;
 }
+@media (max-width: 900px) {
+  .panel-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 /* Five tabs on one line, also on a phone. */
-@media (max-width: 480px) {
+@media (max-width: 560px) {
+  .panel-tabs .wrap {
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    padding-inline: 16px;
+  }
   .panel-tabs a {
     font-size: 14px;
-    white-space: nowrap;
+    font-stretch: 100%;
+  }
+  .panel-phases li {
+    font-size: 12.5px;
+  }
+  .panel-tools > * {
+    flex: 1 1 calc(50% - 5px);
+    padding-inline: 10px;
+    letter-spacing: 0.04em;
+  }
+  .panel-tools > .admin-close {
+    flex-basis: 100%;
+    padding: 0;
+  }
+  .panel-tools .admin-close > summary {
+    width: 100%;
   }
 }

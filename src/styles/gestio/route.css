@@ -14,14 +14,13 @@
   gap: 12px;
 }
 .route-stop {
-  padding: 16px;
+  padding: 18px;
   background: var(--card);
-  border-left: 6px solid var(--cobalt);
+  border-top: 5px solid var(--orange);
   scroll-margin-top: 72px;
 }
 .route-stop[data-done] {
-  border-left-color: var(--line-strong);
-  opacity: 0.6;
+  border-top-color: var(--cobalt);
 }
 .route-stop p {
   margin: 8px 0 0;
@@ -47,7 +46,9 @@
   font-weight: 800;
 }
 .route-name {
-  font-size: 1.2rem;
+  font-family: var(--display);
+  font-size: 25px;
+  line-height: 1.1;
 }
 .route-move {
   display: flex;
@@ -111,12 +112,41 @@
   position: sticky;
   bottom: 0;
   z-index: 5;
-  margin: 32px calc(-1 * var(--gutter)) 0;
-  padding: 14px var(--gutter);
-  background: var(--night);
+  margin: 32px 0 0;
+  padding: 16px 20px;
+  background: var(--cobalt);
   color: var(--card);
   font-size: 1.05rem;
 }
 [aria-busy='true'] {
   opacity: 0.6;
+}
+
+/* La ruta es llegeix de dalt a baix, també a l'ordinador. */
+[data-live-region] {
+  max-width: 760px;
+}
+.admin [data-live-region] section:first-child h2 {
+  margin-top: 0;
+}
+.route-links .button,
+.route-actions .button,
+.route-maps .button {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 16px;
+}
+.route-missed summary {
+  color: var(--rust);
+  font-weight: 700;
+}
+.route-missed p {
+  margin-block: 8px 12px;
+}
+.route-actions .text-link,
+.route-round > form .text-link {
+  margin: 0;
+  min-height: 44px;
+  border: 0;
+  cursor: pointer;
 }

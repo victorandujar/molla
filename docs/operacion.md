@@ -258,3 +258,12 @@ Para decidir si se quedan, compara al cabo de 3-4 semanas:
 - Ticket medio: `npm run orders:prod` da `averageOrderCents`. Anota el valor antes de publicar y compáralo con el de las semanas de prueba, mejor por el mismo día de la semana (miércoles con miércoles, sábado con sábado).
 
 Si no se eligen o el ticket medio no sube, se quitan borrando la sección.
+
+## Enlace privado del Pan fijo
+
+La página del Pan fijo tiene la sección «¿Ya tienes Pan fijo?»: el cliente pone
+su email y recibe su enlace privado (`/api/subscriptions/link`). Desde ahí salta
+una entrega, pausa o se da de baja. La respuesta es siempre la misma, tenga o no
+Pan fijo ese email. Los panes, el día y la dirección los cambia el panadero en
+`/gestio/pa-fix` → «Modificar». No prometas «un clic» en la web para nada de
+esto: di dónde está el botón.

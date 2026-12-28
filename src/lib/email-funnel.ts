@@ -123,7 +123,8 @@ const broadcastCopy = {
     deliveryText: (day: string, window: string) =>
       `${day}, ${window}, a domicilio en ${deliveryArea.es} (${shippingShort('es')}) y, los sábados, en Barcelona. O recogida en Sant Boi, gratis, si vives fuera de la zona.`,
     pay: 'Pago',
-    payText: 'Al recibirlo. Cancelas con un clic hasta el cierre.',
+    payText:
+      'Al recibirlo. Cancelas desde el email del pedido hasta el cierre.',
     button: 'Hacer mi pedido →',
     fix: '¿Lo quieres cada semana sin acordarte? Prueba el Pan fijo:',
     why: 'Recibes este email porque te apuntaste a los avisos de hornadas de Molla.',
@@ -152,7 +153,8 @@ const broadcastCopy = {
     deliveryText: (day: string, window: string) =>
       `${day}, ${window}, a domicili a ${deliveryArea.ca} (${shippingShort('ca')}) i, els dissabtes, a Barcelona. O recollida a Sant Boi, gratis, si vius fora de la zona.`,
     pay: 'Pagament',
-    payText: 'En rebre-la. Cancel·les amb un clic fins al tancament.',
+    payText:
+      'En rebre-la. Cancel·les des del correu de la comanda fins al tancament.',
     button: 'Fer la meva comanda →',
     fix: 'El vols cada setmana sense haver-te’n de recordar? Prova el Pa fix:',
     why: 'Reps aquest correu perquè et vas apuntar als avisos de fornades de Molla.',
@@ -180,7 +182,7 @@ const broadcastCopy = {
     deliveryText: (day: string, window: string) =>
       `${day}, ${window}, delivered in ${deliveryArea.en} (${shippingShort('en')}) and, on Saturdays, in Barcelona. Or free pickup in Sant Boi if you live outside the area.`,
     pay: 'Payment',
-    payText: 'On delivery. Cancel with one click until orders close.',
+    payText: 'On delivery. Cancel from your order email until orders close.',
     button: 'Place my order →',
     fix: 'Want it every week without having to remember? Try Weekly bread:',
     why: 'You receive this email because you signed up for Molla’s bake notices.',
@@ -339,7 +341,7 @@ const followCopy = {
       'Ya es tu segundo pedido, así que te propongo algo: con el Pan fijo eliges tu pan una vez y cada semana te lo preparo sin que tengas que reservar ni acordarte del cierre.',
     fixPoints: [
       'Cada semana o una sí y otra no.',
-      'Saltas una semana, pausas o te das de baja con un clic.',
+      'Saltas una semana, pausas o te das de baja desde el email que te envío cada semana.',
       'Pagas al recibirlo. Nunca se cobra nada por adelantado.',
       'Tu pan va primero: se reserva antes de que abra la hornada.',
     ],
@@ -377,7 +379,7 @@ const followCopy = {
       'Ja és la teva segona comanda, així que et proposo una cosa: amb el Pa fix tries el teu pa un cop i cada setmana te’l preparo sense que hagis de reservar ni recordar-te del tancament.',
     fixPoints: [
       'Cada setmana o una sí i una no.',
-      'Saltes una setmana, el pauses o et dones de baixa amb un clic.',
+      'Saltes una setmana, el pauses o et dones de baixa des del correu que t’envio cada setmana.',
       'Pagues en rebre’l. Mai es cobra res per avançat.',
       'El teu pa va primer: es reserva abans que obri la fornada.',
     ],
@@ -416,7 +418,7 @@ const followCopy = {
       'It’s already your second order, so here’s an idea: with Weekly bread you choose your bread once and every week I make it for you without you having to order or remember the closing time.',
     fixPoints: [
       'Every week or every other week.',
-      'Skip a week, pause or cancel with one click.',
+      'Skip a week, pause or cancel from the email I send you every week.',
       'Pay on delivery. Nothing is ever charged in advance.',
       'Your bread goes first: it’s reserved before the bake opens.',
     ],

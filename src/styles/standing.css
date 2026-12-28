@@ -6,7 +6,7 @@
 .article-hero:has(.fix-hero-photo) > .wrap {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  grid-template-rows: repeat(5, auto) 1fr;
+  grid-template-rows: repeat(6, auto) 1fr;
   column-gap: clamp(32px, 6vw, 104px);
   justify-items: start;
 }
@@ -278,5 +278,64 @@
   }
   .fix-how h3 {
     margin-top: 0;
+  }
+}
+
+/* «Ja tens Pa fix?»: demanar l'enllaç per saltar, pausar o donar-se de baixa. */
+.fix-hero-mine {
+  margin-top: 18px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fix-mine {
+  padding-block: clamp(56px, 6vw, 96px);
+  scroll-margin-top: var(--header-h);
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.fix-mine > .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 28px clamp(32px, 6vw, 104px);
+  align-items: start;
+}
+.fix-mine h2 {
+  font-size: clamp(44px, 5vw, 80px);
+}
+.fix-mine h2 + p {
+  max-width: 46ch;
+  margin-top: 18px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--on-cobalt);
+}
+.fix-mine .field {
+  margin-top: 0;
+}
+.fix-mine .field input {
+  color: var(--ink);
+}
+.fix-mine .button {
+  margin-top: 14px;
+}
+.fix-mine form > p {
+  margin-top: 16px;
+  line-height: 1.5;
+}
+.fix-mine form a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fix-mine-sent {
+  padding: 14px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .fix-mine > .wrap {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

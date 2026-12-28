@@ -2105,3 +2105,9 @@ details[open] > summary .fix-open i::after {
   padding-inline: 0;
   padding-bottom: 0;
 }
+
+.fix-mine-link {
+  color: var(--paper);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}

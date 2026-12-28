@@ -41,8 +41,50 @@ const others = bakes
       )}
     </form>
   )}
-  {pending && (
+  {live && (
+    <details open={editing}>
+      <summary>Editar pedido…</summary>
+      <form method="post" class="admin-manual-form">
+        <input type="hidden" name="action" value="edit" />
+        <input type="hidden" name="id" value={o.id} />
+        <input type="hidden" name="bake" value={bake.id} />
+        <p>
+          Cambia lo que haga falta y guarda. El pedido conserva su código; el
+          cupo, los totales y la hoja de amasado se actualizan. No avisa al
+          cliente.
+        </p>
+        {editing && <Notice text={editNotice} alert />}
+        <OrderFields prefix={`e-${o.id}`} order={o} />
+        <button class="button full" type="submit">
+          Guardar cambios en {o.code}
+        </button>
+      </form>
+    </details>
+  )}
+  {live && others.length > 0 && (
     <details>
+      <summary>Cambiar de hornada…</summary>
+      <form method="post">
+        <input type="hidden" name="action" value="move" />
+        <input type="hidden" name="id" value={o.id} />
+        <input type="hidden" name="bake" value={bake.id} />
+        <p>
+          Para un pedido apuntado en la hornada equivocada. Deja libre su sitio
+          en esta y no avisa al cliente.
+        </p>
+        <select name="to" aria-label="Hornada de destino">
+          {others.map((b) => (
+            <option value={b.id}>{bakeLabel(b)}</option>
+          ))}
+        </select>
+        <button class="button" type="submit">
+          Mover {o.code}
+        </button>
+      </form>
+    </details>
+  )}
+  {pending && (
+    <details data-danger>
       <summary>Cancelar…</summary>
       <form method="post">
         <input type="hidden" name="action" value="status" />
@@ -86,7 +128,7 @@ const others = bakes
     </details>
   )}
   {pending && !prepay && (
-    <details>
+    <details data-danger>
       <summary>No lo ha recogido…</summary>
       <form method="post">
         <input type="hidden" name="action" value="noshow" />
@@ -100,48 +142,6 @@ const others = bakes
         </p>
         <button class="button admin-danger" type="submit">
           Sí, que pague con tarjeta
-        </button>
-      </form>
-    </details>
-  )}
-  {live && (
-    <details open={editing}>
-      <summary>Editar pedido…</summary>
-      <form method="post" class="admin-manual-form">
-        <input type="hidden" name="action" value="edit" />
-        <input type="hidden" name="id" value={o.id} />
-        <input type="hidden" name="bake" value={bake.id} />
-        <p>
-          Cambia lo que haga falta y guarda. El pedido conserva su código; el
-          cupo, los totales y la hoja de amasado se actualizan. No avisa al
-          cliente.
-        </p>
-        {editing && <Notice text={editNotice} alert />}
-        <OrderFields prefix={`e-${o.id}`} order={o} />
-        <button class="button full" type="submit">
-          Guardar cambios en {o.code}
-        </button>
-      </form>
-    </details>
-  )}
-  {live && others.length > 0 && (
-    <details>
-      <summary>Cambiar de hornada…</summary>
-      <form method="post">
-        <input type="hidden" name="action" value="move" />
-        <input type="hidden" name="id" value={o.id} />
-        <input type="hidden" name="bake" value={bake.id} />
-        <p>
-          Para un pedido apuntado en la hornada equivocada. Deja libre su sitio
-          en esta y no avisa al cliente.
-        </p>
-        <select name="to" aria-label="Hornada de destino">
-          {others.map((b) => (
-            <option value={b.id}>{bakeLabel(b)}</option>
-          ))}
-        </select>
-        <button class="button" type="submit">
-          Mover {o.code}
         </button>
       </form>
     </details>

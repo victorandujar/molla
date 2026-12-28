@@ -23,27 +23,32 @@ interface Props {
 const { title, tab, panel, bake, bakes = [], error } = Astro.props;
 ---
 
-<Base lang="es" title={`${title} · Gestión · Molla`} noindex>
-  <main id="contenido" class="admin wrap">
+<Base lang="es" title={`${title} · Gestión · Molla`} noindex bare>
+  <main id="contenido" class:list={['admin', { 'is-locked': !panel.signedIn }]}>
     {!panel.signedIn ? (
       <Login error={panel.loginError} />
     ) : (
       <>
-        {bake ? (
-          <BakeHeader bake={bake} bakes={bakes} />
-        ) : (
-          <div class="admin-head">
-            <h1>{title}</h1>
-            <form method="post">
-              <input type="hidden" name="action" value="logout" />
-              <button class="text-link" type="submit">
-                Salir
-              </button>
-            </form>
+        <header class="panel-head">
+          <div class="wrap">
+            <div class="panel-top">
+              <a class="wordmark" href="/es/" aria-label="Ver la web">
+                molla
+                <span class="wordmark-dot">.</span>
+              </a>
+              <span>Gestión</span>
+              <form method="post">
+                <input type="hidden" name="action" value="logout" />
+                <button type="submit">Salir</button>
+              </form>
+            </div>
+            {bake ? <BakeHeader bake={bake} bakes={bakes} /> : <h1>{title}</h1>}
           </div>
-        )}
+        </header>
         <Tabs current={tab} bakeId={bake?.id} />
-        {error ? <p role="alert">{error}</p> : <slot />}
+        <div class="wrap panel-body">
+          {error ? <p role="alert">{error}</p> : <slot />}
+        </div>
       </>
     )}
   </main>

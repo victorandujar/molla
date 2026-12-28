@@ -169,6 +169,7 @@ const t = {
     again: 'Volver a apuntarme',
     help: '¿Quieres cambiar la cantidad, el día o la dirección? Escríbeme y lo hago yo.',
     whatsapp: 'Escríbeme por WhatsApp',
+    change: 'Hola, Víctor. Quiero cambiar mi Pan fijo:',
     back: 'Volver al pan',
   },
   ca: {
@@ -229,6 +230,7 @@ const t = {
     again: 'Tornar a apuntar-m’hi',
     help: 'Vols canviar la quantitat, el dia o l’adreça? Escriu-me i ho faig jo.',
     whatsapp: 'Escriu-me per WhatsApp',
+    change: 'Hola, Víctor. Vull canviar el meu Pa fix:',
     back: 'Tornar al pa',
   },
   en: {
@@ -290,6 +292,7 @@ const t = {
     again: 'Sign up again',
     help: 'Want to change the quantity, the day or the address? Write to me and I’ll do it.',
     whatsapp: 'Write to me on WhatsApp',
+    change: 'Hi Víctor. I’d like to change my weekly bread:',
     back: 'Back to the bread',
   },
 }[lang];
@@ -428,7 +431,7 @@ const actions =
       <p>
         <a
           class="button button-ghost"
-          href={`https://wa.me/${brand.whatsapp}`}
+          href={`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(t.change)}`}
           target="_blank"
           rel="noopener noreferrer"
         >

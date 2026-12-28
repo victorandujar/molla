@@ -626,6 +626,7 @@ export const ui = {
       cta: 'Apúntate al Pan fijo',
       lead: (p: string) =>
         `Los panes que quieras, cada semana o cada dos, desde ${p}. Te los llevo a casa.`,
+      mine: '¿Ya tienes Pan fijo? Pide tu enlace',
       open: 'Montar mi Pan fijo',
       close: 'Cerrar',
       hero: (p: string) => `¿Cada semana? Pan fijo desde ${p}`,
@@ -658,7 +659,7 @@ export const ui = {
         `Miércoles o sábado ${hours.es}`,
         `Cualquier pan de la carta · desde ${price}`,
         'Envío gratis',
-        'Saltas o cancelas con un clic',
+        'Saltas o cancelas desde tus emails',
       ],
     },
     organic: {
@@ -797,7 +798,7 @@ export const ui = {
       submitDemo: 'Probar reserva',
       submit: 'Confirmar reserva',
       footnote:
-        'Pagas al recibirlo. Cancelas con un clic hasta el cierre. Sin compromiso.',
+        'Pagas al recibirlo. Cancelas desde el email del pedido hasta el cierre. Sin compromiso.',
       whatsappCta: 'Reservar por WhatsApp',
       // Secondary: a text link under the main button, not a second button.
       whatsappAlt: '¿Prefieres pedirlo por WhatsApp?',
@@ -1359,6 +1360,7 @@ export const ui = {
       cta: 'Apunta’t al Pa fix',
       lead: (p: string) =>
         `Els pans que vulguis, cada setmana o cada dues, des de ${p}. Te’ls porto a casa.`,
+      mine: 'Ja tens Pa fix? Demana el teu enllaç',
       open: 'Muntar el meu Pa fix',
       close: 'Tancar',
       hero: (p: string) => `Cada setmana? Pa fix des de ${p}`,
@@ -1386,7 +1388,7 @@ export const ui = {
         `Dimecres o dissabte ${hours.ca}`,
         `Qualsevol pa de la carta · des de ${price}`,
         'Enviament gratis',
-        'Saltes o cancel·les amb un clic',
+        'Saltes o cancel·les des dels teus correus',
       ],
     },
     organic: {
@@ -1525,7 +1527,7 @@ export const ui = {
       submitDemo: 'Provar la reserva',
       submit: 'Confirmar la reserva',
       footnote:
-        'Pagues a l’entrega. Cancel·les amb un clic fins al tancament. Sense compromís.',
+        'Pagues a l’entrega. Cancel·les des del correu de la comanda fins al tancament. Sense compromís.',
       whatsappCta: 'Reservar per WhatsApp',
       whatsappAlt: 'Prefereixes demanar-lo per WhatsApp?',
       whatsappText: (day: string) =>
@@ -2083,6 +2085,7 @@ export const ui = {
       cta: 'Sign up for weekly bread',
       lead: (p: string) =>
         `The breads you like, every week or every two, from ${p}. I bring them to you.`,
+      mine: 'Already have weekly bread? Get your link',
       open: 'Set up my weekly bread',
       close: 'Close',
       hero: (p: string) => `Every week? Weekly bread from ${p}`,
@@ -2115,7 +2118,7 @@ export const ui = {
         `Wednesday or Saturday ${hours.en}`,
         `Any bread on the menu · from ${price}`,
         'No delivery fee',
-        'Skip or cancel with one click',
+        'Skip or cancel from your emails',
       ],
     },
     organic: {
@@ -2256,7 +2259,7 @@ export const ui = {
       submitDemo: 'Test order',
       submit: 'Confirm order',
       footnote:
-        'Pay on delivery. Cancel with one click until orders close. No commitment.',
+        'Pay on delivery. Cancel from your order email until orders close. No commitment.',
       whatsappCta: 'Order on WhatsApp',
       whatsappAlt: 'Rather order on WhatsApp?',
       whatsappText: (day: string) =>

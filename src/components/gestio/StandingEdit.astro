@@ -12,7 +12,7 @@ const { sub: s, open = false } = Astro.props;
 const id = (name: string) => `s-${s.id}-${name}`;
 ---
 
-<details open={open}>
+<details open={open} data-main>
   <summary>Modificar…</summary>
   <form method="post" class="admin-manual-form">
     <input type="hidden" name="action" value="sub-edit" />

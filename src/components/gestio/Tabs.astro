@@ -19,9 +19,11 @@ const tabs: { id: Tab; label: string; href: string }[] = [
 ---
 
 <nav class="panel-tabs" aria-label="Secciones de gestión">
-  {tabs.map((t) => (
-    <a href={t.href} aria-current={t.id === current ? 'page' : undefined}>
-      {t.label}
-    </a>
-  ))}
+  <div class="wrap">
+    {tabs.map((t) => (
+      <a href={t.href} aria-current={t.id === current ? 'page' : undefined}>
+        {t.label}
+      </a>
+    ))}
+  </div>
 </nav>
