@@ -57,7 +57,7 @@ const copy = {
       label: 'Nº 02 · Com funciona',
       title: ['Així de', 'fàcil.'],
       aside: ['Tres passes', 'sense targeta', 'ni compte'],
-      fig: '(Fig. 2) Croissant i pain au chocolat',
+      fig: '(Fig. 2) Croissant i xocomolla',
       figRight: '2,20 € · 2,50 €',
     },
     hores: {
@@ -80,7 +80,7 @@ const copy = {
       items: [
         ['Pa de poolish', '750–850 g', '5,00'],
         ['Croissant', 'La unitat', '2,20'],
-        ['Pain au chocolat', 'La unitat', '2,50'],
+        ['Xocomolla', 'La unitat', '2,50'],
         ['Banana bread', 'Sencer · mig', '15 · 8'],
       ],
       fig: '(Fig. 5) Banana bread de gotes de xocolata',
@@ -114,7 +114,7 @@ const copy = {
       label: 'Nº 02 · Cómo funciona',
       title: ['Así de', 'fácil.'],
       aside: ['Tres pasos', 'sin tarjeta', 'ni cuenta'],
-      fig: '(Fig. 2) Croissant y pain au chocolat',
+      fig: '(Fig. 2) Croissant y xocomolla',
       figRight: '2,20 € · 2,50 €',
     },
     hores: {
@@ -138,7 +138,7 @@ const copy = {
       items: [
         ['Pan de poolish', '750–850 g', '5,00'],
         ['Croissant', 'La unidad', '2,20'],
-        ['Pain au chocolat', 'La unidad', '2,50'],
+        ['Xocomolla', 'La unidad', '2,50'],
         ['Banana bread', 'Entero · mitad', '15 · 8'],
       ],
       fig: '(Fig. 5) Banana bread de pepitas de chocolate',

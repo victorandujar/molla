@@ -315,10 +315,9 @@ export const ui = {
       banana: (halves: number) =>
         halves === 1 ? '½ banana bread' : `${halves / 2} banana bread`,
       croissant: 'Croissant',
-      pain: 'Pain au chocolat',
+      pain: 'Xocomolla',
       croissants: (n: number) => `${n} ${n === 1 ? 'croissant' : 'croissants'}`,
-      pains: (n: number) =>
-        `${n} ${n === 1 ? 'pain au chocolat' : 'pains au chocolat'}`,
+      pains: (n: number) => `${n} ${n === 1 ? 'xocomolla' : 'xocomollas'}`,
     },
     bake: {
       number: 'Hornada',
@@ -496,15 +495,18 @@ export const ui = {
       short: 'Masa laminada con mantequilla, a mano.',
       unit: 'La unidad',
       croissantText: 'Capas que crujen y miga de panal.',
-      painText: 'La misma masa, con dos barritas de chocolate dentro.',
+      painText:
+        'Pain au chocolat: masa de croissant, mantequilla, chocolate negro.',
       ingredients:
-        'Masa laminada con mantequilla. El pain au chocolat lleva chocolate.',
+        'Masa laminada con mantequilla. La xocomolla lleva chocolate negro.',
       allergens:
         'Contiene trigo (gluten), leche y huevo. Pregúntame por trazas antes de reservar.',
-      alt: 'Un pain au chocolat y un croissant dorados sobre una tabla de madera, con luz de tarde',
+      alt: 'Una xocomolla y un croissant dorados sobre una tabla de madera, con luz de tarde',
       add: 'Añadir',
-      less: (name: string) => `Quitar un ${name}`,
-      more: (name: string) => `Añadir un ${name}`,
+      less: (name: string, fem = false) =>
+        `Quitar ${fem ? 'una' : 'un'} ${name}`,
+      more: (name: string, fem = false) =>
+        `Añadir ${fem ? 'una' : 'un'} ${name}`,
       notify: 'Avísame cuando haya',
     },
     why: {
@@ -852,7 +854,7 @@ export const ui = {
       fig2: '(Fig. 2) La de cada semana, recién salida del horno',
       fig3: '(Fig. 3) Banana bread de pepitas de chocolate',
       fig4: '(Fig. 6) Quién hace el pan',
-      fig5: '(Fig. 4) Croissant y pain au chocolat',
+      fig5: '(Fig. 4) Croissant y xocomolla',
       defWord: 'molla',
       defGram: 'f. (cat.)',
       defText: 'La miga: la parte tierna de dentro del pan.',
@@ -1025,10 +1027,9 @@ export const ui = {
       banana: (halves: number) =>
         halves === 1 ? '½ banana bread' : `${halves / 2} banana bread`,
       croissant: 'Croissant',
-      pain: 'Pain au chocolat',
+      pain: 'Xocomolla',
       croissants: (n: number) => `${n} ${n === 1 ? 'croissant' : 'croissants'}`,
-      pains: (n: number) =>
-        `${n} ${n === 1 ? 'pain au chocolat' : 'pains au chocolat'}`,
+      pains: (n: number) => `${n} ${n === 1 ? 'xocomolla' : 'xocomolles'}`,
     },
     bake: {
       number: 'Fornada',
@@ -1202,15 +1203,18 @@ export const ui = {
       short: 'Massa fullada amb mantega, a mà.',
       unit: 'La unitat',
       croissantText: 'Capes que cruixen i molla de bresca.',
-      painText: 'La mateixa massa, amb dues barretes de xocolata a dins.',
+      painText:
+        'Pain au chocolat: massa de croissant, mantega, xocolata negra.',
       ingredients:
-        'Massa fullada amb mantega. El pain au chocolat porta xocolata.',
+        'Massa fullada amb mantega. La xocomolla porta xocolata negra.',
       allergens:
         'Conté blat (gluten), llet i ou. Pregunta’m per traces abans de reservar.',
-      alt: 'Un pain au chocolat i un croissant daurats sobre una taula de fusta, amb llum de tarda',
+      alt: 'Una xocomolla i un croissant daurats sobre una taula de fusta, amb llum de tarda',
       add: 'Afegir',
-      less: (name: string) => `Treure un ${name}`,
-      more: (name: string) => `Afegir un ${name}`,
+      less: (name: string, fem = false) =>
+        `Treure ${fem ? 'una' : 'un'} ${name}`,
+      more: (name: string, fem = false) =>
+        `Afegir ${fem ? 'una' : 'un'} ${name}`,
       notify: 'Avisa’m quan n’hi hagi',
     },
     why: {
@@ -1554,7 +1558,7 @@ export const ui = {
       fig2: '(Fig. 2) El de cada setmana, acabat de sortir del forn',
       fig3: '(Fig. 3) Banana bread de gotes de xocolata',
       fig4: '(Fig. 6) Qui fa el pa',
-      fig5: '(Fig. 4) Croissant i pain au chocolat',
+      fig5: '(Fig. 4) Croissant i xocomolla',
       defWord: 'molla',
       defGram: 'f.',
       defText: 'La part tova de dins del pa.',
@@ -1728,10 +1732,9 @@ export const ui = {
       banana: (halves: number) =>
         halves === 1 ? '½ banana bread' : `${halves / 2} banana bread`,
       croissant: 'Croissant',
-      pain: 'Pain au chocolat',
+      pain: 'Xocomolla',
       croissants: (n: number) => `${n} ${n === 1 ? 'croissant' : 'croissants'}`,
-      pains: (n: number) =>
-        `${n} ${n === 1 ? 'pain au chocolat' : 'pains au chocolat'}`,
+      pains: (n: number) => `${n} ${n === 1 ? 'xocomolla' : 'xocomollas'}`,
     },
     bake: {
       number: 'Bake',
@@ -1903,15 +1906,14 @@ export const ui = {
       short: 'Butter-laminated dough, by hand.',
       unit: 'Each',
       croissantText: 'Crackling layers and a honeycomb crumb.',
-      painText: 'The same dough, with two chocolate batons inside.',
-      ingredients:
-        'Butter-laminated dough. The pain au chocolat has chocolate.',
+      painText: 'Pain au chocolat: croissant dough, butter, dark chocolate.',
+      ingredients: 'Butter-laminated dough. The xocomolla has dark chocolate.',
       allergens:
         'Contains wheat (gluten), milk and egg. Ask me about traces before ordering.',
-      alt: 'A golden pain au chocolat and croissant on a wooden board, in afternoon light',
+      alt: 'A golden xocomolla and croissant on a wooden board, in afternoon light',
       add: 'Add',
-      less: (name: string) => `Remove one ${name}`,
-      more: (name: string) => `Add one ${name}`,
+      less: (name: string, _fem = false) => `Remove one ${name}`,
+      more: (name: string, _fem = false) => `Add one ${name}`,
       notify: 'Tell me when there are some',
     },
     why: {
@@ -2257,7 +2259,7 @@ export const ui = {
       fig2: '(Fig. 2) The weekly loaf, fresh out of the oven',
       fig3: '(Fig. 3) Chocolate chip banana bread',
       fig4: '(Fig. 6) The person who makes the bread',
-      fig5: '(Fig. 4) Croissant and pain au chocolat',
+      fig5: '(Fig. 4) Croissant and xocomolla',
       defWord: 'molla',
       defGram: 'n. (Catalan)',
       defText: 'The crumb: the soft inside of the bread.',

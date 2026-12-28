@@ -118,7 +118,7 @@ const broadcastCopy = {
     filled: 'Con relleno: olivas, nueces, chocolate o fruta seca · desde',
     milkBread: 'Pan de leche',
     banana: 'Banana bread · entero o medio',
-    pastries: 'Croissant · Pain au chocolat',
+    pastries: 'Croissant · Xocomolla',
     delivery: 'Entrega',
     deliveryText: (day: string, window: string) =>
       `${day}, ${window}, a domicilio en ${deliveryArea.es} (${shippingShort('es')}) y, los sábados, en Barcelona. O recogida en Sant Boi, gratis, si vives fuera de la zona.`,
@@ -147,7 +147,7 @@ const broadcastCopy = {
     filled: 'Amb farciment: olives, nous, xocolata o fruita seca · des de',
     milkBread: 'Pa de llet',
     banana: 'Banana bread · sencer o mig',
-    pastries: 'Croissant · Pain au chocolat',
+    pastries: 'Croissant · Xocomolla',
     delivery: 'Entrega',
     deliveryText: (day: string, window: string) =>
       `${day}, ${window}, a domicili a ${deliveryArea.ca} (${shippingShort('ca')}) i, els dissabtes, a Barcelona. O recollida a Sant Boi, gratis, si vius fora de la zona.`,
@@ -175,7 +175,7 @@ const broadcastCopy = {
     filled: 'Filled: olives, walnuts, chocolate or dried fruit · from',
     milkBread: 'Milk bread',
     banana: 'Banana bread · whole or half',
-    pastries: 'Croissant · Pain au chocolat',
+    pastries: 'Croissant · Xocomolla',
     delivery: 'Delivery',
     deliveryText: (day: string, window: string) =>
       `${day}, ${window}, delivered in ${deliveryArea.en} (${shippingShort('en')}) and, on Saturdays, in Barcelona. Or free pickup in Sant Boi if you live outside the area.`,

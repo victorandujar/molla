@@ -56,7 +56,7 @@ export function bakeCounts(
         'Croissants de regalo',
         live.reduce((n, o) => n + giftCroissants(o), 0),
       ),
-      row('Pains au chocolat', pieces(live, 'pain-au-chocolat')),
+      row('Xocomollas', pieces(live, 'pain-au-chocolat')),
       {
         label: 'Bollería',
         value: `${b.pastryReserved} / ${PASTRY_UNITS_PER_BAKE}`,

@@ -1045,7 +1045,7 @@ test('croissants and pains au chocolat share 48 pieces per bake, by the unit', a
     { product: 'croissant', name: 'Croissant', quantity: 3, unitPrice: 220 },
     {
       product: 'pain-au-chocolat',
-      name: 'Pain au chocolat',
+      name: 'Xocomolla',
       quantity: 2,
       unitPrice: 250,
     },
@@ -1629,7 +1629,7 @@ test('manual order: an Instagram order is noted in /gestio and counts in the bak
     '',
     '2 × La de cada semana · 10,00 €',
     '1 × Croissant · 2,20 €',
-    '1 × Pain au chocolat · 2,50 €',
+    '1 × Xocomolla · 2,50 €',
     '',
     'Total a pagar: 14,70 € · en efectivo al recibirlo',
   ]);

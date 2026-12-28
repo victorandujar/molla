@@ -463,7 +463,7 @@ function cart(): Cart {
 const pastryWords = {
   croissants: (n: number) => `${n} ${n === 1 ? 'croissant' : 'croissants'}`,
   pains: (n: number) =>
-    `${n} ${n === 1 ? 'pain au chocolat' : 'pains au chocolat'}`,
+    `${n} ${n === 1 ? 'xocomolla' : isCa ? 'xocomolles' : 'xocomollas'}`,
 };
 // The delivery the form asks for now: pickup, or home to a town (if chosen).
 function deliveryNow() {

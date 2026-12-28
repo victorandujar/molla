@@ -588,11 +588,11 @@ export const products = [
   },
   {
     id: 'pain-au-chocolat',
-    name: 'Pain au chocolat',
+    name: 'Xocomolla',
     subtitle: 'Por unidades',
     price: PAIN_AU_CHOCOLAT_PRICE_CENTS,
     weight: null as Weight,
-    ingredients: 'Masa laminada con mantequilla y barritas de chocolate.',
+    ingredients: 'Masa de croissant, mantequilla, chocolate negro.',
     allergens: 'Contiene trigo (gluten), leche y huevo.',
     image: 'pain-au-chocolat',
     available: true,

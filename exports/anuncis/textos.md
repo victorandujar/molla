@@ -2,13 +2,13 @@
 
 20 imágenes en esta carpeta, con el lenguaje de los flyers: etiquetas en mono entre filetes, titular condensado, pies «(FIG. n)», precio en contorno y el patrón de miga. Solo fotos reales. `npm run ads` las regenera (por ejemplo, si cambian precios, días o zonas: los textos están en `scripts/ad-kit.mjs`).
 
-| Concepto   | Idea                                                     | Foto                         |
-| ---------- | -------------------------------------------------------- | ---------------------------- |
-| `encarrec` | «Pa per encàrrec.», 5 € en contorno y los tres pasos     | Hogaza partida por la mitad  |
-| `facil`    | «Així de fàcil.»: Reserva · Entrega · A taula            | Croissant y pain au chocolat |
-| `hores`    | «35 hores» sobre el patrón de miga con su marco de texto | Patrón de miga (vector)      |
-| `obrador`  | «Fet per algú del barri.»                                | El panadero en el obrador    |
-| `carta`    | La carta con precios                                     | Banana bread                 |
+| Concepto   | Idea                                                     | Foto                        |
+| ---------- | -------------------------------------------------------- | --------------------------- |
+| `encarrec` | «Pa per encàrrec.», 5 € en contorno y los tres pasos     | Hogaza partida por la mitad |
+| `facil`    | «Així de fàcil.»: Reserva · Entrega · A taula            | Croissant y xocomolla       |
+| `hores`    | «35 hores» sobre el patrón de miga con su marco de texto | Patrón de miga (vector)     |
+| `obrador`  | «Fet per algú del barri.»                                | El panadero en el obrador   |
+| `carta`    | La carta con precios                                     | Banana bread                |
 
 Cada concepto existe en catalán (`-ca-`) y castellano (`-es-`), y en dos formatos:
 
@@ -48,7 +48,7 @@ Títol: 35 hores de fermentació. Es nota. · Descripció: Pagues en rebre’l
 **obrador** · Soc un obrador petit de Sant Boi. Pasto, formo i fornejo cada fogassa a mà, i te la porto a casa dimecres i dissabte a Sant Boi, Sant Just i Santa Coloma.
 Títol: Fet per algú del barri · Descripció: Pa, banana bread i brioixeria
 
-**carta** · Pa de poolish 5 €, croissant 2,20 €, pain au chocolat 2,50 € i banana bread de xocolata. Ho reserves al web i t’ho porto a casa, sense cost d’enviament.
+**carta** · Pa de poolish 5 €, croissant 2,20 €, xocomolla 2,50 € i banana bread de xocolata. Ho reserves al web i t’ho porto a casa, sense cost d’enviament.
 Títol: La carta de Molla · Descripció: Entrega dimecres i dissabte
 
 ### Castellano
@@ -65,7 +65,7 @@ Título: 35 horas de fermentación. Se nota. · Descripción: Pagas al recibirlo
 **obrador** · Soy un obrador pequeño de Sant Boi. Amaso, formo y horneo cada hogaza a mano, y te la llevo a casa el miércoles y el sábado en Sant Boi, Sant Just y Santa Coloma.
 Título: Hecho por alguien del barrio · Descripción: Pan, banana bread y bollería
 
-**carta** · Pan de poolish 5 €, croissant 2,20 €, pain au chocolat 2,50 € y banana bread de chocolate. Lo reservas en la web y te lo llevo a casa, sin coste de envío.
+**carta** · Pan de poolish 5 €, croissant 2,20 €, xocomolla 2,50 € y banana bread de chocolate. Lo reservas en la web y te lo llevo a casa, sin coste de envío.
 Título: La carta de Molla · Descripción: Entrega miércoles y sábado
 
 ## Regla de decisión (cada domingo, con el resumen semanal)

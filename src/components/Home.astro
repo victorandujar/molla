@@ -123,7 +123,7 @@ const sell = {
     bananaHalf: 'Banana bread, la meitat',
     bananaWhole: 'Banana bread sencer',
     croissants: (n: number) => `${n} croissants`,
-    pains: (n: number) => `${n} pains au chocolat`,
+    pains: (n: number) => `${n} xocomolles`,
     own: 'A la teva mida',
     ownSub: 'Tria tu què hi va: qualsevol pa, banana bread i brioixeria.',
     ownLeft: 'Et falten {left} per a l’enviament gratis',
@@ -160,7 +160,7 @@ const sell = {
     bananaHalf: 'Banana bread, la mitad',
     bananaWhole: 'Banana bread entero',
     croissants: (n: number) => `${n} croissants`,
-    pains: (n: number) => `${n} pains au chocolat`,
+    pains: (n: number) => `${n} xocomollas`,
     own: 'A tu medida',
     ownSub: 'Elige tú lo que lleva: cualquier pan, banana bread y bollería.',
     ownLeft: 'Te faltan {left} para el envío gratis',
@@ -196,7 +196,7 @@ const sell = {
     bananaHalf: 'Banana bread, half',
     bananaWhole: 'Whole banana bread',
     croissants: (n: number) => `${n} croissants`,
-    pains: (n: number) => `${n} pains au chocolat`,
+    pains: (n: number) => `${n} xocomollas`,
     own: 'Make your own',
     ownSub: 'You choose what goes in: any bread, banana bread and pastries.',
     ownLeft: '{left} more for free delivery',
@@ -976,7 +976,7 @@ const jsonLd = [
                         <button
                           type="button"
                           data-sub={p.key}
-                          aria-label={t.pastry.less(p.name)}
+                          aria-label={t.pastry.less(p.name, p.key === 'pain')}
                         >
                           −
                         </button>
@@ -984,7 +984,7 @@ const jsonLd = [
                         <button
                           type="button"
                           data-add={p.key}
-                          aria-label={t.pastry.more(p.name)}
+                          aria-label={t.pastry.more(p.name, p.key === 'pain')}
                         >
                           +
                         </button>
@@ -1785,7 +1785,7 @@ const jsonLd = [
                       type="button"
                       data-step="-1"
                       data-target="pain"
-                      aria-label={t.pastry.less(t.catalog.pain)}
+                      aria-label={t.pastry.less(t.catalog.pain, true)}
                     >
                       −
                     </button>
@@ -1808,7 +1808,7 @@ const jsonLd = [
                       type="button"
                       data-step="1"
                       data-target="pain"
-                      aria-label={t.pastry.more(t.catalog.pain)}
+                      aria-label={t.pastry.more(t.catalog.pain, true)}
                       disabled={pastryMax === 0}
                     >
                       +
