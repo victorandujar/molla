@@ -1,4 +1,4 @@
-import { brand, isDemo } from './config';
+import { brand, isDemo, money } from './config';
 import { emailStatus } from './store';
 import {
   hasMailbox,
@@ -7,6 +7,7 @@ import {
   type Subscription,
 } from './domain';
 import { townById } from './delivery';
+import { standingLines } from './standing-items';
 import {
   cancelledByOwner,
   confirmationHtml,
@@ -19,6 +20,8 @@ import {
   reminderHtml,
   reminderSubject,
   reminderText,
+  chargeFailed,
+  subscriptionChanged,
   subscriptionFull,
   subscriptionWelcome,
   waitlistConfirmation,
@@ -177,6 +180,33 @@ export const sendSubscriptionWelcome = (sub: Subscription, firstDay: string) =>
     `sub-welcome-${sub.id}`,
     brand.contact || undefined,
   );
+export const sendSubscriptionChanged = (sub: Subscription) =>
+  sendTo(
+    sub.email,
+    subscriptionChanged(sub),
+    `sub-changed-${sub.id}-${Date.now()}`,
+    brand.contact || undefined,
+  );
+export const sendChargeFailed = (o: Order) =>
+  sendTo(
+    o.email,
+    chargeFailed(o),
+    `charge-failed-${o.id}`,
+    brand.contact || undefined,
+  );
+export async function notifyOwnerChargeFailed(o: Order) {
+  if (!brand.contact) return;
+  await sendTo(
+    brand.contact,
+    ownerNotice(`Tarjeta rechazada: ${o.name} (${o.code})`, [
+      ['Qué hacer', `Cobrar ${money(o.total)} al entregar`],
+      ['Pedido', orderSummary(o)],
+      ['Teléfono', o.phone],
+    ]),
+    `owner-charge-failed-${o.id}`,
+    o.email,
+  );
+}
 export const sendSubscriptionFull = (sub: Subscription, bakeId: string) =>
   sendTo(
     sub.email,
@@ -189,7 +219,7 @@ const where = (sub: Pick<Subscription, 'delivery' | 'town' | 'address'>) =>
     ? `A domicilio · ${townById(sub.town)?.name ?? sub.town} · ${sub.address}`
     : 'Recogida en Sant Boi';
 const plan = (sub: Subscription) =>
-  `${sub.quantity} pan(es)${sub.banana ? ` + ${sub.banana}/2 banana bread` : ''} · ${sub.frequency === 'weekly' ? 'cada semana' : 'cada dos semanas'}`;
+  `${standingLines(sub, 'es').join(', ')} · ${sub.frequency === 'weekly' ? 'cada semana' : 'cada dos semanas'}`;
 // The baker hears about every new subscription and every cancellation.
 export async function notifyOwnerSubscription(sub: Subscription) {
   if (!brand.contact) return;
@@ -198,6 +228,12 @@ export async function notifyOwnerSubscription(sub: Subscription) {
     ownerNotice(`Nuevo pan fijo: ${sub.name}`, [
       ['Pedido', plan(sub)],
       ['Entrega', where(sub)],
+      [
+        'Pago',
+        sub.payment === 'card'
+          ? `Tarjeta automática (${sub.cardLabel || ''})`
+          : 'Al entregar',
+      ],
       ['Teléfono', sub.phone],
       ['Email', sub.email],
     ]),

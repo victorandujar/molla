@@ -1,7 +1,8 @@
-// The money of one bake: what card customers already paid, what is still to
+// The money of one bake: what goes by card (paid, or a pa fix
+// charged at the close), what is still to
 // collect at the door (cash or Bizum) and, once delivered, what came in by
 // each way. Cancelled orders and card payments still open never count.
-import { paidOnline, type Order } from '../domain';
+import { onCard, type Order } from '../domain';
 
 type Money = Pick<
   Order,
@@ -35,12 +36,12 @@ export type BakeMoney = {
 
 export function bakeMoney(orders: Money[]): BakeMoney {
   const live = liveOrders(orders);
-  const atDoor = live.filter((o) => !paidOnline(o));
+  const atDoor = live.filter((o) => !onCard(o));
   const due = atDoor.filter((o) => o.status === 'CONFIRMED');
   const got = atDoor.filter((o) => o.status === 'COLLECTED');
   return {
     total: sum(live, (o) => o.total),
-    card: sum(live.filter(paidOnline), (o) => o.total),
+    card: sum(live.filter(onCard), (o) => o.total),
     due: sum(due, (o) => o.total),
     dueCash: sum(
       due.filter((o) => byDoor(o) === 'cash'),

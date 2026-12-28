@@ -35,7 +35,9 @@ export type MolliePayment = {
   status: MollieStatus;
   amount: { value: string; currency: string };
   amountRefunded?: { value: string; currency: string };
-  metadata?: { orderId?: string } | null;
+  metadata?: { orderId?: string; subscriptionId?: string } | null;
+  customerId?: string;
+  mandateId?: string;
   paidAt?: string;
   _links?: { checkout?: { href: string } };
 };
@@ -51,13 +53,16 @@ export class PaymentError extends Error {
 
 async function mollie<T>(
   path: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; idempotencyKey?: string } = {},
 ): Promise<T> {
   const response = await fetch(`${API}${path}`, {
     method: init.method || 'GET',
     headers: {
       Authorization: `Bearer ${key()}`,
       'Content-Type': 'application/json',
+      ...(init.idempotencyKey
+        ? { 'Idempotency-Key': init.idempotencyKey }
+        : {}),
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
     signal: AbortSignal.timeout(15000),
@@ -119,6 +124,106 @@ export async function refundPayment(id: string, totalCents: number) {
     method: 'POST',
     body: { amount: mollieAmount(totalCents), description: 'Molla' },
   });
+}
+
+// ---- Pa fix: a saved card ---------------------------------------------------
+// The customer authorises the card once, with a 0 € "first" payment on
+// Mollie's page; Mollie keeps it as a mandate, and each delivery is charged
+// to it. No card data ever reaches this site.
+export const createCustomer = async (name: string, email: string) =>
+  (
+    await mollie<{ id: string }>('/customers', {
+      method: 'POST',
+      body: { name, email },
+    })
+  ).id;
+
+export async function createSetupPayment(input: {
+  subscriptionId: string;
+  customerId: string;
+  lang: Lang;
+  redirectUrl: string;
+  webhookUrl?: string;
+}): Promise<{ id: string; checkoutUrl: string }> {
+  const description = {
+    ca: 'Molla · Pa fix: autorització de la targeta',
+    es: 'Molla · Pan fijo: autorización de la tarjeta',
+    en: 'Molla · Weekly bread: card authorisation',
+  }[input.lang];
+  const payment = await mollie<MolliePayment>('/payments', {
+    method: 'POST',
+    body: {
+      amount: mollieAmount(0),
+      description,
+      sequenceType: 'first',
+      method: 'creditcard',
+      customerId: input.customerId,
+      redirectUrl: input.redirectUrl,
+      ...(input.webhookUrl ? { webhookUrl: input.webhookUrl } : {}),
+      locale: locales[input.lang],
+      metadata: { subscriptionId: input.subscriptionId },
+    },
+  });
+  const checkoutUrl = payment._links?.checkout?.href;
+  if (!checkoutUrl) throw new PaymentError('Mollie: no checkout link');
+  return { id: payment.id, checkoutUrl };
+}
+
+export type Mandate = {
+  id: string;
+  status: 'valid' | 'pending' | 'invalid';
+  details?: { cardLabel?: string | null; cardNumber?: string } | null;
+};
+const customerPath = (id: string) => `/customers/${encodeURIComponent(id)}`;
+export const getMandate = (customerId: string, mandateId: string) =>
+  mollie<Mandate>(
+    `${customerPath(customerId)}/mandates/${encodeURIComponent(mandateId)}`,
+  );
+// "Visa ···· 4242": all this site keeps of the card.
+export const cardLabelOf = (m: Mandate) =>
+  `${m.details?.cardLabel || 'Tarjeta'} ···· ${(m.details?.cardNumber || '').slice(-4)}`.trim();
+export async function revokeMandate(customerId: string, mandateId: string) {
+  try {
+    await mollie(
+      `${customerPath(customerId)}/mandates/${encodeURIComponent(mandateId)}`,
+      { method: 'DELETE' },
+    );
+  } catch (e) {
+    // Already gone at Mollie.
+    if (e instanceof PaymentError && [404, 410].includes(e.status)) return;
+    throw e;
+  }
+}
+export const chargeMandate = (input: {
+  orderId: string;
+  code: string;
+  totalCents: number;
+  customerId: string;
+  mandateId: string;
+  webhookUrl?: string;
+}) =>
+  mollie<MolliePayment>('/payments', {
+    method: 'POST',
+    idempotencyKey: `molla-charge-${input.orderId}`,
+    body: {
+      amount: mollieAmount(input.totalCents),
+      description: `Molla ${input.code}`,
+      sequenceType: 'recurring',
+      customerId: input.customerId,
+      mandateId: input.mandateId,
+      ...(input.webhookUrl ? { webhookUrl: input.webhookUrl } : {}),
+      metadata: { orderId: input.orderId },
+    },
+  });
+// A charge of this order already at Mollie, after a try without an answer.
+export async function findCharge(customerId: string, orderId: string) {
+  const list = await mollie<{ _embedded?: { payments?: MolliePayment[] } }>(
+    `${customerPath(customerId)}/payments?limit=50`,
+  );
+  return (
+    list._embedded?.payments?.find((p) => p.metadata?.orderId === orderId) ??
+    null
+  );
 }
 
 // Mollie ids look like tr_WDqYK6vllg: anything else is not worth a call.

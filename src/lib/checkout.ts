@@ -1,7 +1,13 @@
 // Card payment of an order, from the checkout link to the refund. Glues the
 // order store, Mollie (payments.ts) and the emails together.
 import type { APIContext } from 'astro';
-import { orderItems, paidOnline, type Order } from './domain';
+import {
+  orderItems,
+  paidOnline,
+  type Order,
+  type Subscription,
+} from './domain';
+import { dayInSentence, manageUrl } from './email-templates';
 import { brand, isDemo } from './config';
 import {
   attachPayment,
@@ -19,7 +25,7 @@ import {
 } from './payments';
 import { notifyOwner, notifyOwnerPayment, sendConfirmation } from './email';
 import { after } from './http';
-import { AppError } from './messages';
+import { AppError, type Lang } from './messages';
 
 const log = (what: string, e: unknown) =>
   console.error(what, e instanceof Error ? e.message : e);
@@ -38,7 +44,7 @@ const returnUrl = (origin: string, path: unknown, o: Order) => {
   return url.href;
 };
 // Mollie only calls public HTTPS addresses.
-const webhookUrl = (origin: string) =>
+export const webhookUrl = (origin: string) =>
   /^https:\/\//.test(origin) && !/localhost|127\.0\.0\.1/.test(origin)
     ? `${origin}/api/payments/webhook`
     : undefined;
@@ -164,4 +170,19 @@ export const orderView = (order: Order) => ({
   demo: isDemo,
   payment: order.payment?.method || 'cash',
   paid: order.payment?.status === 'PAID',
+});
+
+// What the sign-up page shows once a pa fix is running.
+export const subscriptionView = (
+  sub: Subscription,
+  first: Order | null,
+  lang: Lang,
+) => ({
+  manage: manageUrl(sub.token, lang).replace(/^https?:\/\/[^/]+/, ''),
+  firstDay: first ? dayInSentence(first.pickupDate, lang) : '',
+  firstWindow: first?.pickupWindow ?? '',
+  firstCode: first?.code ?? '',
+  total: first?.total ?? 0,
+  card: sub.payment === 'card' ? sub.cardLabel || '' : '',
+  demo: isDemo,
 });

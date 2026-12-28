@@ -1,6 +1,12 @@
 // What needs the baker's hand in this bake, most urgent first. Empty when
 // all is well, so the panel shows nothing.
-import { hasMailbox, paidOnline, phoneKey, type Order } from '../domain';
+import {
+  hasMailbox,
+  onCard,
+  paidOnline,
+  phoneKey,
+  type Order,
+} from '../domain';
 import { plural } from './format';
 import type { Phase } from './phase';
 
@@ -36,6 +42,19 @@ export function attention(
       text: `Reembolso pendiente de ${o.name} (${o.code}): Mollie no lo hizo, devuélvelo a mano en su panel.`,
       href: at(o),
     });
+  for (const o of pending.filter((o) => o.payment?.failed))
+    alerts.push({
+      tone: 'urgent',
+      text: `La tarjeta de ${o.name} (${o.code}) no ha pasado: cóbrale al entregar.`,
+      href: at(o),
+    });
+  if (phase === 'done')
+    for (const o of live.filter((o) => onCard(o) && !paidOnline(o)))
+      alerts.push({
+        tone: 'urgent',
+        text: `El cobro con tarjeta de ${o.name} (${o.code}) sigue sin confirmarse: míralo en Mollie.`,
+        href: at(o),
+      });
   for (const o of pending.filter((o) => o.delivery && !o.delivery.address))
     alerts.push({
       tone: 'urgent',
@@ -50,7 +69,7 @@ export function attention(
         href: at(o),
       });
   for (const o of pending.filter(
-    (o) => prepayPhones.has(phoneKey(o.phone)) && !paidOnline(o),
+    (o) => prepayPhones.has(phoneKey(o.phone)) && !onCard(o),
   ))
     alerts.push({
       tone: 'todo',

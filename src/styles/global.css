@@ -3043,6 +3043,17 @@ input::placeholder {
 .delivery-choice strong {
   font-size: 16px;
 }
+/* The pa fix sign-up: numbered steps, and room above its button. */
+.sub-step {
+  margin: 30px 0 0;
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#subscription-form button[type='submit'] {
+  margin-top: 22px;
+}
 /* Wednesday's slot sits in the address grid, across both columns. */
 .slot-choice {
   grid-column: 1 / -1;
@@ -5104,4 +5115,61 @@ details[open] p {
     grid-row: 3;
     justify-self: stretch;
   }
+}
+
+/* The breads of a pa fix, one row each (sign-up and the owner's panel). */
+.bread-rows {
+  margin-top: 18px;
+  border-top: 1px solid var(--line-strong);
+}
+.bread-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+.bread-rows .bread-row label {
+  flex: 1;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-transform: none;
+}
+.bread-row small {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 400;
+}
+.bread-rows .bread-row select {
+  flex: none;
+  width: 84px;
+  min-height: 44px;
+}
+/* A plus at the end says it opens. */
+.bread-rows summary::-webkit-details-marker {
+  display: none;
+}
+.bread-rows summary::after {
+  content: '+';
+  font-size: 24px;
+  line-height: 1;
+}
+.bread-rows details[open] > summary::after {
+  content: '−';
+}
+.bread-rows summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  list-style: none;
+  font-size: 16px;
+  padding: 14px 0;
+  font-weight: 700;
+  cursor: pointer;
 }

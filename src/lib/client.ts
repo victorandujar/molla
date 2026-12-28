@@ -1205,6 +1205,23 @@ function showConfirmation(order: any, gaItems = cartItems()) {
       phone: String(data.get('phone') || ''),
       email: String(data.get('email') || ''),
       day: weekday === 3 ? 'wed' : weekday === 6 ? 'sat' : '',
+      // The same breads as this order, ready to change.
+      ...Object.fromEntries(
+        [
+          'quantity',
+          'sourdough',
+          'wholegrain',
+          'banana',
+          'croissant',
+          'pain',
+          ...extraInputs.map((el) => el.name),
+        ].map((name) => [name, String(data.get(name) || '0')]),
+      ),
+      pa_de_coca: String(
+        Number(data.get('pa_de_coca') || 0) +
+          2 * Number(data.get('pa_de_coca_pack') || 0),
+      ),
+      plan: 'custom',
     };
     const fix = document.createElement('div');
     fix.className = 'confirmation-fix';
@@ -1877,7 +1894,8 @@ if (subscriptionForm) {
   // Coming from an order's confirmation: its details, in the empty fields.
   try {
     const kept = JSON.parse(sessionStorage.getItem('molla-fix') || 'null');
-    sessionStorage.removeItem('molla-fix');
+    if (!location.search.includes('alta='))
+      sessionStorage.removeItem('molla-fix');
     if (kept) {
       for (const name of ['town', 'address', 'name', 'phone', 'email']) {
         const el = sub.querySelector<HTMLInputElement | HTMLSelectElement>(
@@ -1885,32 +1903,83 @@ if (subscriptionForm) {
         );
         if (el && !el.value && kept[name]) el.value = kept[name];
       }
-      for (const name of ['delivery', 'day']) {
+      for (const name of ['delivery', 'day', 'plan', 'frequency', 'payment']) {
         const radio = sub.querySelector<HTMLInputElement>(
           `input[name=${name}][value="${kept[name]}"]`,
         );
-        if (radio && !radio.disabled) radio.checked = true;
+        if (radio && !radio.disabled) {
+          radio.checked = true;
+          // The address fields follow the delivery (hidden, not required).
+          radio.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      // Back from a card that was not authorised: everything as it was.
+      for (const el of sub.querySelectorAll<HTMLSelectElement>(
+        '[data-custom-plan] select',
+      ))
+        if (kept[el.name]) {
+          el.value = String(Math.min(Number(kept[el.name]), 4));
+          const more = el.closest('details');
+          if (more && el.value !== '0') more.open = true;
+        }
+      for (const name of ['terms', 'privacy']) {
+        const box = sub.querySelector<HTMLInputElement>(`[name=${name}]`);
+        if (box && kept[name]) box.checked = true;
       }
     }
   } catch {}
   const total = sub.querySelector<HTMLOutputElement>('#sub-total');
-  // Price of one delivery, in the same halves logic as the order form.
+  const chosen = (name: string) =>
+    sub.querySelector<HTMLInputElement>(`input[name=${name}]:checked`)?.value;
+  // The plan cards set the breads; «a tu medida» shows them all to choose.
+  const custom = sub.querySelector<HTMLElement>('[data-custom-plan]')!;
+  const breads = [...custom.querySelectorAll<HTMLSelectElement>('select')];
+  const syncPlan = () => {
+    const card = sub.querySelector<HTMLInputElement>(
+      'input[name=plan]:checked',
+    );
+    const plan = JSON.parse(card?.dataset.plan || 'null');
+    custom.hidden = !!plan;
+    if (plan) for (const el of breads) el.value = String(plan[el.name] || 0);
+    perDelivery();
+  };
+  // Price of one delivery, in the same halves logic as the order form. Two
+  // pieces of pa de coca are a pack, at its own price.
   const perDelivery = () => {
-    const value = (name: string) =>
-      Number(
-        sub.querySelector<HTMLSelectElement>(`[name=${name}]`)?.value || 0,
-      );
-    const halves = value('banana');
-    const cents =
-      value('quantity') * Number(sub.dataset.loaf) +
-      Math.floor(halves / 2) * Number(sub.dataset.whole) +
-      (halves % 2) * Number(sub.dataset.half);
+    let cents = 0;
+    for (const el of breads) {
+      const n = Number(el.value);
+      if (el.name === 'banana')
+        cents +=
+          Math.floor(n / 2) * Number(sub.dataset.whole) +
+          (n % 2) * Number(sub.dataset.half);
+      else if (el.dataset.pair)
+        cents +=
+          Math.floor(n / 2) * Number(el.dataset.pair) +
+          (n % 2) * Number(el.dataset.price);
+      else cents += n * Number(el.dataset.price);
+    }
     if (total) total.textContent = money(cents);
   };
   sub
-    .querySelectorAll('select[name=quantity], select[name=banana]')
-    .forEach((el) => el.addEventListener('change', perDelivery));
-  perDelivery();
+    .querySelectorAll('input[name=plan]')
+    .forEach((el) => el.addEventListener('change', syncPlan));
+  // The button says what comes next: the card, or straight away.
+  const submitButton = sub.querySelector<HTMLButtonElement>(
+    'button[type=submit]',
+  )!;
+  const syncPayment = () => {
+    submitButton.textContent =
+      (chosen('payment') === 'card'
+        ? submitButton.dataset.card
+        : submitButton.dataset.cash) || submitButton.textContent;
+  };
+  sub
+    .querySelectorAll('input[name=payment]')
+    .forEach((el) => el.addEventListener('change', syncPayment));
+  syncPayment();
+  for (const el of breads) el.addEventListener('change', perDelivery);
+  syncPlan();
   // Barcelona only gets the Saturday round: choosing it picks Saturday.
   const syncBarcelona = () => {
     const home =
@@ -1942,33 +2011,139 @@ if (subscriptionForm) {
     sub.querySelector<HTMLElement>('.form-error')!.hidden = true;
     try {
       const data = await submit(sub);
-      const result = document.querySelector<HTMLElement>(
-        '#subscription-result',
-      )!;
-      const first = result.querySelector<HTMLElement>('[data-first]')!;
-      first.textContent = data.firstDay
-        ? isCa
-          ? `La teva primera entrega: ${data.firstDay}${data.firstWindow ? `, ${data.firstWindow}` : ''}.`
-          : isEn
-            ? `Your first delivery: ${data.firstDay}${data.firstWindow ? `, ${windowFor(data.firstWindow, 'en')}` : ''}.`
-            : `Tu primera entrega: ${data.firstDay}${data.firstWindow ? `, ${data.firstWindow}` : ''}.`
-        : isCa
-          ? 'Aquesta setmana la fornada és plena: començaràs la setmana vinent.'
-          : isEn
-            ? 'This week’s bake is full: you’ll start next week.'
-            : 'Esta semana la hornada está completa: empezarás la semana que viene.';
-      result.querySelector<HTMLAnchorElement>('[data-manage]')!.href =
-        data.manage;
-      sub.hidden = true;
-      result.hidden = false;
-      result.focus();
-      track('subscription_completed', { total: data.total });
+      // By card: off to Mollie to authorise it. The form is kept for this
+      // tab, in case the card fails and the customer comes back to it.
+      if (data.checkoutUrl) {
+        try {
+          sessionStorage.setItem(
+            'molla-fix',
+            JSON.stringify(Object.fromEntries(new FormData(sub))),
+          );
+        } catch {}
+        track('payment_started');
+        location.assign(data.checkoutUrl);
+        return;
+      }
+      joined(data);
     } catch (error) {
       showError(sub, error);
       button.disabled = false;
       button.textContent = label;
     }
   });
+  function joined(data: {
+    firstDay: string;
+    firstWindow: string;
+    manage: string;
+    total: number;
+  }) {
+    const result = document.querySelector<HTMLElement>('#subscription-result')!;
+    const first = result.querySelector<HTMLElement>('[data-first]')!;
+    first.textContent = data.firstDay
+      ? isCa
+        ? `La teva primera entrega: ${data.firstDay}${data.firstWindow ? `, ${data.firstWindow}` : ''}.`
+        : isEn
+          ? `Your first delivery: ${data.firstDay}${data.firstWindow ? `, ${windowFor(data.firstWindow, 'en')}` : ''}.`
+          : `Tu primera entrega: ${data.firstDay}${data.firstWindow ? `, ${data.firstWindow}` : ''}.`
+      : isCa
+        ? 'Començaràs amb la propera fornada del teu dia. T’aviso per correu.'
+        : isEn
+          ? 'You’ll start with the next bake of your day. I’ll let you know by email.'
+          : 'Empezarás con la próxima hornada de tu día. Te aviso por email.';
+    result.querySelector<HTMLAnchorElement>('[data-manage]')!.href =
+      data.manage;
+    sub.hidden = true;
+    result.hidden = false;
+    result.focus();
+    track('subscription_completed', { total: data.total });
+  }
+  // Back from Mollie: `?alta=<token>`. The page asks the server, which asks
+  // Mollie, until the card is authorised (a few seconds at most).
+  const cardReturn = async (token: string) => {
+    // The link is private: it leaves the address bar (and the history).
+    history.replaceState(null, '', location.pathname);
+    const wait = document.querySelector<HTMLElement>('#subscription-wait')!;
+    sub.hidden = true;
+    wait.hidden = false;
+    wait.scrollIntoView({ block: 'center' });
+    let state = 'pending';
+    let data = null;
+    for (let i = 0; i < 12 && state === 'pending'; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 2500));
+      try {
+        const r = await fetch(
+          `/api/subscriptions/status?t=${encodeURIComponent(token)}&lang=${document.documentElement.lang}`,
+          { cache: 'no-store' },
+        );
+        const answer = await r.json();
+        state = answer.state || 'pending';
+        data = answer.subscription;
+      } catch {}
+    }
+    wait.hidden = true;
+    if (state === 'ready' && data) {
+      try {
+        sessionStorage.removeItem('molla-fix');
+      } catch {}
+      track('payment_completed');
+      joined(data);
+      return;
+    }
+    track('payment_failed', { state });
+    sub.hidden = false;
+    showError(
+      sub,
+      new Error(
+        state === 'pending'
+          ? isCa
+            ? 'El teu banc encara no ha respost. Si has autoritzat la targeta, rebràs un correu en uns minuts; si no, torna-ho a provar.'
+            : isEn
+              ? 'Your bank has not answered yet. If you authorised the card, you’ll get an email in a few minutes; if not, try again.'
+              : 'Tu banco todavía no ha respondido. Si has autorizado la tarjeta, recibirás un email en unos minutos; si no, vuelve a intentarlo.'
+          : isCa
+            ? 'La targeta no s’ha autoritzat i no s’ha cobrat res. Pots tornar-ho a provar o triar pagar en rebre’l.'
+            : isEn
+              ? 'The card was not authorised and nothing was charged. Try again or choose to pay when you get it.'
+              : 'La tarjeta no se ha autorizado y no se ha cobrado nada. Puedes volver a intentarlo o elegir pagar al recibirlo.',
+      ),
+    );
+  };
+  // Back with the browser's button from Mollie, on the page as it was left.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    submitButton.disabled = false;
+    syncPayment();
+  });
+  const back = new URLSearchParams(location.search).get('alta');
+  if (back) void cardReturn(back);
+}
+// The pa fix on the home page opens in place. The links to it (header, hero
+// or a shared #pa-fix address) open it too.
+const fixPanel = document.querySelector<HTMLDetailsElement>('[data-fix]');
+if (fixPanel) {
+  const openFix = () => {
+    fixPanel.open = true;
+  };
+  document
+    .querySelectorAll('a[href="#pa-fix"]')
+    .forEach((el) => el.addEventListener('click', openFix));
+  if (location.hash === '#pa-fix') openFix();
+}
+// The price follows the plan chosen.
+const fixConfig = document.querySelector<HTMLFormElement>('[data-fix-config]');
+if (fixConfig) {
+  const out = fixConfig.querySelector<HTMLOutputElement>('output')!;
+  const show = () => {
+    const plan = fixConfig.querySelector<HTMLInputElement>(
+      'input[name=plan]:checked',
+    );
+    if (plan)
+      out.textContent = plan.dataset.price
+        ? money(Number(plan.dataset.price))
+        : plan.dataset.label || '';
+  };
+  fixConfig.addEventListener('change', show);
+  show();
 }
 
 /* ---- Ressenyes: un cartell a la vegada, triat des de l'índex (pestanyes

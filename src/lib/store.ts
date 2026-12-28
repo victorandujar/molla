@@ -27,6 +27,7 @@ import {
 } from './delivery';
 import { AppError } from './messages';
 import {
+  onCard,
   assertCapacity,
   assertOven,
   bannetonOf,
@@ -429,7 +430,7 @@ async function syncCatalog(tx: postgres.Sql, items: OrderItem[]) {
 export async function reserve(
   input: ReservationInput & { lang: Lang },
   // Set when the weekly job places the order of a "pa fix".
-  standing?: { id: string; token: string },
+  standing?: { id: string; token: string; card?: boolean },
   // Set by the owner's panel to note an order in the bake that closed
   // earlier today (see lateBakeOpen).
   // `owner`: noted from the panel, so a bake the owner closed early still
@@ -444,7 +445,8 @@ export async function reserve(
   if (input.ownerOrder && !opts.owner) throw new AppError('invalid', 400);
   const freeShipping = !!input.freeShipping;
   // So does a discount.
-  if (input.discount && !opts.owner) throw new AppError('invalid', 400);
+  if (input.discount && !opts.owner && !standing)
+    throw new AppError('invalid', 400);
   const discount = input.discount || 0;
   const items = itemsFor(input, input.lang, business);
   // A bread off the menu (config.ts, `available: false`) cannot be ordered
@@ -465,9 +467,14 @@ export async function reserve(
   // Never more than what the order costs.
   if (discount > subtotal + shipping) throw new AppError('discount');
   const rules = { owner: opts.owner, standing: !!standing };
-  // The owner's panel and a pa fix are always paid on delivery.
-  const method = opts.owner || standing ? 'cash' : input.payment || 'cash';
-  const card = method === 'card';
+  // The owner's panel is always paid on delivery. A pa fix by card is a
+  // confirmed order from the start: its card is charged at the bake's close.
+  const method = standing?.card
+    ? 'card'
+    : opts.owner || standing
+      ? 'cash'
+      : input.payment || 'cash';
+  const card = method === 'card' && !standing;
   const payment: OrderPayment = {
     method,
     status: card ? 'PENDING' : 'DUE',
@@ -1200,6 +1207,9 @@ export async function unsentConfirmations(): Promise<Order[]> {
 export async function cleanup() {
   if (useDemo()) return;
   await sql!`DELETE FROM request_limits WHERE resets_at < now() - interval '1 day'`;
+  // A pa fix whose card was never authorised.
+  await sql!`DELETE FROM subscriptions s WHERE s.status='PENDING' AND s.created_at < now() - interval '2 days'
+    AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.subscription_id=s.id)`;
   // Unconfirmed sign-ups hold an email without consent: drop them after a week.
   await sql!`DELETE FROM waitlist_subscribers WHERE confirmed_at IS NULL AND subscribed_at < now() - interval '7 days'`;
 }
@@ -1378,6 +1388,135 @@ export async function setPaymentStatus(
     });
   await sql!`UPDATE orders SET snapshot=jsonb_set(snapshot,'{payment,status}',${sql!.json(status)})
     WHERE id=${orderId} AND snapshot ? 'payment'`;
+}
+// The outcome of charging a pa fix order. Refused: it is paid on delivery
+// instead, so the bread is still made. Repeating it is harmless.
+export async function settleCharge(
+  orderId: string,
+  result: 'paid' | 'failed',
+  paidAt?: string,
+): Promise<{ order: Order; change: 'paid' | 'failed' | 'refund' } | null> {
+  const next = (o: Order) => {
+    const open =
+      o.payment?.method === 'card' &&
+      ['DUE', 'PENDING'].includes(o.payment.status);
+    if (!open) return null;
+    const payment: OrderPayment =
+      result === 'paid'
+        ? {
+            method: 'card',
+            status: 'PAID',
+            ...(o.payment?.id ? { id: o.payment.id } : {}),
+            paidAt: paidAt || new Date().toISOString(),
+          }
+        : { method: 'cash', status: 'DUE', failed: true };
+    return {
+      order: { ...o, payment },
+      change:
+        result === 'failed'
+          ? ('failed' as const)
+          : o.status === 'CANCELLED'
+            ? ('refund' as const)
+            : ('paid' as const),
+    };
+  };
+  if (useDemo())
+    return demo((d) => {
+      const i = d.orders.findIndex((o) => o.id === orderId);
+      const settled = i < 0 ? null : next(d.orders[i]!);
+      if (settled) d.orders[i] = settled.order;
+      return settled;
+    });
+  return sql!.begin(async (tx) => {
+    const [row] =
+      await tx`SELECT snapshot, status FROM orders WHERE id=${orderId} FOR UPDATE`;
+    const settled = row
+      ? next({ ...(row.snapshot as Order), status: row.status })
+      : null;
+    if (settled)
+      await tx`UPDATE orders SET snapshot=${tx.json(settled.order)} WHERE id=${orderId}`;
+    return settled;
+  });
+}
+// Orders of a pa fix by card whose bake has closed and are not charged yet,
+// up to three days after the delivery (then the owner sees to them).
+export async function chargesDue(): Promise<string[]> {
+  if (useDemo()) {
+    const { deadline } = await currentBake();
+    if (Date.parse(deadline) > Date.now()) return [];
+    return demo((d) =>
+      d.orders
+        .filter(
+          (o) =>
+            o.subscription &&
+            (o.status === 'CONFIRMED' || o.status === 'COLLECTED') &&
+            onCard(o) &&
+            o.payment!.status !== 'PAID',
+        )
+        .map((o) => o.id),
+    );
+  }
+  const rows = await sql!`
+    SELECT o.id FROM orders o JOIN bakes b ON b.id=o.bake_id
+    WHERE o.subscription_id IS NOT NULL AND o.status IN ('CONFIRMED','COLLECTED')
+      AND o.snapshot->'payment'->>'method'='card'
+      AND o.snapshot->'payment'->>'status' IN ('DUE','PENDING')
+      AND b.deadline <= now() AND b.pickup_date > now() - interval '3 days'
+    ORDER BY o.created_at`;
+  return rows.map((r) => r.id as string);
+}
+// Takes the charge of one order, so two overlapping jobs never charge it
+// twice. `retry`: an earlier try ended without an answer, and Mollie must be
+// asked whether it went through before charging again.
+export async function claimCharge(
+  orderId: string,
+): Promise<{ order: Order; retry: boolean } | null> {
+  const claim = (o: Order) => {
+    const p = o.payment;
+    if (p?.method !== 'card' || o.status === 'CANCELLED') return null;
+    const stale =
+      p.status === 'PENDING' &&
+      !p.id &&
+      Date.now() - Date.parse(p.claimedAt || '') > 10 * 60000;
+    if (p.status !== 'DUE' && !stale) return null;
+    const order: Order = {
+      ...o,
+      payment: {
+        ...p,
+        status: 'PENDING',
+        claimedAt: new Date().toISOString(),
+      },
+    };
+    return { order, retry: stale };
+  };
+  if (useDemo())
+    return demo((d) => {
+      const i = d.orders.findIndex((o) => o.id === orderId);
+      const claimed = i < 0 ? null : claim(d.orders[i]!);
+      if (claimed) d.orders[i] = claimed.order;
+      return claimed;
+    });
+  return sql!.begin(async (tx) => {
+    const [row] =
+      await tx`SELECT snapshot, status FROM orders WHERE id=${orderId} FOR UPDATE`;
+    const claimed = row
+      ? claim({ ...(row.snapshot as Order), status: row.status })
+      : null;
+    if (claimed)
+      await tx`UPDATE orders SET snapshot=${tx.json(claimed.order)} WHERE id=${orderId}`;
+    return claimed;
+  });
+}
+// The pa fix order still open changes how it is paid.
+export async function setOrderMethod(orderId: string, method: 'card' | 'cash') {
+  const payment: OrderPayment = { method, status: 'DUE' };
+  if (useDemo())
+    return demo((d) => {
+      const o = d.orders.find((o) => o.id === orderId);
+      if (o?.payment?.status === 'DUE') o.payment = payment;
+    });
+  await sql!`UPDATE orders SET snapshot=jsonb_set(snapshot,'{payment}',${sql!.json(payment)})
+    WHERE id=${orderId} AND snapshot->'payment'->>'status'='DUE'`;
 }
 export type Settled = {
   order: Order;

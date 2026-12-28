@@ -17,6 +17,7 @@ import {
   sendSubscriptionFull,
 } from './email';
 import { generateSubscriptionOrders } from './subscriptions';
+import { runChargeJob } from './standing-card';
 import { brand } from './config';
 import { toLang } from './messages';
 import {
@@ -95,8 +96,17 @@ export async function runDailyJobs() {
     cycle: await runWeeklyBakeCycle(),
     subscriptions: null as
       Awaited<ReturnType<typeof runSubscriptionJob>> | { error: true } | null,
+    charges: null as
+      Awaited<ReturnType<typeof runChargeJob>> | { error: true } | null,
     funnel: null as Awaited<ReturnType<typeof runFunnelJob>> | null,
   };
+  // Before the reminders, which say whether the order is already paid.
+  try {
+    result.charges = await runChargeJob();
+  } catch (e) {
+    console.error('Card charges failed', e instanceof Error ? e.message : e);
+    result.charges = { error: true };
+  }
   try {
     result.subscriptions = await runSubscriptionJob();
   } catch (e) {

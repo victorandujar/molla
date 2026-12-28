@@ -4,7 +4,7 @@
   top: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, auto);
   margin: 20px calc(-1 * var(--gutter)) 0;
   padding: 0 var(--gutter);
   background: var(--paper);
@@ -119,4 +119,11 @@
   background: var(--card);
   color: var(--ink);
   font: inherit;
+}
+/* Five tabs on one line, also on a phone. */
+@media (max-width: 480px) {
+  .panel-tabs a {
+    font-size: 14px;
+    white-space: nowrap;
+  }
 }

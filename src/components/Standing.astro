@@ -8,6 +8,7 @@ import {
   money,
   productById,
   weightLabel,
+  standingPlans,
   standingVoucher,
 } from '../lib/config';
 import {
@@ -18,7 +19,10 @@ import {
   euros,
   shippingRates,
 } from '../lib/delivery';
-import { routes, type Lang } from '../lib/i18n';
+import { cardEnabled } from '../lib/payments';
+import { standingSubtotal } from '../lib/domain';
+import StandingBreads from './StandingBreads.astro';
+import { routes, ui, type Lang } from '../lib/i18n';
 interface Props {
   lang: Lang;
 }
@@ -30,11 +34,36 @@ const loafWeight = weightLabel(productById('clasica')!.weight, lang);
 const bananaWhole = productById('banana')!.price;
 const bananaHalf = productById('banana-mitad')!.price;
 const canSubmit = isDemo || launchReady;
+const card = cardEnabled();
+const payHow = {
+  es: [
+    ' Pagas al recibirlo, en efectivo o con Bizum.',
+    ' Con tarjeta se cobra solo al cerrar los pedidos de cada hornada; si lo prefieres, pagas al recibirlo.',
+  ],
+  ca: [
+    ' Pagues en rebre’l, en efectiu o amb Bizum.',
+    ' Amb targeta es cobra sol en tancar les comandes de cada fornada; si ho prefereixes, pagues en rebre’l.',
+  ],
+  en: [
+    ' You pay when you get it, in cash or with Bizum.',
+    ' By card, it is charged on its own when each bake’s orders close; if you prefer, pay when you get it.',
+  ],
+}[lang][card ? 1 : 0];
+// Chosen on the home page (?plan=2-0&frequency=biweekly&day=wed). The page is
+// cached per address, so each choice is its own copy.
+const asked = Astro.url.searchParams;
+const chosen =
+  asked.get('plan') === 'custom'
+    ? undefined
+    : (standingPlans.find((p) => p.id === asked.get('plan')) ??
+      standingPlans[0]!);
+const biweekly = asked.get('frequency') === 'biweekly';
+const wednesday = asked.get('day') === 'wed';
 const text = {
   es: {
     crumb: 'Pan fijo',
     title: `Suscripción de pan artesano en Sant Boi · Pan fijo · ${brand.name}`,
-    description: `Tu pan de masa madre o poolish cada semana en casa, en Sant Boi y el Baix Llobregat. Eliges el día, saltas o cancelas con un clic y pagas al recibirlo.`,
+    description: `Tu pan de masa madre o poolish cada semana en casa, en Sant Boi y el Baix Llobregat. Eliges el día, saltas o cancelas con un clic, con tarjeta o efectivo.`,
     kicker: 'Pan fijo · suscripción semanal',
     h1: 'Tu pan de cada semana, sin pensar en ello.',
     lede: `Eliges una vez cuánto quieres y qué día: miércoles o sábado. Cada semana te preparo el pan y te lo llevo de ${hours}. Si una semana no lo quieres, lo saltas con un clic.`,
@@ -42,7 +71,7 @@ const text = {
     how: [
       'Eliges cuántas hogazas quieres (y banana bread, si te apetece), el día (miércoles o sábado) y si lo quieres cada semana o una sí y otra no.',
       'Te escribo cada semana para avisarte de lo que te toca. No tienes que hacer nada.',
-      `El día que elijas, de ${hours}, te lo llevo a casa o al trabajo. Pagas al recibirlo: no hay tarjeta ni cobros por adelantado.`,
+      `El día que elijas, de ${hours}, te lo llevo a casa o al trabajo.${payHow}`,
       'Cuando quieras, saltas una semana, lo pausas o te das de baja.',
     ],
     cancelH: 'Cancelar es un clic',
@@ -53,7 +82,7 @@ const text = {
       'Puedes volver a apuntarte cuando quieras.',
     ],
     priceH: 'Qué cuesta',
-    price: `La hogaza de poolish (${loafWeight}) cuesta ${money(loaf)}; el banana bread, ${money(bananaWhole)} entero o ${money(bananaHalf)} la mitad. Con el Pan fijo el envío es siempre gratis (en un pedido suelto cuesta desde ${euros(shippingRates[1], 'es')}). En Barcelona reparto solo los sábados, desde ${euros(BARCELONA_MINIMUM, 'es')} por entrega. Si algún día cambian los precios te aviso con 14 días de antelación y puedes darte de baja.`,
+    price: `La hogaza de poolish (${loafWeight}) cuesta ${money(loaf)}; los demás panes, su precio de la carta; el banana bread, ${money(bananaWhole)} entero o ${money(bananaHalf)} la mitad. Con el Pan fijo el envío es siempre gratis (en un pedido suelto cuesta desde ${euros(shippingRates[1], 'es')}). En Barcelona reparto solo los sábados, desde ${euros(BARCELONA_MINIMUM, 'es')} por entrega. Si algún día cambian los precios te aviso con 14 días de antelación y puedes darte de baja.`,
     voucherH: 'El vale del Pan fijo',
     voucher:
       'Tu primer pedido llega con una tarjeta con este vale. Solo para el Pan fijo: cuando te haya entregado 3 panes, el 4.º corre de mi cuenta. Cuentan los panes, no las entregas: con 2 panes por entrega, el 4.º llega en la segunda.',
@@ -64,18 +93,34 @@ const text = {
     capacity:
       'Horneo en tandas pequeñas y los suscriptores tienen su pan reservado antes que nadie. Si una semana la hornada está completa, te lo digo, no te cobro nada y sigues con tu pan fijo la semana siguiente.',
     formH: 'Apúntate al pan fijo',
-    qty: 'Hogazas por entrega',
-    banana: 'Banana bread por entrega',
-    bananaOptions: ['Ninguno', '½', '1', '1½', '2'],
-    frequency: 'Frecuencia',
-    dayH: '¿Qué día?',
+    whoH: '5. Tus datos',
+    planH: '1. ¿Cuánto pan quieres?',
+    planNames: [
+      'Para una casa pequeña',
+      'Para una familia',
+      'Para variar',
+      'Pan y capricho',
+    ],
+    custom: 'A tu medida',
+    customHint: 'Los panes de la carta que quieras, y cuántos',
+    payH: '6. ¿Cómo quieres pagar?',
+    cardT: 'Con tarjeta, automático',
+    cardS:
+      'Hoy no se cobra nada. Cada entrega se cobra sola cuando cierro los pedidos; si la saltas antes, no pagas.',
+    cashT: 'Al recibirlo',
+    cashS: 'En efectivo o con Bizum, en cada entrega.',
+    submitCard: 'Poner mi tarjeta y empezar',
+    free: 'envío gratis',
+    checking: 'Comprobando tu tarjeta…',
+    frequency: '3. ¿Cada cuánto?',
+    dayH: '2. ¿Qué día?',
     wed: 'Miércoles',
     wedHint: 'Ideal para recibirlo en el trabajo',
     sat: 'Sábado',
     satHint: 'Para el fin de semana en casa',
     weekly: 'Cada semana',
     biweekly: 'Una semana sí, otra no',
-    deliveryH: '¿Cómo lo quieres?',
+    deliveryH: '4. ¿Dónde te lo dejo?',
     home: `A domicilio · de ${hours}`,
     homeHint: `${deliveryArea.es}, de Santa Coloma de Cervelló a El Prat`,
     pickup: 'Lo recojo en Sant Boi',
@@ -93,12 +138,13 @@ const text = {
     honey: 'Deja este campo vacío',
     termsA: 'He leído las',
     termsLink: 'condiciones del pan fijo',
-    termsB: 'y acepto que cada semana se prepare mi pedido.',
+    termsB:
+      'y acepto que se prepare cada pedido y, si pago con tarjeta, que se cobre en ella.',
     privacyA: 'He leído la',
     privacyLink: 'política de privacidad',
     submit: 'Empezar mi pan fijo',
     footnote:
-      'Pagas al recibirlo. Puedes saltar, pausar o darte de baja con un clic.',
+      'Sin permanencia. Puedes saltar, pausar o darte de baja con un clic.',
     closed: 'El pan fijo se abrirá junto con las reservas.',
     demo: 'Modo de prueba: usa datos ficticios.',
     doneH: 'Ya tienes tu pan fijo.',
@@ -110,7 +156,7 @@ const text = {
   ca: {
     crumb: 'Pa fix',
     title: `Subscripció de pa artesà a Sant Boi · Pa fix · ${brand.name}`,
-    description: `El teu pa de massa mare o poolish cada setmana a casa, a Sant Boi i el Baix Llobregat. Tries el dia, saltes o cancel·les amb un clic i pagues en rebre’l.`,
+    description: `El teu pa de massa mare o poolish cada setmana a casa, a Sant Boi i el Baix Llobregat. Tries el dia, saltes o cancel·les amb un clic, amb targeta o efectiu.`,
     kicker: 'Pa fix · subscripció setmanal',
     h1: 'El teu pa de cada setmana, sense pensar-hi.',
     lede: `Tries una vegada quant en vols i quin dia: dimecres o dissabte. Cada setmana et preparo el pa i te’l porto de ${hours}. Si una setmana no en vols, el saltes amb un clic.`,
@@ -118,7 +164,7 @@ const text = {
     how: [
       'Tries quants pans vols (i banana bread, si et ve de gust), el dia (dimecres o dissabte) i si el vols cada setmana o una sí i una no.',
       'Cada setmana t’escric per avisar-te del que et toca. No has de fer res.',
-      `El dia que triïs, de ${hours}, te’l porto a casa o a la feina. Pagues en rebre’l: no hi ha targeta ni cobraments per avançat.`,
+      `El dia que triïs, de ${hours}, te’l porto a casa o a la feina.${payHow}`,
       'Quan vulguis, saltes una setmana, el pauses o te’n dones de baixa.',
     ],
     cancelH: 'Cancel·lar és un clic',
@@ -129,7 +175,7 @@ const text = {
       'Pots tornar a apuntar-t’hi quan vulguis.',
     ],
     priceH: 'Què costa',
-    price: `El pa de poolish (${loafWeight}) costa ${money(loaf)}; el banana bread, ${money(bananaWhole)} sencer o ${money(bananaHalf)} la meitat. Amb el Pa fix l’enviament és sempre gratis (en una comanda solta costa des de ${euros(shippingRates[1], 'ca')}). A Barcelona reparteixo només els dissabtes, des de ${euros(BARCELONA_MINIMUM, 'ca')} per entrega. Si algun dia canvien els preus t’aviso amb 14 dies d’antelació i pots donar-te de baixa.`,
+    price: `El pa de poolish (${loafWeight}) costa ${money(loaf)}; els altres pans, el seu preu de la carta; el banana bread, ${money(bananaWhole)} sencer o ${money(bananaHalf)} la meitat. Amb el Pa fix l’enviament és sempre gratis (en una comanda solta costa des de ${euros(shippingRates[1], 'ca')}). A Barcelona reparteixo només els dissabtes, des de ${euros(BARCELONA_MINIMUM, 'ca')} per entrega. Si algun dia canvien els preus t’aviso amb 14 dies d’antelació i pots donar-te de baixa.`,
     voucherH: 'El val del Pa fix',
     voucher:
       'La teva primera comanda arriba amb una targeta amb aquest val. Només per al Pa fix: quan t’hagi entregat 3 pans, el 4t va de part meva. Compten els pans, no les entregues: amb 2 pans per entrega, el 4t arriba a la segona.',
@@ -140,18 +186,34 @@ const text = {
     capacity:
       'Cuino en tandes petites i els subscriptors tenen el pa reservat abans que ningú. Si una setmana la fornada és plena, t’ho dic, no et cobro res i continues amb el teu pa fix la setmana següent.',
     formH: 'Apunta’t al pa fix',
-    qty: 'Pans per entrega',
-    banana: 'Banana bread per entrega',
-    bananaOptions: ['Cap', '½', '1', '1½', '2'],
-    frequency: 'Freqüència',
-    dayH: 'Quin dia?',
+    whoH: '5. Les teves dades',
+    planH: '1. Quant pa vols?',
+    planNames: [
+      'Per a una casa petita',
+      'Per a una família',
+      'Per variar',
+      'Pa i caprici',
+    ],
+    custom: 'A la teva mida',
+    customHint: 'Els pans de la carta que vulguis, i quants',
+    payH: '6. Com vols pagar?',
+    cardT: 'Amb targeta, automàtic',
+    cardS:
+      'Avui no es cobra res. Cada entrega es cobra sola quan tanco les comandes; si la saltes abans, no pagues.',
+    cashT: 'En rebre’l',
+    cashS: 'En efectiu o amb Bizum, a cada entrega.',
+    submitCard: 'Posar la targeta i començar',
+    free: 'enviament gratis',
+    checking: 'Comprovant la targeta…',
+    frequency: '3. Cada quan?',
+    dayH: '2. Quin dia?',
     wed: 'Dimecres',
     wedHint: 'Ideal per rebre’l a la feina',
     sat: 'Dissabte',
     satHint: 'Per al cap de setmana a casa',
     weekly: 'Cada setmana',
     biweekly: 'Una setmana sí, una altra no',
-    deliveryH: 'Com el vols?',
+    deliveryH: '4. On te’l deixo?',
     home: `A domicili · de ${hours}`,
     homeHint: `${deliveryArea.ca}, de Santa Coloma de Cervelló al Prat`,
     pickup: 'El recullo a Sant Boi',
@@ -169,12 +231,13 @@ const text = {
     honey: 'Deixa aquest camp buit',
     termsA: 'He llegit les',
     termsLink: 'condicions del pa fix',
-    termsB: 'i accepto que cada setmana es prepari la meva comanda.',
+    termsB:
+      'i accepto que es prepari cada comanda i, si pago amb targeta, que s’hi cobri.',
     privacyA: 'He llegit la',
     privacyLink: 'política de privacitat',
     submit: 'Començar el meu pa fix',
     footnote:
-      'Pagues en rebre’l. Pots saltar, pausar o donar-te de baixa amb un clic.',
+      'Sense permanència. Pots saltar, pausar o donar-te de baixa amb un clic.',
     closed: 'El pa fix s’obrirà juntament amb les reserves.',
     demo: 'Mode de prova: fes servir dades fictícies.',
     doneH: 'Ja tens el teu pa fix.',
@@ -186,7 +249,7 @@ const text = {
   en: {
     crumb: 'Weekly bread',
     title: `Artisan bread subscription in Sant Boi · Weekly bread · ${brand.name}`,
-    description: `Your sourdough or poolish bread delivered every week, in Sant Boi and the Baix Llobregat. Choose the day, skip or cancel with one click and pay on delivery.`,
+    description: `Your sourdough or poolish bread delivered every week, in Sant Boi and the Baix Llobregat. Choose the day, skip or cancel with one click, card or cash.`,
     kicker: 'Weekly bread · weekly subscription',
     h1: 'Your bread every week, without thinking about it.',
     lede: `You choose once how much you want and which day: Wednesday or Saturday. Every week I make the bread and bring it to you between ${from} and ${to}. If one week you don’t want it, skip it with one click.`,
@@ -194,7 +257,7 @@ const text = {
     how: [
       'Choose how many loaves you want (and banana bread, if you fancy it), the day (Wednesday or Saturday) and whether you want it every week or every other week.',
       'I write to you every week to tell you what’s coming. You don’t have to do anything.',
-      `On the day you choose, between ${from} and ${to}, I bring it to your home or work. You pay when you get it: no card and no advance charges.`,
+      `On the day you choose, between ${from} and ${to}, I bring it to your home or work.${payHow}`,
       'Whenever you like, skip a week, pause it or cancel.',
     ],
     cancelH: 'Cancelling is one click',
@@ -205,7 +268,7 @@ const text = {
       'You can sign up again whenever you like.',
     ],
     priceH: 'What it costs',
-    price: `The poolish loaf (${loafWeight}) costs ${money(loaf)}; the banana bread, ${money(bananaWhole)} whole or ${money(bananaHalf)} for half. With a standing order delivery is always free (a one-off order pays from ${euros(shippingRates[1], 'en')}). In Barcelona I deliver on Saturdays only, from ${euros(BARCELONA_MINIMUM, 'en')} per delivery. If prices ever change I’ll give you 14 days’ notice and you can cancel.`,
+    price: `The poolish loaf (${loafWeight}) costs ${money(loaf)}; the other breads, their menu price; the banana bread, ${money(bananaWhole)} whole or ${money(bananaHalf)} for half. With a standing order delivery is always free (a one-off order pays from ${euros(shippingRates[1], 'en')}). In Barcelona I deliver on Saturdays only, from ${euros(BARCELONA_MINIMUM, 'en')} per delivery. If prices ever change I’ll give you 14 days’ notice and you can cancel.`,
     voucherH: 'The Weekly bread voucher',
     voucher:
       'Your first order comes with a card with this voucher. Weekly bread only: once I’ve delivered 3 loaves, the 4th is on me. It counts loaves, not deliveries: with 2 loaves per delivery, the 4th comes on the second.',
@@ -216,18 +279,34 @@ const text = {
     capacity:
       'I bake in small batches and subscribers have their bread reserved before anyone else. If one week the bake is full, I’ll tell you, I won’t charge you anything and you carry on with your Weekly bread the following week.',
     formH: 'Sign up for weekly bread',
-    qty: 'Loaves per delivery',
-    banana: 'Banana bread per delivery',
-    bananaOptions: ['None', '½', '1', '1½', '2'],
-    frequency: 'Frequency',
-    dayH: 'Which day?',
+    whoH: '5. Your details',
+    planH: '1. How much bread?',
+    planNames: [
+      'For a small home',
+      'For a family',
+      'For a change',
+      'Bread and a treat',
+    ],
+    custom: 'Your own mix',
+    customHint: 'Any breads from the menu, as many as you like',
+    payH: '6. How do you want to pay?',
+    cardT: 'By card, automatically',
+    cardS:
+      'Nothing is charged today. Each delivery is charged on its own when I close orders; skip it before then and you pay nothing.',
+    cashT: 'When I get it',
+    cashS: 'In cash or with Bizum, at each delivery.',
+    submitCard: 'Add my card and start',
+    free: 'free delivery',
+    checking: 'Checking your card…',
+    frequency: '3. How often?',
+    dayH: '2. Which day?',
     wed: 'Wednesday',
     wedHint: 'Ideal for getting it at work',
     sat: 'Saturday',
     satHint: 'For the weekend at home',
     weekly: 'Every week',
     biweekly: 'Every other week',
-    deliveryH: 'How do you want it?',
+    deliveryH: '4. Where shall I leave it?',
     home: `Home delivery · ${from}–${to}`,
     homeHint: `${deliveryArea.en}, from Santa Coloma de Cervelló to El Prat`,
     pickup: 'I’ll pick it up in Sant Boi',
@@ -245,11 +324,12 @@ const text = {
     honey: 'Leave this field empty',
     termsA: 'I have read the',
     termsLink: 'weekly bread terms',
-    termsB: 'and agree that my order is prepared every week.',
+    termsB:
+      'and agree that each order is prepared and, if I pay by card, charged to it.',
     privacyA: 'I have read the',
     privacyLink: 'privacy policy',
     submit: 'Start my weekly bread',
-    footnote: 'Pay on delivery. You can skip, pause or cancel with one click.',
+    footnote: 'No commitment. You can skip, pause or cancel with one click.',
     closed: 'Weekly bread will open together with orders.',
     demo: 'Test mode: use made-up details.',
     doneH: 'Your weekly bread is set up.',
@@ -361,36 +441,55 @@ const service = {
         data-half={bananaHalf}
       >
         <input type="hidden" name="source" value="direct" />
-        <div class="form-columns">
-          <div class="field">
-            <label for="sub-quantity">{text.qty}</label>
-            <select id="sub-quantity" name="quantity">
-              {[1, 2, 3, 4].map((n) => (
-                <option value={n}>{n}</option>
-              ))}
-              <option value="0">0</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="sub-banana">{text.banana}</label>
-            <select id="sub-banana" name="banana">
-              {text.bananaOptions.map((label, n) => (
-                <option value={n}>{label}</option>
-              ))}
-            </select>
-          </div>
+        <input type="hidden" name="returnPath" value={routes.standing[lang]} />
+        <fieldset class="size-choice delivery-choice plan-choice">
+          <legend>{text.planH}</legend>
+          {standingPlans.map((p, i) => (
+            <label>
+              <input
+                type="radio"
+                name="plan"
+                value={p.id}
+                data-plan={JSON.stringify({
+                  quantity: p.quantity,
+                  banana: p.banana,
+                  ...p.extras,
+                })}
+                checked={p === chosen}
+              />
+              <span>
+                <strong>{ui[lang].fix.plans[i]}</strong>
+                <em>{text.planNames[i]}</em>
+                <b>{money(standingSubtotal(p))}</b>
+              </span>
+            </label>
+          ))}
+          <label>
+            <input type="radio" name="plan" value="custom" checked={!chosen} />
+            <span>
+              <strong>{text.custom}</strong>
+              <em>{text.customHint}</em>
+            </span>
+          </label>
+        </fieldset>
+        <div data-custom-plan>
+          <StandingBreads
+            lang={lang}
+            prefix="sub"
+            value={chosen ?? standingPlans[0]!}
+          />
         </div>
         <fieldset class="size-choice delivery-choice">
           <legend>{text.dayH}</legend>
           <label>
-            <input type="radio" name="day" value="sat" checked />
+            <input type="radio" name="day" value="sat" checked={!wednesday} />
             <span>
               <strong>{text.sat}</strong>
               <em>{text.satHint}</em>
             </span>
           </label>
           <label>
-            <input type="radio" name="day" value="wed" />
+            <input type="radio" name="day" value="wed" checked={wednesday} />
             <span>
               <strong>{text.wed}</strong>
               <em>{text.wedHint}</em>
@@ -400,13 +499,23 @@ const service = {
         <fieldset class="size-choice delivery-choice">
           <legend>{text.frequency}</legend>
           <label>
-            <input type="radio" name="frequency" value="weekly" checked />
+            <input
+              type="radio"
+              name="frequency"
+              value="weekly"
+              checked={!biweekly}
+            />
             <span>
               <strong>{text.weekly}</strong>
             </span>
           </label>
           <label>
-            <input type="radio" name="frequency" value="biweekly" />
+            <input
+              type="radio"
+              name="frequency"
+              value="biweekly"
+              checked={biweekly}
+            />
             <span>
               <strong>{text.biweekly}</strong>
             </span>
@@ -454,6 +563,7 @@ const service = {
             />
           </div>
         </div>
+        <p class="sub-step">{text.whoH}</p>
         <div class="field">
           <label for="sub-name">{text.name}</label>
           <input
@@ -499,10 +609,31 @@ const service = {
             <input name="website" tabindex="-1" autocomplete="off" />
           </label>
         </div>
+        {card && (
+          <fieldset class="size-choice delivery-choice">
+            <legend>{text.payH}</legend>
+            <label>
+              <input type="radio" name="payment" value="card" checked />
+              <span>
+                <strong>{text.cardT}</strong>
+                <em>{text.cardS}</em>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="payment" value="cash" />
+              <span>
+                <strong>{text.cashT}</strong>
+                <em>{text.cashS}</em>
+              </span>
+            </label>
+          </fieldset>
+        )}
         <div class="order-total">
-          <span>{text.per}</span>
+          <span>
+            {text.per} · {text.free}
+          </span>
           <output id="sub-total" aria-live="polite">
-            {money(loaf)}
+            {money(standingSubtotal(chosen ?? standingPlans[0]!))}
           </output>
         </div>
         <label class="check">
@@ -526,14 +657,22 @@ const service = {
           </span>
         </label>
         <p class="form-error" role="alert" tabindex="-1" hidden></p>
-        <button type="submit" class="button full">
-          {text.submit}
+        <button
+          type="submit"
+          class="button full"
+          data-cash={text.submit}
+          data-card={text.submitCard}
+        >
+          {card ? text.submitCard : text.submit}
         </button>
         <p class="form-footnote">{text.footnote}</p>
       </form>
     ) : (
       <p>{text.closed}</p>
     )}
+    <p id="subscription-wait" hidden role="status">
+      {text.checking}
+    </p>
     <div id="subscription-result" hidden tabindex="-1" role="status">
       <h3>{text.doneH}</h3>
       <p>{text.doneP}</p>

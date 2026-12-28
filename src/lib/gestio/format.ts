@@ -1,6 +1,6 @@
 // Small formatting helpers shared by every screen of the owner's panel.
 import type { Order } from '../domain';
-import { paidOnline } from '../domain';
+import { onCard, paidOnline } from '../domain';
 import { pickupDay } from '../email-templates';
 import { money } from '../config';
 
@@ -14,10 +14,11 @@ export const statusLabels: Record<Order['status'], string> = {
 // How each order is paid, at a glance.
 export const payBadge = (o: Pick<Order, 'payment'>) => {
   const p = o.payment;
+  if (p?.failed) return '⚠️ Tarjeta rechazada · cobrar al entregar';
   if (!p || p.method === 'cash') return 'Efectivo al entregar';
   if (p.method === 'bizum') return 'Bizum al entregar';
   return {
-    DUE: 'Tarjeta',
+    DUE: 'Tarjeta · se cobra sola al cierre',
     PENDING: 'Tarjeta · esperando pago',
     PAID: '💳 PAGADO con tarjeta',
     FAILED: 'Tarjeta · no pagado',
@@ -30,10 +31,12 @@ export const payBadge = (o: Pick<Order, 'payment'>) => {
 export const doorPayment = (o: Pick<Order, 'payment' | 'total'>) =>
   paidOnline(o)
     ? { paid: true as const, text: 'Ya pagado con tarjeta · no cobrar' }
-    : {
-        paid: false as const,
-        text: `Cobrar ${money(o.total)} · ${o.payment?.method === 'bizum' ? 'Bizum' : 'efectivo'}`,
-      };
+    : onCard(o)
+      ? { paid: true as const, text: 'Se cobra sola en su tarjeta · no cobrar' }
+      : {
+          paid: false as const,
+          text: `Cobrar ${money(o.total)} · ${o.payment?.method === 'bizum' ? 'Bizum' : 'efectivo'}`,
+        };
 
 export const bakeLabel = (b: { number: string; pickupDate: string }) =>
   `${b.number} · ${pickupDay(b.pickupDate)}`;

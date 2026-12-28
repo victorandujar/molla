@@ -61,7 +61,7 @@ try {
         await tx`UPDATE customers c SET email='anonimo-' || c.id, name='—', phone='' WHERE c.email NOT LIKE 'anonimo-%' AND NOT EXISTS (SELECT 1 FROM orders o JOIN bakes b ON b.id=o.bake_id WHERE o.customer_id=c.id AND b.pickup_date >= now() - make_interval(months => ${months})) RETURNING c.id`;
       // Cancelled "pa fix" subscriptions past the same period lose their details.
       const subs =
-        await tx`UPDATE subscriptions SET name='—', email='anonimo-' || id, phone='', address='' WHERE status='CANCELLED' AND cancelled_at < now() - make_interval(months => ${months}) AND email NOT LIKE 'anonimo-%' RETURNING id`;
+        await tx`UPDATE subscriptions SET name='—', email='anonimo-' || id, phone='', address='', mollie_customer_id=NULL, card_label=NULL WHERE status='CANCELLED' AND mollie_mandate_id IS NULL AND cancelled_at < now() - make_interval(months => ${months}) AND email NOT LIKE 'anonimo-%' RETURNING id`;
       console.log(
         `Anonimizados ${orders.length} pedidos, ${customers.length} clientes y ${subs.length} altas de pan fijo.`,
       );

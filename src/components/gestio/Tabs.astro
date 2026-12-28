@@ -1,7 +1,7 @@
 ---
-// The four screens of the panel. The bake on show follows from one to the
-// next (except Clientes, which is about people, not one bake).
-export type Tab = 'hoy' | 'reparto' | 'clientes' | 'numeros';
+// The screens of the panel. The bake on show follows from one to the next
+// (except Pan fijo and Clientes, which are about people, not one bake).
+export type Tab = 'hoy' | 'reparto' | 'pafix' | 'clientes' | 'numeros';
 interface Props {
   current: Tab;
   bakeId?: string;
@@ -12,6 +12,7 @@ const withBake = (path: string) =>
 const tabs: { id: Tab; label: string; href: string }[] = [
   { id: 'hoy', label: 'Hornada', href: withBake('/gestio') },
   { id: 'reparto', label: 'Reparto', href: withBake('/gestio/reparto') },
+  { id: 'pafix', label: 'Pan fijo', href: '/gestio/pa-fix' },
   { id: 'clientes', label: 'Clientes', href: '/gestio/clientes' },
   { id: 'numeros', label: 'Números', href: withBake('/gestio/numeros') },
 ];

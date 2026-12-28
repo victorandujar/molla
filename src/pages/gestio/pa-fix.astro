@@ -1,0 +1,38 @@
+---
+// Pan fijo: everyone with a weekly order, to change, skip, pause or end it,
+// the weekly goal and whom to offer it to.
+import PanelLayout from '../../components/gestio/PanelLayout.astro';
+import StandingList from '../../components/gestio/StandingList.astro';
+import StandingOffers from '../../components/gestio/StandingOffers.astro';
+import { panelRequest } from '../../lib/gestio/request';
+import { loadStanding } from '../../lib/gestio/load';
+import { notices } from '../../lib/gestio/notices';
+
+const panel = await panelRequest(Astro);
+if (panel instanceof Response) return panel;
+let data: Awaited<ReturnType<typeof loadStanding>> | undefined;
+let error = '';
+if (panel.signedIn)
+  try {
+    data = await loadStanding();
+  } catch (e) {
+    console.error('Pa fix screen failed', e instanceof Error ? e.message : e);
+    error = 'No se han podido cargar los datos. Recarga en unos segundos.';
+  }
+const n = notices(Astro.url.searchParams);
+---
+
+<PanelLayout title="Pan fijo" tab="pafix" panel={panel} error={error}>
+  {data && (
+    <>
+      <StandingList
+        subs={data.subs}
+        standing={data.standing}
+        open={data.open}
+        notice={n.sub}
+        editing={n.editedSub}
+      />
+      <StandingOffers candidates={data.candidates} />
+    </>
+  )}
+</PanelLayout>

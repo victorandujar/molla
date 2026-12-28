@@ -216,6 +216,20 @@ export const privacy = {
 // First target: this many loaves a week from pa fix (a fortnightly one counts
 // half). /gestio shows the progress.
 export const STANDING_GOAL_LOAVES = 10;
+// The pa fix plans shown as cards: weekly loaves, halves of banana bread and
+// maybe one more bread (its id). Any other mix, with any bread of the menu,
+// is "a tu medida" on the sign-up page.
+export const standingPlans: {
+  id: string;
+  quantity: number;
+  banana: number;
+  extras?: Partial<Record<ExtraBreadId, number>>;
+}[] = [
+  { id: '1-0', quantity: 1, banana: 0 },
+  { id: '2-0', quantity: 2, banana: 0 },
+  { id: '1-0-kalamata', quantity: 1, banana: 0, extras: { kalamata: 1 } },
+  { id: '1-1', quantity: 1, banana: 1 },
+];
 export const standingVoucher = {
   active: process.env.PA_FIX_VOUCHER !== 'false',
 };

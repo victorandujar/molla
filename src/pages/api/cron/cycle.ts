@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { json } from '../../../lib/http';
 import { runWeeklyBakeCycle } from '../../../lib/store';
+import { runChargeJob } from '../../../lib/standing-card';
 import { runFunnelJob, runSubscriptionJob } from '../../../lib/jobs';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
@@ -19,6 +20,11 @@ export const GET: APIRoute = async ({ request }) => {
 
   try {
     const cycle = await runWeeklyBakeCycle();
+    // Bakes that have just closed: charge their pa fix orders by card.
+    const charges = await runChargeJob().catch((error) => {
+      console.error('Card charges failed', error);
+      return { error: true };
+    });
     // Subscribers get their loaves right after the bake opens.
     let subscriptions: unknown = null;
     try {
@@ -34,7 +40,7 @@ export const GET: APIRoute = async ({ request }) => {
     // Subscribers hear about the new bake the moment it opens (the daily
     // job repeats this as a backup; each email goes out once).
     const funnel = await runFunnelJob();
-    return json({ ...cycle, subscriptions, funnel });
+    return json({ ...cycle, charges, subscriptions, funnel });
   } catch (error) {
     console.error(
       'Weekly cycle failed',

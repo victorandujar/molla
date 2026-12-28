@@ -2,7 +2,7 @@
 import { setBakeTakingOrders } from '../../store';
 import { edit, manual, move, noshow, status } from './orders';
 import { pack, routeMove, routeReset } from './route';
-import { emails, prepayClear, sub } from './customers';
+import { emails, prepayClear, sub, subEdit, subSkip } from './customers';
 import { field, type Action } from './types';
 
 // Stop orders from the web before the usual close, or undo it.
@@ -27,6 +27,8 @@ export const actions: Record<string, Action> = {
   'route-reset': routeReset,
   pack,
   sub,
+  'sub-edit': subEdit,
+  'sub-skip': subSkip,
   'prepay-clear': prepayClear,
   'email-stop': emails(true),
   'email-allow': emails(false),

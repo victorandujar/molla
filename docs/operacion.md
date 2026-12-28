@@ -189,7 +189,16 @@ Todo vive en `src/lib/delivery.ts` (`shippingRates`, `FREE_SHIPPING_BAIX`, `FREE
 
 ## Pan fijo (suscripción semanal)
 
-Un cliente elige cantidad, día (miércoles o sábado), frecuencia (cada semana o cada dos) y entrega en `/pa-fix` (`/es/pan-fijo`) y no vuelve a reservar. Se paga al recibir, sin tarjeta ni cobros automáticos.
+Un cliente elige cantidad, día (miércoles o sábado), frecuencia (cada semana o cada dos) y entrega en `/pa-fix` (`/es/pan-fijo`) y no vuelve a reservar. Puede llevar cualquier pan de la carta (también en integral o con masa madre), bollería y banana bread: hay cuatro planes hechos (`standingPlans` en `src/lib/config.ts`) y «A tu medida». También puede elegir plan, frecuencia y día en el bloque azul «Pan fijo» de la portada, que se abre al tocarlo y lleva al alta con todo marcado. Paga con tarjeta automática o al recibir.
+
+**Pago con tarjeta.**
+
+- En el alta el cliente autoriza su tarjeta en Mollie con 0 €: ese día no se cobra nada. Mollie guarda la tarjeta; aquí solo se guardan la marca y las cuatro últimas cifras. Hasta que la autoriza no se le prepara nada, y un alta sin terminar se borra a los dos días.
+- Cada entrega se cobra sola al cerrar la hornada (`/api/cron/cycle` cada noche, y de respaldo `/api/cron/daily`). Quien salta antes del cierre no paga, así que no hay devoluciones.
+- Si la tarjeta no pasa, el pedido sigue adelante y se cobra al entregar: el cliente recibe un email con el enlace para cambiarla, a ti te llega otro y `/gestio` lo marca.
+- El 4.º pan gratis se descuenta solo en los que pagan con tarjeta. Cuenta cualquier hogaza, y la gratis es la más barata de esa entrega. En los que pagan al recibir lo sigues aplicando tú.
+- Al darse de baja se anula la autorización en Mollie.
+- Requisito: la cuenta de Mollie debe tener activas las tarjetas para pagos recurrentes. Sin `MOLLIE_API_KEY` solo se ofrece pagar al recibir.
 
 **Cómo funciona.**
 
@@ -211,7 +220,8 @@ Un cliente elige cantidad, día (miércoles o sábado), frecuencia (cada semana 
 
 **Para ti.**
 
-- `/gestio`, sección «Pan fijo»: lista de quién está suscrito (nombre, teléfono con WhatsApp, email, pedido, frecuencia y entrega), con botones **Pausar / Reanudar** y **Dar de baja** (pide confirmar). Pausar o dar de baja cancela también el pedido abierto de esa semana. Además muestra los totales y una etiqueta «Pan fijo» en sus pedidos. Revisa que la suma de hogazas fijas quepa en el cupo de la hornada.
+- `/gestio/pa-fix`, pestaña «Pan fijo»: con **Modificar** cambias los panes, la frecuencia, día, entrega, datos y forma de pago. Puedes aplicarlo también al pedido abierto de esta semana y avisar al cliente por email. Si en la hornada no cabe el cambio, el pedido de esta semana sigue igual y el cambio empieza en el siguiente. También puedes saltar la próxima entrega. Poner una tarjeta solo puede hacerlo el cliente, desde su enlace privado.
+- En la misma pestaña: lista de quién está suscrito (nombre, teléfono con WhatsApp, email, pedido, frecuencia y entrega), con botones **Pausar / Reanudar** y **Dar de baja** (pide confirmar). Pausar o dar de baja cancela también el pedido abierto de esa semana. Además muestra los totales y una etiqueta «Pan fijo» en sus pedidos. Revisa que la suma de hogazas fijas quepa en el cupo de la hornada.
 - `npm run orders:prod -- subs` lista los suscriptores.
 - `npm run orders:prod -- subpause|subresume|subcancel ana@example.com --yes` cambia un pan fijo si el cliente te lo pide por WhatsApp (pausar o cancelar también cancela su pedido abierto).
 - `purge` anonimiza además las altas de pan fijo canceladas hace más de N meses.
@@ -240,7 +250,7 @@ Se configuran en Vercel → proyecto → Settings → Environment Variables, mar
 
 La promoción del banana bread de regalo en la primera comanda terminó: la web, los emails y `/gestio` ya no la mencionan. Quien quiera banana bread lo añade a su pedido.
 
-Lo que sigue es el vale del pan fijo. Con la primera comanda de cada cliente (por email, sin contar las canceladas) entregas **la tarjeta con el vale**. El vale es solo para el Pan fijo, no para pedidos sueltos: cuando le hayas entregado 3 panes, el 4.º corre de tu cuenta. Cuentan panes, no entregas: con 2 panes por entrega, el 4.º cae en la segunda. Saltar una semana no lo hace perder. La web anuncia el vale en el bloque Pa fix y en `/pa-fix`; el email de confirmación de la primera comanda lo menciona y a ti te llega en el aviso «Nueva reserva» y como etiqueta «Primera · vale pan fijo» en `/gestio`. La web no lleva la cuenta del vale: el descuento lo aplicas tú, a mano, al cobrar el 4.º pan entregado. `PA_FIX_VOUCHER=false` lo quita.
+Lo que sigue es el vale del pan fijo. Con la primera comanda de cada cliente (por email, sin contar las canceladas) entregas **la tarjeta con el vale**. El vale es solo para el Pan fijo, no para pedidos sueltos: cuando le hayas entregado 3 panes, el 4.º corre de tu cuenta. Cuentan panes, no entregas: con 2 panes por entrega, el 4.º cae en la segunda. Saltar una semana no lo hace perder. La web anuncia el vale en el bloque Pa fix y en `/pa-fix`; el email de confirmación de la primera comanda lo menciona y a ti te llega en el aviso «Nueva reserva» y como etiqueta «Primera · vale pan fijo» en `/gestio`. En los que pagan con tarjeta, el 4.º pan se descuenta solo. En los que pagan al recibir la web no lleva la cuenta: el descuento lo aplicas tú, a mano, al cobrar el 4.º pan entregado. `PA_FIX_VOUCHER=false` lo quita.
 
 ## Combina Molla (prueba de 3-4 semanas)
 

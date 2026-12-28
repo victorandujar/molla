@@ -1,27 +1,36 @@
 ---
-// One pa fix: what, how often, where, and pause, resume or end it.
-import { bananaSplit, standingDayOf } from '../../lib/domain';
-import { standingFrequency, ui } from '../../lib/i18n';
+// One pa fix: what, how often, where, how it is paid and this week's order;
+// and change, skip, pause, resume or end it.
+import { standingLines } from '../../lib/standing-items';
+import { standingDayOf } from '../../lib/domain';
+import { standingFrequency } from '../../lib/i18n';
 import { townById } from '../../lib/delivery';
 import { telHref, whatsappHref } from '../../lib/gestio/format';
-import type { Subscription } from '../../lib/domain';
+import { money } from '../../lib/config';
+import { pickupDay } from '../../lib/email-templates';
+import { standingSubtotal } from '../../lib/domain';
+import StandingEdit from './StandingEdit.astro';
+import type { Order, Subscription } from '../../lib/domain';
 interface Props {
   sub: Subscription;
+  order?: Order;
+  editing?: boolean;
 }
-const { sub: s } = Astro.props;
-const names = ui.es.catalog;
-const { whole, half } = bananaSplit(s.banana);
-const items = [
-  s.quantity ? `${s.quantity} × ${names.loaf}` : '',
-  whole ? `${whole} × ${names.bananaWhole}` : '',
-  half ? `${half} × ${names.bananaHalf}` : '',
-]
-  .filter(Boolean)
-  .join(' · ');
-const label = { ACTIVE: 'Activo', PAUSED: 'En pausa', CANCELLED: 'De baja' };
+const { sub: s, order, editing = false } = Astro.props;
+const live = s.status === 'ACTIVE' || s.status === 'PAUSED';
+const items = standingLines(s, 'es').join(' · ');
+const label = {
+  PENDING: 'Falta su tarjeta',
+  ACTIVE: 'Activo',
+  PAUSED: 'En pausa',
+  CANCELLED: 'De baja',
+};
 ---
 
-<li data-status={s.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED'}>
+<li
+  id={`sub-${s.id}`}
+  data-status={s.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED'}
+>
   <div class="admin-order-top">
     <strong class="admin-code">{s.name}</strong>
     <span class="admin-badge">{label[s.status]}</span>
@@ -43,8 +52,46 @@ const label = { ACTIVE: 'Activo', PAUSED: 'En pausa', CANCELLED: 'De baja' };
       ? `A domicilio · ${townById(s.town)?.name ?? s.town} · ${s.address}`
       : 'Recogida en Sant Boi'}
   </p>
-  {s.status !== 'CANCELLED' && (
+  {live && (
+    <p class="admin-meta">
+      {money(standingSubtotal(s))} por entrega ·{' '}
+      {s.payment === 'card'
+        ? `Tarjeta automática (${s.cardLabel})`
+        : 'Paga al entregar'}
+    </p>
+  )}
+  {live && (
+    <p class="admin-meta">
+      {order
+        ? `Pedido abierto: ${pickupDay(order.pickupDate)} · ${order.code} · ${money(order.total)}`
+        : 'Sin pedido abierto ahora mismo.'}
+    </p>
+  )}
+  {s.status === 'PENDING' && (
+    <p class="admin-meta">
+      Se apuntó con tarjeta y no terminó de autorizarla. No se le prepara nada;
+      si no la pone, se borra a los dos días.
+    </p>
+  )}
+  {live && (
     <div class="admin-actions">
+      <StandingEdit sub={s} open={editing} />
+      {s.status === 'ACTIVE' && (
+        <form method="post">
+          <input type="hidden" name="action" value="sub-skip" />
+          <input type="hidden" name="sub" value={s.id} />
+          <button
+            class="button"
+            name="to"
+            value={s.skipRemaining > 0 ? 'clear' : 'skip'}
+            type="submit"
+          >
+            {s.skipRemaining > 0
+              ? 'No saltar la próxima'
+              : 'Saltar la próxima entrega'}
+          </button>
+        </form>
+      )}
       <form method="post">
         <input type="hidden" name="action" value="sub" />
         <input type="hidden" name="sub" value={s.id} />
@@ -76,6 +123,14 @@ const label = { ACTIVE: 'Activo', PAUSED: 'En pausa', CANCELLED: 'De baja' };
           </button>
         </form>
       </details>
+      <a
+        class="text-link"
+        href={`/subscripcio?token=${s.token}&lang=${s.lang}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Su enlace privado ↗
+      </a>
     </div>
   )}
 </li>

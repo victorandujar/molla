@@ -1,6 +1,6 @@
 // Messages the baker sends by WhatsApp or pastes in a chat, already written in
 // the customer's language so there is only "send" left to press.
-import { orderItems, paidOnline, type Order } from '../domain';
+import { onCard, orderItems, paidOnline, type Order } from '../domain';
 import { pickupDay } from '../email-templates';
 import { money } from '../config';
 import { routes } from '../i18n';
@@ -30,10 +30,10 @@ export function offerStanding(c: StandingCandidate, origin: string) {
   const first = firstName(c.name);
   const link = new URL(routes.standing[c.lang], origin).href;
   if (c.lang === 'en')
-    return `Hi ${first}! It’s Víctor, from Molla. I’m setting up bread for regular customers: I keep your loaf for you every week, bring it to your home and you pay when you get it. If one week you don’t want it, skip it with one click. Shall I sign you up? Here it is: ${link}`;
+    return `Hi ${first}! It’s Víctor, from Molla. I’m setting up bread for regular customers: I keep your loaf for you every week, bring it to your home, and you pay by card automatically or when you get it. If one week you don’t want it, skip it with one click. Shall I sign you up? Here it is: ${link}`;
   return c.lang === 'ca'
-    ? `Hola, ${first}! Sóc el Víctor, de Molla. Estic organitzant el pa per a clients fixos: et guardo el teu pa cada setmana, te’l porto a casa i el pagues en rebre’l. Si una setmana no el vols, el saltes amb un clic. T’hi apunto? Aquí ho tens: ${link}`
-    : `¡Hola, ${first}! Soy Víctor, de Molla. Estoy organizando el pan para clientes fijos: te guardo tu hogaza cada semana, te la llevo a casa y la pagas al recibirla. Si una semana no la quieres, la saltas con un clic. ¿Te apunto? Aquí lo tienes: ${link}`;
+    ? `Hola, ${first}! Sóc el Víctor, de Molla. Estic organitzant el pa per a clients fixos: et guardo el teu pa cada setmana, te’l porto a casa i el pagues amb targeta automàticament o en rebre’l. Si una setmana no el vols, el saltes amb un clic. T’hi apunto? Aquí ho tens: ${link}`
+    : `¡Hola, ${first}! Soy Víctor, de Molla. Estoy organizando el pan para clientes fijos: te guardo tu hogaza cada semana, te la llevo a casa y la pagas con tarjeta automáticamente o al recibirla. Si una semana no la quieres, la saltas con un clic. ¿Te apunto? Aquí lo tienes: ${link}`;
 }
 
 // What to paste back to whoever ordered by WhatsApp or Instagram. No hello:
@@ -48,7 +48,9 @@ export function orderMessage(o: Order) {
     .join(', ');
   const pay = paidOnline(o)
     ? `Total: ${money(o.total)} · ya pagado con tarjeta, gracias`
-    : `Total a pagar: ${money(o.total)} · ${o.payment?.method === 'bizum' ? 'por Bizum' : 'en efectivo'} al recibirlo`;
+    : onCard(o)
+      ? `Total: ${money(o.total)} · se cobra en tu tarjeta al cerrar los pedidos`
+      : `Total a pagar: ${money(o.total)} · ${o.payment?.method === 'bizum' ? 'por Bizum' : 'en efectivo'} al recibirlo`;
   return [
     'Aquí tienes tu pedido de Molla:',
     '',

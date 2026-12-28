@@ -1,10 +1,8 @@
 ---
 // Clientes: everyone who ever ordered, by phone, with their history; the
-// pa fix and whom to offer it to; who must pay by card.
+// and who must pay by card.
 import PanelLayout from '../../components/gestio/PanelLayout.astro';
 import CustomerList from '../../components/gestio/CustomerList.astro';
-import StandingList from '../../components/gestio/StandingList.astro';
-import StandingOffers from '../../components/gestio/StandingOffers.astro';
 import PrepayList from '../../components/gestio/PrepayList.astro';
 import { panelRequest } from '../../lib/gestio/request';
 import { loadCustomers } from '../../lib/gestio/load';
@@ -39,8 +37,6 @@ const n = notices(Astro.url.searchParams);
         })}
         query={query}
       />
-      <StandingList subs={data.subs} standing={data.standing} notice={n.sub} />
-      <StandingOffers candidates={data.candidates} />
       <PrepayList prepay={data.prepay} notice={n.orders} />
     </>
   )}

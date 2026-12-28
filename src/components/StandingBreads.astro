@@ -1,0 +1,99 @@
+---
+// The breads of a pa fix, one row each with its quantity: the sign-up page
+// («a tu medida») and the owner's panel use the same rows, and post one
+// field per bread (domain.ts, `subscriptionSchema`).
+import { money, priceFor } from '../lib/config';
+import type { StandingItems } from '../lib/domain';
+import type { Lang } from '../lib/i18n';
+import { standingRows } from '../lib/standing-items';
+interface Props {
+  lang: Lang;
+  prefix: string;
+  value: StandingItems;
+  // The panel also shows what is off the menu.
+  all?: boolean;
+}
+const { lang, prefix, value, all = false } = Astro.props;
+const text = {
+  es: {
+    variant: 'Los mismos, en integral o con masa madre',
+    banana: 'Banana bread',
+    halves: ['0', '½', '1', '1½', '2'],
+  },
+  ca: {
+    variant: 'Els mateixos, en integral o amb massa mare',
+    banana: 'Banana bread',
+    halves: ['0', '½', '1', '1½', '2'],
+  },
+  en: {
+    variant: 'The same ones, wholegrain or with sourdough',
+    banana: 'Banana bread',
+    halves: ['0', '½', '1', '1½', '2'],
+  },
+}[lang];
+const rows = standingRows(lang).filter((r) => all || r.available);
+const count = (field: string) => {
+  if (field === 'quantity') return value.quantity;
+  const extras = (value.extras ?? {}) as Record<string, number>;
+  return (
+    (extras[field] ?? 0) +
+    (field === 'pa_de_coca' ? 2 * (extras.pa_de_coca_pack ?? 0) : 0)
+  );
+};
+const variants = rows.filter((r) => r.group === 'variant');
+const groups = [
+  rows.filter((r) => r.group === 'bread'),
+  variants,
+  rows.filter((r) => r.group === 'pastry'),
+];
+const open = variants.some((r) => count(r.field) > 0);
+---
+
+<div class="bread-rows">
+  {groups.map((group, g) => {
+    const list = group.map((r) => (
+      <div class="bread-row">
+        <label for={`${prefix}-${r.field}`}>
+          {r.name} <small>{money(r.price)}</small>
+        </label>
+        <select
+          id={`${prefix}-${r.field}`}
+          name={r.field}
+          data-price={r.price}
+          data-pair={
+            r.field === 'pa_de_coca' ? priceFor('pa_de_coca_pack') : undefined
+          }
+        >
+          {[0, 1, 2, 3, 4].map((n) => (
+            <option value={n} selected={n === Math.min(count(r.field), 4)}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </div>
+    ));
+    return g === 1 ? (
+      <details open={open}>
+        <summary>{text.variant}</summary>
+        {list}
+      </details>
+    ) : (
+      list
+    );
+  })}
+  <div class="bread-row">
+    <label for={`${prefix}-banana`}>
+      {text.banana}{' '}
+      <small>
+        ½ {money(priceFor('banana-mitad'))} · 1 {money(priceFor('banana'))}
+      </small>
+    </label>
+    <select id={`${prefix}-banana`} name="banana">
+      {text.halves.map((label, n) => (
+        <option value={n} selected={n === value.banana}>
+          {label}
+        </option>
+      ))}
+    </select>
+  </div>
+</div>

@@ -385,7 +385,7 @@ test('the panel shows the pa fix goal and whom to offer it to', async ({
       ],
     }),
   );
-  await page.goto('/gestio/clientes');
+  await page.goto('/gestio/pa-fix');
   await page.locator('input[name=password]').fill('e2e-password-local');
   await page.locator('form button[type=submit]').first().click();
   // 1 weekly + 2 every other week = 2 loaves a week.
@@ -1097,6 +1097,12 @@ test('pa fix: sign up, skip, pause, resume and cancel with one click each', asyn
     .locator(`#subscription-form input[name=day][value=${day}]`)
     .check({ force: true });
   await expect(page.locator('#sub-total')).toContainText('5,00');
+  await page
+    .locator('#subscription-form input[name=plan][value=custom]')
+    .check({ force: true });
+  await page
+    .locator('#subscription-form input[name=payment][value=cash]')
+    .check({ force: true });
   await page.locator('#sub-quantity').selectOption('2');
   await page.locator('#sub-banana').selectOption('1');
   await expect(page.locator('#sub-total')).toContainText('18,00');
@@ -1182,6 +1188,154 @@ test('pa fix: sign up, skip, pause, resume and cancel with one click each', asyn
   expect(result.violations).toEqual([]);
 });
 
+test('pa fix from the home page, by card, and changed from the panel', async ({
+  page,
+  request,
+}) => {
+  const day = await openDay(request);
+  await page.goto('/es/');
+  const config = page.locator('#pa-fix');
+  // Closed it is one clickable poster; it opens in place.
+  await expect(config.locator('form')).toBeHidden();
+  await config.locator('summary').click();
+  await expect(config.locator('form')).toBeVisible();
+  await expect(config.locator('output')).toContainText('5,00');
+  await config.locator('input[value="1-0-kalamata"]').check({ force: true });
+  await expect(config.locator('output')).toContainText('11,50');
+  await config.locator('input[value="2-0"]').check({ force: true });
+  await expect(config.locator('output')).toContainText('10,00');
+  await config.locator('input[value=biweekly]').check({ force: true });
+  await config.locator(`input[value=${day}]`).check({ force: true });
+  await config.getByRole('button', { name: /Empezar mi Pan fijo/ }).click();
+  // Everything chosen is already set on the sign-up page.
+  await expect(page).toHaveURL(/\/es\/pan-fijo\?/);
+  const form = page.locator('#subscription-form');
+  await expect(form.locator('input[value="2-0"]')).toBeChecked();
+  await expect(form.locator('input[value=biweekly]')).toBeChecked();
+  await expect(form.locator(`input[name=day][value=${day}]`)).toBeChecked();
+  await expect(form.locator('input[value=card]')).toBeChecked();
+  await expect(page.locator('#sub-total')).toContainText('10,00');
+  await expect(page.locator('#sub-quantity')).toBeHidden();
+  await form.locator('input[value=pickup]').check({ force: true });
+  await page.locator('#sub-name').fill('Ana Prueba');
+  await page.locator('#sub-email').fill('ana@example.com');
+  await page.locator('#sub-phone').fill('612345678');
+  await page.locator('input[name=terms]').check();
+  await page.locator('input[name=privacy]').check();
+  const send = form.getByRole('button', { name: 'Poner mi tarjeta y empezar' });
+  // The card is not authorised: nothing starts and the form is as it was.
+  await page.route('**/api/payments/demo?*', (route) =>
+    route.continue({ url: `${route.request().url()}&fail=1` }),
+  );
+  await send.click();
+  await expect(form.locator('.form-error')).toContainText(
+    'no se ha cobrado nada',
+  );
+  await expect(page.locator('#sub-name')).toHaveValue('Ana Prueba');
+  await expect(form.locator('input[value="2-0"]')).toBeChecked();
+  expect((await readData()).orders).toHaveLength(0);
+  // Authorised: it starts, and the private token leaves the address bar.
+  await page.unroute('**/api/payments/demo?*');
+  await send.click();
+  await expect(page.locator('#subscription-result')).toBeVisible();
+  await expect(page.locator('#subscription-result [data-first]')).toContainText(
+    'Tu primera entrega',
+  );
+  expect(page.url()).not.toContain('alta=');
+  let data = await readData();
+  expect(data.subscriptions).toHaveLength(1);
+  expect(data.subscriptions[0]).toMatchObject({
+    quantity: 2,
+    frequency: 'biweekly',
+    payment: 'card',
+    status: 'ACTIVE',
+  });
+  expect(data.orders).toHaveLength(1);
+  expect(data.orders[0]).toMatchObject({
+    status: 'CONFIRMED',
+    total: 1000,
+    payment: { method: 'card', status: 'DUE' },
+  });
+  await page.locator('#subscription-result [data-manage]').click();
+  await expect(page.locator('.manage-summary')).toContainText('Visa ···· 4242');
+
+  // The owner changes it, with this week's order.
+  await page.goto('/gestio/pa-fix');
+  await page.getByLabel('Contraseña').fill('e2e-password-local');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  const card = page.locator('#panfijo .admin-orders li', {
+    hasText: 'Ana Prueba',
+  });
+  await expect(card).toContainText('Tarjeta automática');
+  await card.locator('summary', { hasText: 'Modificar' }).click();
+  await card.getByLabel('La de cada semana').selectOption('1');
+  await card.getByLabel('Banana bread').selectOption('1');
+  await card.getByLabel('Aceitunas negras y romero').first().selectOption('1');
+  await card.getByLabel('Frecuencia').selectOption('weekly');
+  const audit = await new AxeBuilder({ page }).analyze();
+  expect(audit.violations).toEqual([]);
+  await card.getByRole('button', { name: /Guardar el pan fijo/ }).click();
+  await expect(page.locator('#panfijo .admin-notice')).toContainText(
+    'también su pedido de esta semana',
+  );
+  data = await readData();
+  expect(data.subscriptions[0]).toMatchObject({
+    quantity: 1,
+    banana: 1,
+    extras: { kalamata: 1 },
+    frequency: 'weekly',
+    payment: 'card',
+  });
+  expect(data.orders[0]).toMatchObject({
+    total: 1950,
+    payment: { method: 'card', status: 'DUE' },
+  });
+  await card.getByRole('button', { name: 'Saltar la próxima' }).click();
+  await expect(page.locator('#panfijo .admin-notice')).toContainText(
+    'se salta la próxima entrega',
+  );
+  expect((await readData()).orders[0].status).toBe('CANCELLED');
+});
+
+test('pa fix with any bread of the menu, straight from an order or by hand', async ({
+  page,
+  request,
+}) => {
+  const day = await openDay(request);
+  await page.goto('/es/pan-fijo?plan=custom');
+  const form = page.locator('#subscription-form');
+  await expect(page.locator('#sub-quantity')).toBeVisible();
+  await page.locator('#sub-quantity').selectOption('1');
+  await page.locator('#sub-kalamata').selectOption('1');
+  await page.locator('#sub-croissant').selectOption('2');
+  // Two pieces of pa de coca are a pack: 4,50 €.
+  await page.locator('#sub-pa_de_coca').selectOption('2');
+  await expect(page.locator('#sub-total')).toContainText('20,40');
+  const audit = await new AxeBuilder({ page }).analyze();
+  expect(audit.violations).toEqual([]);
+  await form.locator(`input[name=day][value=${day}]`).check({ force: true });
+  await form.locator('input[value=pickup]').check({ force: true });
+  await form.locator('input[value=cash]').check({ force: true });
+  await page.locator('#sub-name').fill('Ana Prueba');
+  await page.locator('#sub-email').fill('ana@example.com');
+  await page.locator('#sub-phone').fill('612345678');
+  await page.locator('input[name=terms]').check();
+  await page.locator('input[name=privacy]').check();
+  await form.locator('button[type=submit]').click();
+  await expect(page.locator('#subscription-result')).toBeVisible();
+  const data = await readData();
+  expect(data.subscriptions[0].extras).toEqual({
+    kalamata: 1,
+    croissant: 2,
+    pa_de_coca_pack: 1,
+  });
+  expect(data.orders[0].total).toBe(2040);
+  await page.locator('#subscription-result [data-manage]').click();
+  await expect(page.locator('.manage-summary')).toContainText(
+    '1 × Aceitunas negras y romero',
+  );
+});
+
 test('a pa fix for the other day waits for a bake of its own day', async ({
   page,
   request,
@@ -1193,6 +1347,9 @@ test('a pa fix for the other day waits for a bake of its own day', async ({
     .check({ force: true });
   await page
     .locator('#subscription-form input[value=pickup]')
+    .check({ force: true });
+  await page
+    .locator('#subscription-form input[name=payment][value=cash]')
     .check({ force: true });
   await page.locator('#sub-name').fill('Oficina Prova');
   await page.locator('#sub-email').fill('oficina@example.com');
@@ -1346,7 +1503,7 @@ test('owner panel lists pa fix subscribers and can pause, resume and cancel them
     },
   });
   expect(joined.status()).toBe(201);
-  await page.goto('/gestio/clientes');
+  await page.goto('/gestio/pa-fix');
   await page.getByLabel('Contraseña').fill('e2e-password-local');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.locator('#panfijo-title')).toContainText('1 activos');

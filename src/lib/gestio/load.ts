@@ -14,10 +14,11 @@ import { funnelEmailCounts } from '../funnel';
 import { emailOverview } from '../email-admin';
 import {
   listSubscriptions,
+  openOrderOf,
   standingCandidates,
   subscriptionStats,
 } from '../subscriptions';
-import { phoneKey } from '../domain';
+import { phoneKey, type Order } from '../domain';
 import { allOrders } from './store';
 import { bakeToShow } from './phase';
 
@@ -65,26 +66,35 @@ export async function previousOrders(data: BakeData) {
 }
 
 export async function loadCustomers() {
-  const [orders, prepay, subs, standing, candidates] = await Promise.all([
+  const [orders, prepay, subs] = await Promise.all([
     allOrders(),
     prepayList().catch(() => []),
     listSubscriptions(),
-    subscriptionStats(),
-    standingCandidates(),
   ]);
   return {
     orders,
     prepay,
-    subs,
-    standing,
-    candidates,
     prepayPhones: new Set(prepay.map((p) => p.phone)),
     standingPhones: new Set(
       subs
-        .filter((s) => s.status !== 'CANCELLED')
+        .filter((s) => s.status === 'ACTIVE' || s.status === 'PAUSED')
         .map((s) => phoneKey(s.phone)),
     ),
   };
+}
+
+export async function loadStanding() {
+  const [subs, standing, candidates] = await Promise.all([
+    listSubscriptions(),
+    subscriptionStats(),
+    standingCandidates(),
+  ]);
+  const open = new Map<string, Order>();
+  for (const s of subs.filter((s) => s.status === 'ACTIVE')) {
+    const found = await openOrderOf(s);
+    if (found) open.set(s.id, found.order);
+  }
+  return { subs, standing, candidates, open };
 }
 
 export async function loadNumbers() {

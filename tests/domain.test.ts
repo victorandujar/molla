@@ -634,7 +634,10 @@ test('pa fix and cancellation emails carry one-click private links', () => {
     welcome.text,
     new RegExp(`/subscripcio\\?token=${manage}&lang=es`),
   );
-  assert.match(subscriptionWelcome(sub, '').html, /empezarás con la próxima/);
+  assert.match(
+    subscriptionWelcome(sub, '').html,
+    /Empezarás con la próxima hornada de tu día/,
+  );
   assert.match(subscriptionFull(sub).html, /no ha quedado sitio/);
 });
 test('first-order emails carry the pa fix voucher, never a banana bread gift', () => {

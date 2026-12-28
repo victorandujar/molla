@@ -20,7 +20,11 @@ import {
   PASTRY_MAX_PER_ORDER,
   PASTRY_UNITS_PER_BAKE,
   extraBreadIds,
+  breadIds,
   isPack,
+  priceFor,
+  products,
+  standingPlans,
   type ExtraBreadId,
 } from './config';
 export type { Lang };
@@ -38,7 +42,16 @@ export type OrderPayment = {
   // Mollie's payment id (tr_…).
   id?: string;
   paidAt?: string;
+  // Pa fix by card only. `failed`: the card was refused, so this order is
+  // paid on delivery instead. `claimedAt`: when its charge was started.
+  failed?: boolean;
+  claimedAt?: string;
 };
+// Paid, or about to be charged on its own, by card: nothing to collect at
+// the door. A pa fix order by card is DUE until its bake closes.
+export const onCard = (o: Pick<Order, 'payment'>) =>
+  o.payment?.method === 'card' &&
+  ['DUE', 'PENDING', 'PAID'].includes(o.payment.status);
 export const paidOnline = (o: Pick<Order, 'payment'>) =>
   o.payment?.method === 'card' && o.payment.status === 'PAID';
 // A one-off order may come without an email: the customer is then keyed by
@@ -273,6 +286,52 @@ export function assertOven(baked: number, adding: number) {
   if (adding > 0 && baked + adding > OVEN_MAX_BREADS)
     throw new AppError('capacity');
 }
+// Besides the weekly loaf and the banana bread, a pa fix can carry anything
+// on the menu: each product with its field in the order form.
+export const standingExtras = products
+  .filter(
+    (p) =>
+      p.id !== 'clasica' &&
+      [...breadIds, 'croissant', 'pain-au-chocolat'].includes(p.id),
+  )
+  .map((p) => ({
+    product: p.id as string,
+    field:
+      (
+        {
+          'masa-madre': 'sourdough',
+          integral: 'wholegrain',
+          'pain-au-chocolat': 'pain',
+        } as Record<string, string>
+      )[p.id] ?? p.id,
+    available: p.available as boolean,
+  })) as { product: string; field: StandingField; available: boolean }[];
+export type StandingField =
+  'sourdough' | 'wholegrain' | 'croissant' | 'pain' | ExtraBreadId;
+export type StandingExtras = Partial<Record<StandingField, number>>;
+export type StandingItems = {
+  quantity: number;
+  banana: number;
+  extras?: StandingExtras;
+};
+// Only what it has, with loose pa de coca pieces paired into packs.
+export const cleanExtras = (extras: StandingExtras = {}): StandingExtras => {
+  const paired = pairPacks({ ...extras });
+  return Object.fromEntries(
+    standingExtras
+      .filter((e) => (paired[e.field] ?? 0) > 0)
+      .map((e) => [e.field, paired[e.field]]),
+  );
+};
+const standingExtraFields = Object.fromEntries(
+  standingExtras.map((e) => [
+    e.field,
+    z.coerce.number().int().min(0).max(4).default(0),
+  ]),
+) as Record<StandingField, z.ZodDefault<z.ZodCoercedNumber>>;
+// Loaves of one delivery that take a banneton (the bake's capacity).
+export const standingLoaves = (o: StandingItems) =>
+  bannetonOf({ quantity: o.quantity, ...o.extras });
 // A standing order: the same bread every week (or every other week).
 export const subscriptionSchema = z
   .object({
@@ -281,6 +340,9 @@ export const subscriptionSchema = z
     banana: z.coerce.number().int().min(0).max(4).default(0),
     frequency: z.enum(['weekly', 'biweekly']).default('weekly'),
     day: z.enum(['wed', 'sat']).default('sat'),
+    // Card: authorised once, charged at each bake's close.
+    payment: z.enum(['card', 'cash']).default('cash'),
+    ...standingExtraFields,
     ...deliveryFields,
     terms: z.literal('yes', { error: 'terms' }),
     privacy: z.literal('yes', { error: 'privacy' }),
@@ -288,10 +350,27 @@ export const subscriptionSchema = z
     source: z.enum(sources).default('direct'),
     lang,
   })
-  .refine((o) => o.quantity + o.banana > 0, {
+  .transform((o) => {
+    const extras: StandingExtras = {};
+    const rest: Record<string, unknown> = { ...o };
+    for (const { field } of standingExtras) {
+      extras[field] = o[field];
+      delete rest[field];
+    }
+    return {
+      ...(rest as Omit<typeof o, StandingField>),
+      extras: cleanExtras(extras),
+    };
+  })
+  .refine((o) => o.quantity + o.banana + Object.keys(o.extras).length > 0, {
     message: 'empty',
     path: ['quantity'],
   })
+  .refine(
+    (o) =>
+      loavesOf({ quantity: o.quantity, ...o.extras }) <= BREAD_MAX_PER_ORDER,
+    { message: 'capacity', path: ['quantity'] },
+  )
   .refine((o) => o.delivery === 'pickup' || townById(o.town), {
     message: 'town',
     path: ['town'],
@@ -316,13 +395,32 @@ export const subscriptionSchema = z
       standingSubtotal(o) >= BARCELONA_MINIMUM,
     { message: 'barcelonaMinimum', path: ['quantity'] },
   );
-// What one "pa fix" delivery costs in products (weekly loaves + banana bread).
-export const standingSubtotal = (o: { quantity: number; banana: number }) =>
+// What one "pa fix" delivery costs in products.
+export const standingSubtotal = (o: StandingItems) =>
   o.quantity * WEEKLY_LOAF_PRICE_CENTS +
   bananaSplit(o.banana).whole * BANANA_WHOLE_PRICE_CENTS +
-  bananaSplit(o.banana).half * BANANA_HALF_PRICE_CENTS;
+  bananaSplit(o.banana).half * BANANA_HALF_PRICE_CENTS +
+  standingExtras.reduce(
+    (n, e) => n + (o.extras?.[e.field] ?? 0) * priceFor(e.product),
+    0,
+  );
 export type SubscriptionInput = z.infer<typeof subscriptionSchema>;
-export type SubscriptionStatus = 'ACTIVE' | 'PAUSED' | 'CANCELLED';
+// A plan card posts its id («2-0»); the server reads the breads from it, so
+// it works without JavaScript and ignores the rows of «a tu medida».
+export const withPlan = (form: Record<string, unknown>) => {
+  const plan = standingPlans.find((p) => p.id === form.plan);
+  if (!plan) return form;
+  const none = Object.fromEntries(standingExtras.map((e) => [e.field, 0]));
+  return {
+    ...form,
+    ...none,
+    ...plan.extras,
+    quantity: plan.quantity,
+    banana: plan.banana,
+  };
+};
+// PENDING: waiting for the card to be authorised; it places no orders.
+export type SubscriptionStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'CANCELLED';
 // "Pa fix" runs on the Wednesday or the Saturday bake (one day each).
 export type StandingDay = 'wed' | 'sat';
 export const standingDayOf = (sub: { day?: StandingDay }): StandingDay =>
@@ -342,6 +440,8 @@ export type Subscription = {
   lang: Lang;
   quantity: number;
   banana: number;
+  // The rest of the menu. Older demo rows lack it.
+  extras?: StandingExtras;
   delivery: 'home' | 'pickup';
   town: string;
   address: string;
@@ -351,6 +451,14 @@ export type Subscription = {
   status: SubscriptionStatus;
   // Upcoming bakes the customer asked to skip before they exist.
   skipRemaining: number;
+  // How it is paid. Older demo rows lack it: on delivery.
+  payment?: 'cash' | 'card';
+  // Mollie's ids (cst_…, mdt_…) and what to show of the card («Visa ···· 4242»).
+  mollieCustomerId?: string | null;
+  mandateId?: string | null;
+  cardLabel?: string | null;
+  // The 0 € payment that is authorising a card right now.
+  setupPaymentId?: string | null;
   // Last bake already handled, so a repeated job never doubles an order.
   lastBakeId: string | null;
   source: string;

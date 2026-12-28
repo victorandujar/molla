@@ -16,6 +16,7 @@ import {
   type Weight,
   PASTRY_MAX_PER_ORDER,
   LOAF_MAX_PER_ORDER,
+  standingPlans,
   standingVoucher,
   googleReviews,
   baseExtraIds,
@@ -34,7 +35,12 @@ import {
 import { localeOf } from '../lib/messages';
 import { cardEnabled } from '../lib/payments';
 import { currentBake, type ActiveBake } from '../lib/store';
-import { bakeState, earlyBakesOpen, publicStock } from '../lib/domain';
+import {
+  bakeState,
+  earlyBakesOpen,
+  publicStock,
+  standingSubtotal,
+} from '../lib/domain';
 import {
   BARCELONA_MINIMUM,
   FREE_SHIPPING_BAIX,
@@ -242,6 +248,8 @@ const state = unavailable
     ? bakeState(current, current.reserved)
     : 'UPCOMING';
 const open = state === 'OPEN';
+// The pa fix can be paid by card, charged on its own.
+const fixCard = cardEnabled();
 const statusLabel = t.status[state];
 const canSubmit = isDemo || launchReady;
 const loaf = productById('clasica')!;
@@ -726,6 +734,9 @@ const jsonLd = [
             →
           </span>
         </a>
+        <a class="stub-fix" href="#pa-fix">
+          {t.fix.hero(money(loaf.price))} <span aria-hidden="true">↓</span>
+        </a>
         <p class="stub-where">{t.hero.terms}</p>
         <XmasStubs
           lang={lang}
@@ -1084,6 +1095,114 @@ const jsonLd = [
           </details>
         </div>
       </div>
+    </section>
+
+    <!-- El Pa fix: tria pla, freqüència i dia aquí mateix i segueix a l'alta -->
+    <section class="fix-home" aria-labelledby="fix-title">
+      <details id="pa-fix" data-fix data-place="fix">
+        <summary>
+          <span class="wrap fix-poster">
+            <span class="fix-kicker">{t.fix.kicker}</span>
+            <h2 id="fix-title">
+              {t.fix.h2a} <em>{t.fix.h2b}</em>
+            </h2>
+            <span class="fix-lead">{t.fix.lead(money(loaf.price))}</span>
+            <span class="button button-orange fix-open">
+              <span class="when-closed">{t.fix.open}</span>
+              <span class="when-open">{t.fix.close}</span>
+              <i aria-hidden="true"></i>
+            </span>
+          </span>
+        </summary>
+        <div class="wrap fix-home-grid">
+          <div class="fix-home-copy">
+            <p>{fixCard ? t.fix.introCard : t.fix.intro}</p>
+            <ul class="fix-facts">
+              {t.fix.facts(money(loaf.price)).map((fact) => (
+                <li>{fact}</li>
+              ))}
+            </ul>
+            {standingVoucher.active && (
+              <p class="fix-voucher">{t.fix.voucher}</p>
+            )}
+          </div>
+          <form
+            class="fix-config"
+            method="get"
+            action={`${routes.standing[lang]}#alta-pa-fix`}
+            data-fix-config
+          >
+            <fieldset class="size-choice fix-choice">
+              <legend>{t.fix.plan}</legend>
+              {standingPlans.map((p, i) => (
+                <label>
+                  <input
+                    type="radio"
+                    name="plan"
+                    value={p.id}
+                    data-price={standingSubtotal(p)}
+                    checked={i === 0}
+                  />
+                  <span>
+                    <strong>{t.fix.plans[i]}</strong>
+                    <em>{money(standingSubtotal(p))}</em>
+                  </span>
+                </label>
+              ))}
+              <label>
+                <input
+                  type="radio"
+                  name="plan"
+                  value="custom"
+                  data-label={t.fix.byChoice}
+                />
+                <span>
+                  <strong>{t.fix.custom}</strong>
+                  <em>{t.fix.customHint}</em>
+                </span>
+              </label>
+            </fieldset>
+            <fieldset class="size-choice fix-choice">
+              <legend>{t.fix.often}</legend>
+              <label>
+                <input type="radio" name="frequency" value="weekly" checked />
+                <span>
+                  <strong>{t.fix.weekly}</strong>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="frequency" value="biweekly" />
+                <span>
+                  <strong>{t.fix.biweekly}</strong>
+                </span>
+              </label>
+            </fieldset>
+            <fieldset class="size-choice fix-choice">
+              <legend>{t.fix.day}</legend>
+              <label>
+                <input type="radio" name="day" value="wed" />
+                <span>
+                  <strong>{t.fix.wed}</strong>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="day" value="sat" checked />
+                <span>
+                  <strong>{t.fix.sat}</strong>
+                </span>
+              </label>
+            </fieldset>
+            <p class="fix-price">
+              <span>{t.fix.per}</span>
+              <output>{money(standingSubtotal(standingPlans[0]!))}</output>
+            </p>
+            <button class="button button-orange full" type="submit">
+              {t.fix.start} <span aria-hidden="true">→</span>
+            </button>
+            <p class="fix-fine">{fixCard ? t.fix.fineCard : t.fix.fine}</p>
+          </form>
+        </div>
+      </details>
     </section>
 
     <!-- 3 · 35 hores en una pantalla: la massa puja i s'omple d'alvèols -->

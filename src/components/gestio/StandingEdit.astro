@@ -1,0 +1,129 @@
+---
+// Changing a pa fix for a customer who asked: what, how often, which day,
+// where, their details and how they pay. The same rules as the sign-up.
+import StandingBreads from '../StandingBreads.astro';
+import { deliveryTowns } from '../../lib/delivery';
+import { standingDayOf, type Subscription } from '../../lib/domain';
+interface Props {
+  sub: Subscription;
+  open?: boolean;
+}
+const { sub: s, open = false } = Astro.props;
+const id = (name: string) => `s-${s.id}-${name}`;
+---
+
+<details open={open}>
+  <summary>Modificar…</summary>
+  <form method="post" class="admin-manual-form">
+    <input type="hidden" name="action" value="sub-edit" />
+    <input type="hidden" name="sub" value={s.id} />
+    <StandingBreads lang="es" prefix={`s-${s.id}`} value={s} all />
+    <div class="form-columns">
+      <div class="field">
+        <label for={id('frequency')}>Frecuencia</label>
+        <select id={id('frequency')} name="frequency">
+          <option value="weekly">Cada semana</option>
+          <option value="biweekly" selected={s.frequency === 'biweekly'}>
+            Cada dos semanas
+          </option>
+        </select>
+      </div>
+      <div class="field">
+        <label for={id('day')}>Día</label>
+        <select id={id('day')} name="day">
+          <option value="wed">Miércoles</option>
+          <option value="sat" selected={standingDayOf(s) === 'sat'}>
+            Sábado
+          </option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for={id('delivery')}>Entrega</label>
+      <select id={id('delivery')} name="delivery">
+        <option value="home">A domicilio</option>
+        <option value="pickup" selected={s.delivery === 'pickup'}>
+          Recogida en Sant Boi
+        </option>
+      </select>
+    </div>
+    <div class="form-columns">
+      <div class="field">
+        <label for={id('town')}>Municipio (a domicilio)</label>
+        <select id={id('town')} name="town">
+          <option value="">—</option>
+          {deliveryTowns.map((t) => (
+            <option value={t.id} selected={t.id === s.town}>
+              {t.name}
+              {t.zone === 4 ? ' · solo sábados' : ''}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
+        <label for={id('address')}>Dirección (a domicilio)</label>
+        <input
+          id={id('address')}
+          name="address"
+          maxlength="160"
+          value={s.address}
+        />
+      </div>
+    </div>
+    <div class="form-columns">
+      <div class="field">
+        <label for={id('name')}>Nombre</label>
+        <input id={id('name')} name="name" required value={s.name} />
+      </div>
+      <div class="field">
+        <label for={id('phone')}>Teléfono</label>
+        <input
+          id={id('phone')}
+          name="phone"
+          type="tel"
+          required
+          value={s.phone}
+        />
+      </div>
+    </div>
+    <div class="field">
+      <label for={id('email')}>Email</label>
+      <input
+        id={id('email')}
+        name="email"
+        type="email"
+        required
+        value={s.email}
+      />
+    </div>
+    {s.mandateId ? (
+      <div class="field">
+        <label for={id('payment')}>Pago</label>
+        <select id={id('payment')} name="payment">
+          <option value="card">Tarjeta automática ({s.cardLabel})</option>
+          <option value="cash" selected={s.payment !== 'card'}>
+            Al entregar
+          </option>
+        </select>
+      </div>
+    ) : (
+      <p class="admin-meta">
+        Paga al entregar. Para pasar a tarjeta, la pone el cliente desde su
+        enlace privado (aquí abajo, o en cada email que recibe).
+      </p>
+    )}
+    {s.status === 'ACTIVE' && (
+      <label class="consent">
+        <input type="checkbox" name="apply" value="yes" checked />
+        <span>Cambiar también el pedido de esta semana, si sigue abierto</span>
+      </label>
+    )}
+    <label class="consent">
+      <input type="checkbox" name="notify" value="yes" checked />
+      <span>Avisar al cliente por email</span>
+    </label>
+    <button class="button full" type="submit">
+      Guardar el pan fijo de {s.name}
+    </button>
+  </form>
+</details>

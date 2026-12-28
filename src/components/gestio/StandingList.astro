@@ -4,13 +4,17 @@ import StandingGoal from './StandingGoal.astro';
 import StandingCard from './StandingCard.astro';
 import Notice from './Notice.astro';
 import type { subscriptionStats } from '../../lib/subscriptions';
-import type { Subscription } from '../../lib/domain';
+import type { Order, Subscription } from '../../lib/domain';
 interface Props {
   subs: Subscription[];
   standing: Awaited<ReturnType<typeof subscriptionStats>>;
+  // This week's order of each one, while it can still be changed.
+  open: Map<string, Order>;
   notice: string;
+  // The one whose change was refused: its form stays open.
+  editing: string | null;
 }
-const { subs, standing, notice } = Astro.props;
+const { subs, standing, open, notice, editing } = Astro.props;
 ---
 
 <section id="panfijo" aria-labelledby="panfijo-title">
@@ -21,9 +25,13 @@ const { subs, standing, notice } = Astro.props;
   <StandingGoal subs={subs} />
   <Notice text={notice} />
   {subs.length === 0 && <p>Todavía no hay nadie con pan fijo.</p>}
+  <p class="admin-meta">
+    Si un cliente te escribe para cambiar algo, ábrelo aquí con «Modificar». Los
+    que pagan con tarjeta se cobran solos al cerrar cada hornada.
+  </p>
   <ul class="admin-orders">
     {subs.map((s) => (
-      <StandingCard sub={s} />
+      <StandingCard sub={s} order={open.get(s.id)} editing={s.id === editing} />
     ))}
   </ul>
 </section>

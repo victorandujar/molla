@@ -1934,3 +1934,179 @@
 .site-header.is-float .langs a:hover {
   color: var(--ink);
 }
+
+/* El Pa fix a la portada: un cartell cobalt que s'obre en tocar-lo i ensenya
+   el configurador; tancat, ocupa poc. */
+.fix-home {
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.fix-home summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+}
+.fix-home summary::-webkit-details-marker {
+  display: none;
+}
+.fix-home summary:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: -6px;
+}
+.fix-poster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px clamp(24px, 4vw, 64px);
+  align-items: center;
+  padding-block: clamp(32px, 4vw, 56px);
+}
+.fix-kicker {
+  grid-column: 1 / -1;
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.fix-home h2 {
+  font-size: clamp(38px, 5vw, 76px);
+}
+.fix-home h2 em {
+  color: var(--orange);
+}
+.fix-lead {
+  grid-column: 1;
+  font-size: clamp(16.5px, 1.3vw, 19px);
+  line-height: 1.5;
+  color: var(--on-cobalt);
+}
+.fix-open {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  gap: 14px;
+}
+/* The plus that turns into a minus: this opens. */
+.fix-open i {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.fix-open i::before,
+.fix-open i::after {
+  content: '';
+  position: absolute;
+  inset: 7px 0;
+  background: currentColor;
+  transition: transform 0.3s ease;
+}
+.fix-open i::after {
+  transform: rotate(90deg);
+}
+details[open] > summary .fix-open i::after {
+  transform: none;
+}
+.fix-home summary:hover .fix-open {
+  background: var(--paper);
+  color: var(--cobalt);
+}
+.fix-home .when-open,
+.fix-home details[open] .when-closed {
+  display: none;
+}
+.fix-home details[open] .when-open {
+  display: inline;
+}
+.fix-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: start;
+  padding-bottom: clamp(48px, 6vw, 96px);
+}
+.fix-home-copy > p:not(.fix-voucher) {
+  max-width: 44ch;
+  margin-top: 0;
+  font-size: clamp(17px, 1.3vw, 19px);
+  line-height: 1.55;
+  color: var(--on-cobalt);
+}
+.fix-config {
+  padding: clamp(20px, 2.6vw, 36px);
+  background: var(--paper);
+  color: var(--ink);
+}
+.fix-config .size-choice:first-child {
+  margin-top: 0;
+}
+.fix-choice label {
+  flex: 1 1 calc(50% - 10px);
+}
+.fix-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 26px 0 16px;
+  padding-top: 16px;
+  border-top: 1.5px solid var(--line-strong);
+}
+.fix-price output {
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+.fix-fine {
+  margin-top: 14px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.alive-bake .stub-fix {
+  flex: 1 1 100%;
+  padding: 12px 16px;
+  box-shadow: inset 0 0 0 2px var(--cobalt);
+  font-size: 16.5px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  color: var(--cobalt);
+}
+.alive-bake .stub-fix:hover {
+  background: var(--cobalt);
+  color: var(--paper);
+}
+.fix-config .size-choice label > span,
+#subscription-form .size-choice label > span {
+  align-content: start;
+}
+@media (max-width: 900px) {
+  .fix-poster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fix-open {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .fix-home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fix-choice label > span {
+  min-width: 0;
+  height: 100%;
+}
+.fix-choice strong {
+  font-size: 16px;
+}
+
+.fix-home .fix-voucher {
+  color: var(--paper);
+}
+/* The FAQ indents the text of every <details>: not this one. */
+.fix-home details p:not(.fix-voucher) {
+  padding-inline: 0;
+  padding-bottom: 0;
+}

@@ -1,6 +1,6 @@
 import { brand, money } from './config';
+import { standingLines } from './standing-items';
 import {
-  bananaSplit,
   bakeStandingDay,
   giftCroissants,
   hasMailbox,
@@ -8,6 +8,7 @@ import {
   type StandingDay,
   orderSummary,
   type Lang,
+  onCard,
   paidOnline,
   type Order,
   type Subscription,
@@ -90,6 +91,7 @@ const copy = {
     payLater: 'pago al recoger',
     payOnDelivery: 'pago al recibirlo',
     paidCard: 'pagado con tarjeta',
+    cardAuto: 'se cobra en tu tarjeta al cerrar los pedidos',
     bizumLater: 'pago con Bizum al recoger',
     bizumOnDelivery: 'pago con Bizum al recibirlo',
     reminderPaidPickup:
@@ -133,10 +135,25 @@ const copy = {
     welcomeIntro: (first: string) =>
       first
         ? `Tu primera entrega es el ${first}. Desde ahí, cada semana preparo tu pan sin que tengas que reservar nada.`
-        : 'Esta semana la hornada ya está completa: empezarás con la próxima. Desde ahí, cada semana preparo tu pan sin que tengas que reservar nada.',
+        : 'Empezarás con la próxima hornada de tu día. Desde ahí, cada semana preparo tu pan sin que tengas que reservar nada.',
     welcomeButton: 'Gestionar mi pan fijo →',
     welcomeHow: (day: StandingDay) =>
-      `Cuando quieras, desde ese enlace puedes saltar una semana, pausarlo o darte de baja con un solo clic. Cada semana te aviso por email, y tienes hasta ${standingWords.es.until[day]} a las 20:00 para saltar la entrega. Pagas al recibirlo; nunca se cobra nada por adelantado.`,
+      `Cuando quieras, desde ese enlace puedes saltar una semana, pausarlo o darte de baja con un solo clic. Cada semana te aviso por email, y tienes hasta ${standingWords.es.until[day]} a las 20:00 para saltar la entrega.`,
+    payHow: {
+      cash: 'Pagas cada entrega al recibirla, en efectivo o con Bizum.',
+      card: (card: string) =>
+        `Pagas con tarjeta (${card}): cada entrega se cobra sola cuando cierro los pedidos. Si la saltas antes, no se cobra nada.`,
+    },
+    paying: 'Pago',
+    changedSubject: 'He cambiado tu pan fijo',
+    changedHeading: 'Tu pan fijo, cambiado.',
+    changedIntro:
+      'Así queda a partir de ahora. Si algo no cuadra, responde a este email.',
+    chargeSubject: 'No he podido cobrar tu pan fijo',
+    chargeHeading: 'Tu tarjeta no ha pasado.',
+    chargeIntro: (total: string) =>
+      `No he podido cobrar ${total} de tu pan fijo. No pasa nada: te lo preparo igual y me lo pagas al recibirlo, en efectivo o con Bizum. Para las próximas, vuelve a poner tu tarjeta desde este enlace.`,
+    chargeButton: 'Actualizar mi tarjeta →',
     plan: 'Tu pan fijo',
     frequency: 'Frecuencia',
     weekly: 'Cada sábado',
@@ -202,6 +219,7 @@ const copy = {
     payLater: 'pagament en recollir',
     payOnDelivery: 'pagament en rebre-la',
     paidCard: 'pagat amb targeta',
+    cardAuto: 'es cobra a la teva targeta en tancar les comandes',
     bizumLater: 'pagament amb Bizum en recollir',
     bizumOnDelivery: 'pagament amb Bizum en rebre-la',
     reminderPaidPickup:
@@ -245,10 +263,25 @@ const copy = {
     welcomeIntro: (first: string) =>
       first
         ? `La teva primera entrega és ${first}. A partir d’aquí, cada setmana et preparo el pa sense que hagis de reservar res.`
-        : 'Aquesta setmana la fornada ja està completa: començaràs amb la propera. A partir d’aquí, cada setmana et preparo el pa sense que hagis de reservar res.',
+        : 'Començaràs amb la propera fornada del teu dia. A partir d’aquí, cada setmana et preparo el pa sense que hagis de reservar res.',
     welcomeButton: 'Gestionar el meu pa fix →',
     welcomeHow: (day: StandingDay) =>
-      `Quan vulguis, des d’aquest enllaç pots saltar una setmana, pausar-lo o donar-te de baixa amb un sol clic. Cada setmana t’aviso per correu, i tens fins ${standingWords.ca.until[day]} a les 20:00 per saltar l’entrega. Pagues en rebre’l; mai es cobra res per avançat.`,
+      `Quan vulguis, des d’aquest enllaç pots saltar una setmana, pausar-lo o donar-te de baixa amb un sol clic. Cada setmana t’aviso per correu, i tens fins ${standingWords.ca.until[day]} a les 20:00 per saltar l’entrega.`,
+    payHow: {
+      cash: 'Pagues cada entrega en rebre-la, en efectiu o amb Bizum.',
+      card: (card: string) =>
+        `Pagues amb targeta (${card}): cada entrega es cobra sola quan tanco les comandes. Si la saltes abans, no es cobra res.`,
+    },
+    paying: 'Pagament',
+    changedSubject: 'He canviat el teu pa fix',
+    changedHeading: 'El teu pa fix, canviat.',
+    changedIntro:
+      'Així queda a partir d’ara. Si alguna cosa no quadra, respon aquest correu.',
+    chargeSubject: 'No he pogut cobrar el teu pa fix',
+    chargeHeading: 'La teva targeta no ha passat.',
+    chargeIntro: (total: string) =>
+      `No he pogut cobrar ${total} del teu pa fix. No passa res: te’l preparo igualment i me’l pagues en rebre’l, en efectiu o amb Bizum. Per a les properes, torna a posar la targeta des d’aquest enllaç.`,
+    chargeButton: 'Actualitzar la targeta →',
     plan: 'El teu pa fix',
     frequency: 'Freqüència',
     weekly: 'Cada dissabte',
@@ -316,6 +349,7 @@ const copy = {
     payLater: 'pay on pickup',
     payOnDelivery: 'pay on delivery',
     paidCard: 'paid by card',
+    cardAuto: 'charged to your card when orders close',
     bizumLater: 'pay with Bizum on pickup',
     bizumOnDelivery: 'pay with Bizum on delivery',
     reminderPaidPickup:
@@ -361,10 +395,25 @@ const copy = {
     welcomeIntro: (first: string) =>
       first
         ? `Your first delivery is on ${first}. From then on, every week I make your bread without you having to order anything.`
-        : 'This week’s bake is already full: you’ll start with the next one. From then on, every week I make your bread without you having to order anything.',
+        : 'You’ll start with the next bake of your day. From then on, every week I make your bread without you having to order anything.',
     welcomeButton: 'Manage my weekly bread →',
     welcomeHow: (day: StandingDay) =>
-      `Whenever you like, from that link you can skip a week, pause it or cancel with a single click. I’ll email you every week, and you have until ${standingWords.en.until[day]} at 20:00 to skip the delivery. You pay when you get it; nothing is ever charged in advance.`,
+      `Whenever you like, from that link you can skip a week, pause it or cancel with a single click. I’ll email you every week, and you have until ${standingWords.en.until[day]} at 20:00 to skip the delivery.`,
+    payHow: {
+      cash: 'You pay for each delivery when you get it, in cash or with Bizum.',
+      card: (card: string) =>
+        `You pay by card (${card}): each delivery is charged on its own when I close orders. If you skip it before then, nothing is charged.`,
+    },
+    paying: 'Payment',
+    changedSubject: 'I’ve changed your weekly bread',
+    changedHeading: 'Your weekly bread, changed.',
+    changedIntro:
+      'This is how it stands from now on. If something looks wrong, reply to this email.',
+    chargeSubject: 'I couldn’t charge your weekly bread',
+    chargeHeading: 'Your card didn’t go through.',
+    chargeIntro: (total: string) =>
+      `I couldn’t charge ${total} for your weekly bread. No problem: I’ll make it anyway and you can pay when you get it, in cash or with Bizum. For the next ones, add your card again from this link.`,
+    chargeButton: 'Update my card →',
     plan: 'Your weekly bread',
     frequency: 'Frequency',
     weekly: 'Every Saturday',
@@ -578,6 +627,7 @@ ${brand.name}`;
 // How the order is paid, for the owner.
 export function ownerPay(o: Order) {
   if (paidOnline(o)) return 'PAGADO con tarjeta';
+  if (onCard(o)) return 'se cobra sola en su tarjeta al cierre';
   const when = o.delivery ? 'en la entrega' : 'al recoger';
   return o.payment?.method === 'bizum'
     ? `a cobrar por Bizum ${when}`
@@ -587,13 +637,15 @@ export function ownerPay(o: Order) {
 function payWord(o: Order) {
   const t = copy[langOf(o)];
   if (paidOnline(o)) return t.paidCard;
+  if (onCard(o)) return t.cardAuto;
   if (o.payment?.method === 'bizum')
     return o.delivery ? t.bizumOnDelivery : t.bizumLater;
   return o.delivery ? t.payOnDelivery : t.payLater;
 }
 function reminderLine(o: Order) {
   const t = copy[langOf(o)];
-  if (paidOnline(o))
+  // Charged at the close, before this email goes out.
+  if (onCard(o))
     return o.delivery ? t.reminderPaidDelivery : t.reminderPaidPickup;
   return o.delivery ? t.reminderDelivery : t.reminderIntro;
 }
@@ -719,7 +771,7 @@ export function reminderHtml(o: Order) {
   const t = copy[lang];
   const content =
     intro(t.reminderKicker, esc(t.reminderHeading(o)), reminderLine(o)) +
-    pickupBlock(o, paidOnline(o) ? t.paidCard : t.toPay.toLowerCase()) +
+    pickupBlock(o, onCard(o) ? t.paidCard : t.toPay.toLowerCase()) +
     closing('', t.reminderCancel);
   return layout(
     lang,
@@ -902,13 +954,7 @@ export function ownerHtml(o: Order) {
 const planRows = (sub: Subscription): [string, string][] => {
   const lang = sub.lang;
   const t = copy[lang];
-  const names = ui[lang].catalog;
-  const { whole, half } = bananaSplit(sub.banana);
-  const items = [
-    sub.quantity ? `${sub.quantity} × ${names.loaf}` : '',
-    whole ? `${whole} × ${names.bananaWhole}` : '',
-    half ? `${half} × ${names.bananaHalf}` : '',
-  ].filter(Boolean);
+  const items = standingLines(sub, lang);
   const where =
     sub.delivery === 'home'
       ? `${ui[lang].reserve.deliveryLabel(townById(sub.town)?.name ?? sub.town)}<br>${sub.address}`
@@ -924,6 +970,51 @@ const planRows = (sub: Subscription): [string, string][] => {
     ],
   ];
 };
+// How a pa fix is paid, in a sentence.
+const payLine = (sub: Subscription) => {
+  const t = copy[sub.lang].payHow;
+  return sub.payment === 'card' ? t.card(sub.cardLabel || '····') : t.cash;
+};
+
+// The owner changed it from the panel at the customer's request.
+export function subscriptionChanged(sub: Subscription) {
+  const t = copy[sub.lang];
+  const url = manageUrl(sub.token, sub.lang);
+  const rows = planRows(sub);
+  return {
+    subject: t.changedSubject,
+    html: layout(
+      sub.lang,
+      t.changedSubject,
+      intro(t.welcomeKicker, esc(t.changedHeading), esc(t.changedIntro)) +
+        `<tr><td class="pad" style="padding:20px 40px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${details([...rows, [t.paying, esc(payLine(sub))]])}</table></td></tr>` +
+        closing(button(esc(url), t.welcomeButton), ''),
+    ),
+    text: `${t.hello} ${firstName(sub.name)},\n\n${t.changedIntro}\n\n${rows
+      .map(([k, v]) => `${k}: ${v.replaceAll('<br>', ' · ')}`)
+      .join('\n')}\n${payLine(sub)}\n\n${url}\n\n${brand.name}`,
+  };
+}
+
+// The saved card was refused: the bread still comes, paid on delivery.
+export function chargeFailed(o: Order) {
+  const lang = langOf(o);
+  const t = copy[lang];
+  const url = manageUrl(o.subscription!.token, lang);
+  return {
+    subject: t.chargeSubject,
+    html: layout(
+      lang,
+      t.chargeSubject,
+      intro(
+        t.standingKicker,
+        esc(t.chargeHeading),
+        esc(t.chargeIntro(money(o.total))),
+      ) + closing(button(esc(url), t.chargeButton), ''),
+    ),
+    text: `${t.hello} ${firstName(o.name)},\n\n${t.chargeIntro(money(o.total))}\n\n${url}\n\n${brand.name}`,
+  };
+}
 
 // Sent when someone joins; `firstDay` is the first delivery if it was placed.
 export function subscriptionWelcome(sub: Subscription, firstDay: string) {
@@ -938,7 +1029,7 @@ export function subscriptionWelcome(sub: Subscription, firstDay: string) {
     `<tr><td class="pad" style="padding:20px 40px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${details(planRows(sub))}</table></td></tr>` +
     closing(
       button(esc(url), t.welcomeButton),
-      esc(t.welcomeHow(standingDayOf(sub))),
+      `${esc(t.welcomeHow(standingDayOf(sub)))}<br><br>${esc(payLine(sub))}`,
     );
   const lines = planRows(sub)
     .map(([k, v]) => `${k}: ${v.replaceAll('<br>', ' · ')}`)
@@ -946,7 +1037,7 @@ export function subscriptionWelcome(sub: Subscription, firstDay: string) {
   return {
     subject: t.welcomeSubject,
     html: layout(sub.lang, t.welcomeSubject, content),
-    text: `${t.hello} ${firstName(sub.name)},\n\n${t.welcomeIntro(firstDay)}\n\n${lines}\n\n${t.welcomeHow(standingDayOf(sub))}\n${url}\n\n${brand.name}`,
+    text: `${t.hello} ${firstName(sub.name)},\n\n${t.welcomeIntro(firstDay)}\n\n${lines}\n\n${t.welcomeHow(standingDayOf(sub))}\n${payLine(sub)}\n${url}\n\n${brand.name}`,
   };
 }
 

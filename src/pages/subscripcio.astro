@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import { brand } from '../lib/config';
 import { townById } from '../lib/delivery';
-import { bananaSplit, orderSummary, standingDayOf } from '../lib/domain';
+import { standingLines } from '../lib/standing-items';
+import { orderSummary, standingDayOf } from '../lib/domain';
 import {
   dayFormat,
   madridParts,
@@ -11,6 +12,8 @@ import {
   ui,
 } from '../lib/i18n';
 import { after } from '../lib/http';
+import { cardEnabled } from '../lib/payments';
+import { cardSetupFor, syncSetup } from '../lib/standing-card';
 import { isLang, type Lang } from '../lib/messages';
 import { notifyOwnerChange } from '../lib/email';
 import {
@@ -36,8 +39,13 @@ let notice:
   | 'resumed'
   | 'cancelled'
   | 'cleared'
+  | 'cardGo'
+  | 'cardReady'
+  | 'cardFailed'
+  | 'cardPending'
   | '' = '';
 let error = false;
+let cardUrl = '';
 let sub = null as Awaited<ReturnType<typeof subscriptionByToken>>;
 try {
   if (
@@ -63,6 +71,18 @@ try {
       }
     } else if (action === 'resume') {
       if (await setSubscriptionStatus(token, 'ACTIVE')) notice = 'resumed';
+    } else if (action === 'card' && cardEnabled()) {
+      // Authorising a card, or a new one. The button to Mollie comes next:
+      // the site's own security policy keeps forms from leaving it.
+      const target = await subscriptionByToken(token);
+      if (target && target.status !== 'CANCELLED') {
+        const back = new URL('/subscripcio', Astro.url.origin);
+        back.searchParams.set('token', token);
+        back.searchParams.set('lang', target.lang);
+        back.searchParams.set('tarjeta', '1');
+        cardUrl = await cardSetupFor(target, Astro, back);
+        notice = 'cardGo';
+      }
     } else if (action === 'cancel') {
       const r = await setSubscriptionStatus(token, 'CANCELLED');
       if (r) {
@@ -72,6 +92,18 @@ try {
     }
   }
   if (valid) sub = await subscriptionByToken(token);
+  // Back from Mollie: read whether the card was authorised.
+  if (sub && !posted && Astro.url.searchParams.has('tarjeta')) {
+    const state = await syncSetup(sub);
+    notice = (
+      {
+        ready: 'cardReady',
+        failed: 'cardFailed',
+        pending: 'cardPending',
+      } as const
+    )[state];
+    sub = await subscriptionByToken(token);
+  }
 } catch {
   error = true;
 }
@@ -84,6 +116,16 @@ const t = {
     active: 'Tu pan fijo',
     paused: 'Tu pan fijo está en pausa',
     cancelled: 'Pan fijo cancelado',
+    waiting: 'Falta autorizar tu tarjeta',
+    waitingText:
+      'Tu pan fijo empieza en cuanto autorices la tarjeta. Hoy no se cobra nada.',
+    pay: 'Pago',
+    payCash: 'Al recibirlo, en efectivo o con Bizum',
+    payCard: (c: string) =>
+      `Con tarjeta (${c}). Cada entrega se cobra sola al cerrar los pedidos.`,
+    setCard: 'Pagar con tarjeta, automático',
+    changeCard: 'Cambiar la tarjeta',
+    cardGo: 'Continuar en la página segura de Mollie →',
     missing: 'El enlace no es válido.',
     missingText: 'Revisa que hayas abierto el enlace completo del email.',
     error: 'No hemos podido tramitarlo.',
@@ -98,6 +140,13 @@ const t = {
       cancelled:
         'Te has dado de baja del pan fijo. Gracias por haberlo probado.',
       cleared: 'Hecho: ya no saltaremos ninguna entrega.',
+      cardGo:
+        'Autoriza la tarjeta en la página segura de Mollie. Hoy no se cobra nada.',
+      cardReady: 'Hecho: tu tarjeta está lista. Cada entrega se cobrará sola.',
+      cardFailed:
+        'La tarjeta no se ha podido autorizar y no se ha cobrado nada. Puedes volver a intentarlo.',
+      cardPending:
+        'Estamos esperando la respuesta de tu banco. Recarga esta página en un minuto.',
       '': '',
     },
     order: 'Pedido',
@@ -118,7 +167,7 @@ const t = {
     resume: 'Reanudar mi pan fijo',
     cancel: 'Darme de baja',
     again: 'Volver a apuntarme',
-    help: '¿Quieres cambiar la cantidad o la dirección? Escríbeme y lo hago yo.',
+    help: '¿Quieres cambiar la cantidad, el día o la dirección? Escríbeme y lo hago yo.',
     whatsapp: 'Escríbeme por WhatsApp',
     back: 'Volver al pan',
   },
@@ -127,6 +176,16 @@ const t = {
     active: 'El teu pa fix',
     paused: 'El teu pa fix està en pausa',
     cancelled: 'Pa fix cancel·lat',
+    waiting: 'Falta autoritzar la targeta',
+    waitingText:
+      'El teu pa fix comença quan autoritzis la targeta. Avui no es cobra res.',
+    pay: 'Pagament',
+    payCash: 'En rebre’l, en efectiu o amb Bizum',
+    payCard: (c: string) =>
+      `Amb targeta (${c}). Cada entrega es cobra sola en tancar les comandes.`,
+    setCard: 'Pagar amb targeta, automàtic',
+    changeCard: 'Canviar la targeta',
+    cardGo: 'Continuar a la pàgina segura de Mollie →',
     missing: 'L’enllaç no és vàlid.',
     missingText: 'Comprova que has obert l’enllaç complet del correu.',
     error: 'No ho hem pogut tramitar.',
@@ -141,6 +200,13 @@ const t = {
       cancelled:
         'T’has donat de baixa del pa fix. Gràcies per haver-lo provat.',
       cleared: 'Fet: ja no saltarem cap entrega.',
+      cardGo:
+        'Autoritza la targeta a la pàgina segura de Mollie. Avui no es cobra res.',
+      cardReady: 'Fet: la targeta està a punt. Cada entrega es cobrarà sola.',
+      cardFailed:
+        'La targeta no s’ha pogut autoritzar i no s’ha cobrat res. Pots tornar-ho a provar.',
+      cardPending:
+        'Esperem la resposta del teu banc. Torna a carregar la pàgina d’aquí a un minut.',
       '': '',
     },
     order: 'Comanda',
@@ -161,7 +227,7 @@ const t = {
     resume: 'Reprendre el meu pa fix',
     cancel: 'Donar-me de baixa',
     again: 'Tornar a apuntar-m’hi',
-    help: 'Vols canviar la quantitat o l’adreça? Escriu-me i ho faig jo.',
+    help: 'Vols canviar la quantitat, el dia o l’adreça? Escriu-me i ho faig jo.',
     whatsapp: 'Escriu-me per WhatsApp',
     back: 'Tornar al pa',
   },
@@ -170,6 +236,16 @@ const t = {
     active: 'Your weekly bread',
     paused: 'Your weekly bread is paused',
     cancelled: 'Weekly bread cancelled',
+    waiting: 'Your card is not authorised yet',
+    waitingText:
+      'Your weekly bread starts as soon as you authorise the card. Nothing is charged today.',
+    pay: 'Payment',
+    payCash: 'On delivery, in cash or with Bizum',
+    payCard: (c: string) =>
+      `By card (${c}). Each delivery is charged on its own when orders close.`,
+    setCard: 'Pay by card, automatically',
+    changeCard: 'Change the card',
+    cardGo: 'Continue on Mollie’s secure page →',
     missing: 'The link is not valid.',
     missingText: 'Check that you opened the full link from the email.',
     error: 'We couldn’t process it.',
@@ -184,6 +260,14 @@ const t = {
       cancelled:
         'You have cancelled your weekly bread. Thanks for giving it a try.',
       cleared: 'Done: we won’t skip any delivery.',
+      cardGo:
+        'Authorise the card on Mollie’s secure page. Nothing is charged today.',
+      cardReady:
+        'Done: your card is ready. Each delivery will be charged on its own.',
+      cardFailed:
+        'The card could not be authorised and nothing was charged. You can try again.',
+      cardPending:
+        'We are waiting for your bank. Reload this page in a minute.',
       '': '',
     },
     order: 'Order',
@@ -204,23 +288,12 @@ const t = {
     resume: 'Resume my weekly bread',
     cancel: 'Cancel',
     again: 'Sign up again',
-    help: 'Want to change the quantity or the address? Write to me and I’ll do it.',
+    help: 'Want to change the quantity, the day or the address? Write to me and I’ll do it.',
     whatsapp: 'Write to me on WhatsApp',
     back: 'Back to the bread',
   },
 }[lang];
-const names = ui[lang].catalog;
-const items = (() => {
-  if (!sub) return '';
-  const { whole, half } = bananaSplit(sub.banana);
-  return [
-    sub.quantity ? `${sub.quantity} × ${names.loaf}` : '',
-    whole ? `${whole} × ${names.bananaWhole}` : '',
-    half ? `${half} × ${names.bananaHalf}` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-})();
+const items = sub ? standingLines(sub, lang).join(' · ') : '';
 const where = sub
   ? sub.delivery === 'home'
     ? `${ui[lang].reserve.deliveryLabel(townById(sub.town)?.name ?? sub.town)} · ${sub.address}`
@@ -234,26 +307,37 @@ const heading = error
       ? t.active
       : sub.status === 'PAUSED'
         ? t.paused
-        : t.cancelled;
+        : sub.status === 'PENDING'
+          ? t.waiting
+          : t.cancelled;
 const deadline = open ? madridParts(lang, open.deadline) : null;
 const act = (action: string, label: string, ghost = false) => ({
   action,
   label,
   ghost,
 });
-const actions = !sub
-  ? []
-  : sub.status === 'ACTIVE'
-    ? [
-        sub.skipRemaining > 0
-          ? act('unskip', t.unskip)
-          : act('skip', open ? t.skip : t.skipNext),
-        act('pause', t.pause, true),
-        act('cancel', t.cancel, true),
-      ]
-    : sub.status === 'PAUSED'
-      ? [act('resume', t.resume), act('cancel', t.cancel, true)]
-      : [];
+const cardAction = act(
+  'card',
+  sub?.payment === 'card' && sub.mandateId ? t.changeCard : t.setCard,
+  sub?.status !== 'PENDING',
+);
+const actions =
+  !sub || cardUrl
+    ? []
+    : sub.status === 'ACTIVE'
+      ? [
+          sub.skipRemaining > 0
+            ? act('unskip', t.unskip)
+            : act('skip', open ? t.skip : t.skipNext),
+          ...(cardEnabled() ? [cardAction] : []),
+          act('pause', t.pause, true),
+          act('cancel', t.cancel, true),
+        ]
+      : sub.status === 'PAUSED'
+        ? [act('resume', t.resume), act('cancel', t.cancel, true)]
+        : sub.status === 'PENDING' && cardEnabled()
+          ? [cardAction]
+          : [];
 ---
 
 <Base lang={lang} title={`${t.title} · ${brand.name}`} noindex>
@@ -265,6 +349,14 @@ const actions = !sub
         {t.notice[notice]}
       </p>
     )}
+    {cardUrl && (
+      <p>
+        <a class="button full" href={cardUrl}>
+          {t.cardGo}
+        </a>
+      </p>
+    )}
+    {sub?.status === 'PENDING' && !cardUrl && <p>{t.waitingText}</p>}
     {sub && (
       <div class="manage-summary">
         <p>
@@ -277,6 +369,14 @@ const actions = !sub
         <p>
           <strong>{t.where}</strong> {where}
         </p>
+        {sub.status !== 'CANCELLED' && sub.status !== 'PENDING' && (
+          <p>
+            <strong>{t.pay}</strong>{' '}
+            {sub.payment === 'card'
+              ? t.payCard(sub.cardLabel || '····')
+              : t.payCash}
+          </p>
+        )}
         {sub.status === 'ACTIVE' && (
           <p>
             <strong>{t.next}</strong>{' '}

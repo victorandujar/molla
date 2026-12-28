@@ -68,17 +68,31 @@ export function notices(q: URLSearchParams) {
     manualFailed: !!manual && manual !== 'ok',
     // The order just noted by hand, to show its message ready to copy.
     noted: manual === 'ok' ? q.get('pedido') : null,
-    sub: pick(
-      {
-        none: 'Ese pan fijo ya había cambiado. Revisa la lista.',
-        PAUSED:
-          'Pan fijo pausado. Su pedido abierto de esta semana se ha cancelado.',
-        ACTIVE: 'Pan fijo reanudado.',
-        CANCELLED:
-          'Pan fijo dado de baja. Su pedido abierto de esta semana se ha cancelado.',
-      },
-      sub,
-    ),
+    sub: !sub
+      ? ''
+      : pick(
+          {
+            SKIPPED: 'Hecho: se salta la próxima entrega.',
+            UNSKIPPED: 'Hecho: ya no se salta la próxima entrega.',
+            EDITED: 'Pan fijo modificado. Se aplica desde su próximo pedido.',
+            EDITED_OPEN:
+              'Pan fijo modificado, y también su pedido de esta semana.',
+            EDITED_PLACED:
+              'Pan fijo modificado. Ya tiene pedido en la hornada abierta de su nuevo día.',
+            EDITED_CANCELLED:
+              'Pan fijo modificado. Su pedido abierto era del día anterior y se ha cancelado; empieza en la próxima hornada de su nuevo día.',
+            EDITED_NEXT:
+              'Pan fijo modificado, pero en la hornada abierta no hay sitio para el cambio: su pedido de esta semana sigue como estaba y el cambio empieza en el siguiente.',
+            none: 'Ese pan fijo ya había cambiado. Revisa la lista.',
+            PAUSED:
+              'Pan fijo pausado. Su pedido abierto de esta semana se ha cancelado.',
+            ACTIVE: 'Pan fijo reanudado.',
+            CANCELLED:
+              'Pan fijo dado de baja. Su pedido abierto de esta semana se ha cancelado.',
+          },
+          sub,
+        ) || `No se ha podido modificar: ${why(sub, 'revisa los datos.')}`,
+    editedSub: q.get('subid'),
     mail:
       mail === 'stopped'
         ? `${who} dado de baja: sale de la lista de avisos y no recibirá más emails automáticos.`
